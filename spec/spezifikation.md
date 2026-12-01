@@ -353,12 +353,14 @@ nie Code. Lässt sich die Datei nicht lexen, entfallen für sie Namen und Supert
    `package` oder `import` ist, gefolgt von einem Bezeichner (ein Aufruf `import(…)` ist keine solche
    Zeile). Ein Name zählt, wenn er mit `<package_base>.` aus `resolution.kotlin`
    beginnt oder ein `tech`-Muster trifft. Sein **Symbol** reicht bis einschließlich des ersten Segments,
-   das mit einem Großbuchstaben beginnt, sonst ist es der ganze Name. **Bruchstück:** ein Name ohne
-   solches Segment, auf den `.` und dann ein Leerraum-Token mit Zeilenumbruch folgen, oder dessen
-   nächstes Code-Token nach einem Zeilenumbruch `.` ist, zählt nicht. Sein **Rest** ist die Folge
-   Bezeichner (`.` Bezeichner)* hinter dem Umbruch (ohne den führenden `.` einer Folgezeile); beginnt
-   Bruchstück + `.` + Rest mit `<package_base>.` oder trifft es ein `tech`-Muster, ist er eine Fundstelle `voll qualifizierter Name über
-   Zeilenumbruch` an seiner Zeile. Je Datei wird jedes Symbol einmal übernommen (an der ersten Zeile),
+   das mit einem Großbuchstaben beginnt, sonst ist es der ganze Name. **Umbruch:** Folgen
+   Bezeichner (`.` Bezeichner)* — auch aus einem einzigen Segment —, die nur durch Zeilenumbrüche
+   getrennt sind, an die je ein `.` grenzt (letztes Code-Token vor dem Umbruch oder erstes danach),
+   bilden eine **Verbindung**: ihre Teile, mit `.` verbunden, in Lesereihenfolge. Trägt der **erste**
+   Teil ein großgeschriebenes Segment, zählt er wie jeder Name (der Typ ist vollständig, was folgt,
+   ist ein Aufruf); sonst zählt kein Teil der Verbindung als Name, und beginnt die Verbindung mit
+   `<package_base>.` oder trifft sie ein `tech`-Muster, ist sie eine Fundstelle `voll qualifizierter
+   Name über Zeilenumbruch` an der Zeile ihres ersten Teils. Je Datei wird jedes Symbol einmal übernommen (an der ersten Zeile),
    und nicht, wenn die Import-Extraktion dasselbe Symbol in dieser Datei liefert. Die Symbole stehen bei
    den Importen der Datei und durchlaufen Auflösung, Regeln, `allowed_imports` und
    `markers.ignore_symbols` wie diese.
@@ -370,7 +372,8 @@ nie Code. Lässt sich die Datei nicht lexen, entfallen für sie Namen und Supert
    optionalem `(…)`, `constructor`, eine Parameterliste `(…)` (balanciert über `(`/`)`). Ist das
    nächste Code-Token `:`, beginnt die **Supertyp-Liste**; sonst hat die Deklaration keine.
    **Liste:** die Ebene zählen nur `(`, `[`, `{`; die Liste endet an `{` oder am Bezeichner `where` auf
-   Ebene 0, oder an einem Zeilenumbruch auf Ebene 0, **nachdem ein Eintrag begonnen hat**, wenn das
+   Ebene 0, oder an einem Zeilenumbruch auf Ebene 0, **nachdem der erste Typname gelesen ist** (eine
+   Annotation beginnt keinen Eintrag), wenn das
    letzte Code-Token davor kein `,` und das erste danach kein `,` ist — Umbrüche zwischen `:` und dem
    ersten Eintrag beenden nichts. Kommata auf Ebene 0 trennen Einträge. **Eintrag:** nach optionalen
    Annotationen der **Typname** — Bezeichner (`.` Bezeichner)* —; ist das nächste Code-Token `<`,
@@ -380,7 +383,8 @@ nie Code. Lässt sich die Datei nicht lexen, entfallen für sie Namen und Supert
    Typnamen. Jede benannte Deklaration kommt mit ihrem **vollen Namen** — Paket der Datei,
    umschließende Deklarationen, Name —, ihrer **Art** (`interface`, auch nach `fun`, `sealed`,
    `expect`; sonst Klasse) und ihrer Datei in den **Typ-Index**. Eine Deklaration **umschließt** eine
-   andere, wenn deren Token im Rumpf `{…}` der ersten liegen (balanciert über `{`/`}`); ein unbenanntes
+   andere, wenn deren Token im **Rumpf** der ersten liegen — dem `{…}` (balanciert über `{`/`}`), das ihre
+   Supertyp-Liste beendet oder, ohne Liste, als nächstes Code-Token auf Kopf folgt; ein unbenanntes
    `companion object` heißt dabei `Companion`, ein anonymes `object` umschließt nichts. Eine `class`-,
    `object`- oder `enum class`-Deklaration trägt ihre Typnamen, ihre umschließenden Deklarationen und
    ihre Zeile weiter.
@@ -647,18 +651,19 @@ Regel-Auswertung nie (Scan-Scope, [SPEC-EXTRACT-001](#spec-extract-001--import-e
 
 **Schnittstellen-Herkunft (`implements`)** ([AC-FA-RULE-015](lastenheft.md#ac-fa-rule-015)), nur mit
 `implements`: Ein Typname aus der Supertyp-Liste ([SPEC-EXTRACT-001](#spec-extract-001--import-extraktion))
-wird in Kotlins Reihenfolge aufgelöst — die erste Stufe gewinnt: (1) ein Name mit Punkt, wie er
-dasteht; (2) je umschließende Deklaration der implementierenden Klasse, von innen nach außen, deren
-voller Name + `.` + Name; (3) ein Import, dessen **lokaler Name** (der `as`-Alias, sonst das letzte
-Segment) dem ersten Segment des Namens gleicht: der Import + der Rest des Namens; (4) Paket der Datei +
-Name; (5) je Stern-Import `a.b.*` (in Paketname-Reihenfolge) `a.b.` + Name. Stufe (1) und (3)
-**entscheiden**, sobald sie greifen — ein Name mit Punkt, ein Import mit passendem lokalem Namen —, auch
-wenn der volle Name nicht im Typ-Index steht (dann ist der Typ fremd); die Stufen (2), (4) und (5)
-treffen, wenn der volle Name im Typ-Index steht, gleich welcher Art. Ist der getroffene Typ keine
-Schnittstelle, fremd, oder trifft keine Stufe, wird der Supertyp nicht beurteilt. Haben die Dateien
-der Index-Einträge eines vollen Namens nicht alle dieselbe Schicht (keine Schicht ist ein eigener
-Wert), wird er nicht beurteilt und ist eine Fundstelle `Schnittstelle mehrdeutig (<voller Name>)` an
-der Zeile der Deklaration. Für eine Deklaration in einer Datei (nicht unter `composition_root`), deren
+wird in Kotlins Reihenfolge aufgelöst — die erste Stufe gewinnt; `F` ist das erste Segment des
+Namens, `R` der Rest: (1) je umschließende Deklaration der implementierenden Klasse, von innen nach
+außen, deren voller Name + `.` + Name; (2) ein Import, dessen **lokaler Name** (der `as`-Alias, sonst
+das letzte Segment) `F` gleicht: der Import, gefolgt von `.` + `R`, wenn es `R` gibt; (3) Paket der
+Datei + Name; (4) je Stern-Import `a.b.*` (in Paketname-Reihenfolge) `a.b.` + Name; (5) bei einem Namen
+mit Punkt der Name, wie er dasteht. Stufe (2) und (5) **entscheiden**, sobald sie greifen, auch wenn der
+volle Name nicht im Typ-Index steht (dann ist der Typ fremd); die Stufen (1), (3) und (4) treffen, wenn
+der volle Name im Typ-Index steht, gleich welcher Art. Ein voller Name, der mehrfach im Index steht,
+ist eine Schnittstelle, wenn einer seiner Einträge eine ist. Ist der getroffene Typ keine
+Schnittstelle, fremd, oder trifft keine Stufe, wird der Supertyp nicht beurteilt. Ist er eine
+Schnittstelle und haben die Dateien seiner Index-Einträge nicht alle dieselbe Schicht (keine Schicht
+ist ein eigener Wert), wird er nicht beurteilt und ist eine Fundstelle `Schnittstelle mehrdeutig
+(<voller Name>)` an der Zeile der Deklaration. Für eine Deklaration in einer Datei (nicht unter `composition_root`), deren
 Schicht `impl_layer` trifft, und einen aufgelösten Supertyp, dessen Datei in einer Schicht liegt, die
 `iface_layer` desselben Eintrags trifft (ein Wert trifft eine Schicht über ihren Namen, sonst über
 ihre effektive Rolle), entsteht ein Befund an der Zeile der Deklaration mit der Meldung
@@ -994,7 +999,7 @@ Spec-Straten — welche ADR eine Festlegung schärft, deklariert die ADR aufwär
 | 0.17.0 | 2026-07-05 | `SPEC-CONF-001`: **datei-mengen-bewusste Mehr-Wurzel-Auflösung** (Stufe 2) — `fixed-root` mit ≥ 2 `roots` löst den FQN gegen die real gescannten Dateien auf (endungs-agnostisch, package==directory); Schicht am realen Kandidaten-Pfad, Phantom bleibt extern; der Ladezeit-Guard aus 0.16.0 entfällt. Gleicher FQN real in ≥ 2 Roots + **verschiedene** Schichten → Exit 2 **nach dem Scan** (distinct-layer; `expect`/`actual` same-layer löst sauber). Folgt [`AC-FA-CONF-001`](lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml) 0.17.0. |
 | 0.18.0 | 2026-07-06 | `SPEC-CONF-001`/`SPEC-EXTRACT-001`: **deklarations-bewusste Mehr-Wurzel-Auflösung** (Stufe 3) — bei `fixed-root` mit ≥ 2 `roots` gewinnt für ein deklarations-bewusstes Backend (Kotlin) die **reale Top-Level-Deklaration** über den bloßen Datei-Namens-Match (Evidenz-Rangfolge deklariert > Paketverzeichnis > keine); genau ein deklarierender Root ⇒ eindeutig, ≥ 2 deklarierende Roots verschiedener Schichten ⇒ Exit 2, kein Treffer ⇒ extern (fail-open). `SPEC-EXTRACT-001`: **Kotlin** liefert zusätzlich Top-Level-Deklarationen (`fun`/Extension/`val`/`class`/`object`/`interface`/`typealias`), übrige Backends no-op (leeres Set). Folgt [`AC-FA-CONF-001`](lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml)/[`AC-FA-EXTRACT-001`](lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion) 0.18.0. |
 | 0.19.0 | 2026-07-09 | Neu `SPEC-CLI-002` (Graph-Renderer-Vertrag: Config-Modell→Mermaid **pur**; stabile interne IDs + escaptes Label je nutzergesteuertem Text; Kante je `edges`, abgesetzte `allow`-Kante; Dangling-/Composition-Root-/Adapter-Sink-Sonderknoten; `classDef` je effektiver Rolle via geteiltem Resolver; `direction`-Subgraphs; implizite Regeln als Legende; Escaping-Vertrag; Determinismus-Ordnung; `tech` v1 deferred). `SPEC-CLI-001` um den no-scan-`--print-graph`-Modus präzisiert (load-time/config-validation-Parität inkl. unbekannter Sprache; Restargument nach dem Pfad → Exit 2; **keine** scanzeitige Fehler-Parität). Folgt [`AC-FA-CLI-002`](lastenheft.md#ac-fa-cli-002--architektur-graph-ausgabe) 0.19.0. |
-| 0.45.0 | 2026-12-01 | **Kotlin-Textmodell:** `SPEC-CONF-001` Schlüssel `qualified_names` (Menge `{kotlin}`, Kotlin muss gescannt werden) und Block `implements` (`iface_layer`, `impl_layer`, Schicht vor Rolle, ein Wert muss treffen können), je fail-closed. `SPEC-EXTRACT-001` Absatz *Kotlin-Textmodell*: Lexik von `shapes`; Namen als maximale Bezeichner-Punkt-Folgen außerhalb der `package`-/`import`-Zeilen, gezählt mit `package_base`-Präfix oder `tech`-Treffer, Symbol bis zum ersten großgeschriebenen Segment, Bruchstück ohne Typ am Umbruch zählt nicht (Hinweis, wenn Bruchstück + Rest träfe), einmal je Datei, Import geht vor; Supertyp-Listen von `class`/`object`/`enum` (auch anonym): Ebene nur über `(`/`[`/`{`, Typargumente nur nach einem Typnamen übergangen, Ende an `{`/`where` oder einem Zeilenumbruch ohne Komma nach dem ersten Eintrag; Typ-Index aller benannten Deklarationen mit Art. `SPEC-RULE-001` Regel `implements` mit fünfstufiger Auflösung in Kotlins Reihenfolge (ausgeschrieben, umschließende Deklarationen, Import, Paket, Stern-Import; ausgeschriebener Name und Import entscheiden auch für fremde Typen), Mehrdeutigkeit über verschiedene Schichten. `SPEC-CLI-001` eigener **Hinweis des Kotlin-Textmodells** (Umbruch, nicht lesbare Datei, mehrdeutige Schnittstelle) |
+| 0.45.0 | 2026-12-01 | **Kotlin-Textmodell:** `SPEC-CONF-001` Schlüssel `qualified_names` (Menge `{kotlin}`, Kotlin muss gescannt werden) und Block `implements` (`iface_layer`, `impl_layer`, Schicht vor Rolle, ein Wert muss treffen können), je fail-closed. `SPEC-EXTRACT-001` Absatz *Kotlin-Textmodell*: Lexik von `shapes`; Namen als maximale Bezeichner-Punkt-Folgen außerhalb der `package`-/`import`-Zeilen, gezählt mit `package_base`-Präfix oder `tech`-Treffer, Symbol bis zum ersten großgeschriebenen Segment, über Zeilenumbrüche verbundene Teile zählen nur mit Typ im ersten Teil (sonst Hinweis, wenn die Verbindung träfe), einmal je Datei, Import geht vor; Supertyp-Listen von `class`/`object`/`enum` (auch anonym): Ebene nur über `(`/`[`/`{`, Typargumente nur nach einem Typnamen übergangen, Ende an `{`/`where` oder einem Zeilenumbruch ohne Komma nach dem ersten Typnamen; Typ-Index aller benannten Deklarationen mit Art. `SPEC-RULE-001` Regel `implements` mit fünfstufiger Auflösung in Kotlins Reihenfolge (umschließende Deklarationen, Import über das erste Segment, Paket, Stern-Import, zuletzt der ausgeschriebene Name; Import und ausgeschriebener Name entscheiden auch für fremde Typen), Mehrdeutigkeit über verschiedene Schichten. `SPEC-CLI-001` eigener **Hinweis des Kotlin-Textmodells** (Umbruch, nicht lesbare Datei, mehrdeutige Schnittstelle) |
 | 0.44.0 | 2026-12-01 | **Listen je Schicht:** `SPEC-CONF-001` — `forbidden_constructs` an jeder Schicht (die Rollen-Prüfung entfällt, die übrigen fail-closed-Fälle bleiben), neuer Block `allowed_imports` (genaue Einträge, Präfix nur mit Trenner am Ende, oder voll verankerte RE2; fail-closed). `SPEC-RULE-001` — Regeln `forbidden-construct` (außerhalb `port`; an `port` weiter `port-impurity`) und `import-unlisted` (nur Import-Symbole der Quelldateien auf Ziele ohne Schicht, ohne `composition_root`, ohne Build-Kanten), beide außerhalb der Erst-Treffer-Kette. |
 | 0.43.0 | 2026-12-01 | **Zyklen zwischen Schichten:** `SPEC-CONF-001` Schlüssel `cycles: fail` (einziger Wert, sonst Exit 2). `SPEC-RULE-001` Regel `cycle` außerhalb der Erst-Treffer-Kette: Graph der beobachteten Kanten (Importe und Build-Kanten, ohne `composition_root`, ohne Kanten innerhalb einer Schicht), je stark zusammenhängender Komponente mit ≥ 2 Schichten ein Befund, kanonischer kürzester Zyklus ab der kleinsten Schicht, Fundstelle je Kante, Gruppe bei größerer Komponente. `SPEC-CLI-002`: `--print-graph` nennt auf stderr Zyklen der konfigurierten Kanten. |
 | 0.42.0 | 2026-12-01 | **Kanten aus Build-Dateien:** `SPEC-CONF-001` Optionalblock `build_edges` (`dialect: gradle-kotlin`, `files`, `modules`, `ignore_configurations`) mit fail-closed-Fällen beim Laden und beim Scan; von `exclude` ausgenommene Build-Dateien werden übersprungen. `SPEC-EXTRACT-001` neuer Absatz *Build-Kanten*: Vorbereitung mit der Lexik des Dialekts `kotlin`, jeder `dependencies`-Block auf jeder Tiefe außer in `buildscript`, Anweisungen auf seiner obersten Ebene; Projektkanten (`project(P)` mit `path`/Konfiguration, einmal gehüllt in `testFixtures`/`platform`/`enforcedPlatform`), Eigenbezug `project()`, Koordinaten (`"G:A[:…]"`, `group=…,name=…`, `kotlin("m")`); Vorlage = jedes `$`; Modulverzeichnis in drei Stufen (`modules`, Konvention in der Modul-Menge, eindeutiger letzter Pfadteil); fünf Formen von Build-Fundstellen in fester Vorrang-Folge. `SPEC-RULE-001`: Build-Kanten wie Importe der Build-Datei, schichtlose Build-Datei wie schichtlose Quelldatei, Zielschicht über `<modulverzeichnis>/build.gradle.kts`, Koordinaten nur über `tech`. `SPEC-CLI-001`: eigener **Build-Hinweis** nach der Grenz-Diagnose mit Abhilfe-Zeile zur Plugin-Grenze; die Abdeckungs-Diagnose zählt gelesene Build-Dateien. `ignore_configurations` vergleicht Namen oder Muster (`*`, `?`) mit der **wirksamen** Konfiguration, im Kotlin-Multiplatform-Quellsatz mit dessen Präfix (`commonTestImplementation`). |
