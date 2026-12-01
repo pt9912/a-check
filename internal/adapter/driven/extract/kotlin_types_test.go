@@ -83,6 +83,10 @@ func TestKotlinTypes_Table(t *testing.T) {
 		{"annotation with use-site target", "class A @param:Named(\"x\") constructor() : Clock", []declView{cls("A", "Clock")}},
 		{"body after where without a list (L-1)", "class A<T> where T : Any {\n    interface I\n}", []declView{
 			cls("A"), {Display: "I", Full: "p.A.I", Iface: true, Enclosing: []string{"p.A"}}}},
+		{"where on its own line after the list (N-2)", "class A<T> : B\n    where T : Any {\n    interface I\n}", []declView{
+			cls("A", "B"), {Display: "I", Full: "p.A.I", Iface: true, Enclosing: []string{"p.A"}}}},
+		{"where without body, then a function body", "class A<T> where T : Any\nfun f() {\n    class L\n}", []declView{
+			cls("A"), cls("L")}},
 		{"Allman body after where (L-1)", "class A<T> : B where T : Any\n{\n    interface I\n}", []declView{
 			cls("A", "B"), {Display: "I", Full: "p.A.I", Iface: true, Enclosing: []string{"p.A"}}}},
 		{"expect and actual", "expect interface Clock\nactual class SystemClock : Clock", []declView{

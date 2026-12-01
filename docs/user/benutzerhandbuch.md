@@ -933,8 +933,9 @@ adapters/persistence/…/SystemClock.kt:5: implements: SystemClock implementiert
 Steht dieselbe Schnittstelle in Dateien verschiedener Schichten (`expect`/`actual`), meldet der
 Hinweis des Kotlin-Textmodells `Schnittstelle mehrdeutig (…)` statt eines Befunds. Eine
 Schnittstelle, die eine andere erweitert (`interface TimedClock : Clock`), ist kein Befund. Grenzen:
-ein `by`-Ausdruck mit `{` (`by Clock { … }`, `by object : X { … }`) beendet die Liste, und darin
-verschachtelte Deklarationen tragen dann einen kürzeren vollen Namen; ein gleichnamiger Typ außerhalb
+ein `by`-Ausdruck mit `{` (`by Clock { … }`, `by object : X { … }`) beendet die Liste und gilt als
+Rumpf — Deklarationen darin bekommen den Namen der Klasse als Präfix, Deklarationen im echten Rumpf
+dagegen nicht; ein gleichnamiger Typ außerhalb
 der gescannten Kotlin-Dateien verdeckt nichts. Java ist ausgenommen; ohne Kotlin in `languages` ist der
 Block ein Konfigurationsfehler (Exit-Code 2).
 

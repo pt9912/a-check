@@ -177,3 +177,14 @@ func TestImplements_ContractConditions(t *testing.T) {
 		t.Fatalf("Mehrdeutigkeit nur, wo die Regel beurteilt: nichts erwartet, got %+v", notes)
 	}
 }
+
+// TestImplements_AnyEntryJudges — a file is judged when ANY entry's impl_layer
+// names its layer, not only the first (delta review slice-238 N-1).
+func TestImplements_AnyEntryJudges(t *testing.T) {
+	m := implModel(ImplementsEntry{IfaceLayer: "app", ImplLayer: "domain"}, appToAdapter())
+	sc := KotlinScope{Package: "dev.p", Explicit: map[string]string{"Clock": "dev.app.Clock"}}
+	got, _ := ImplementsFindings(m, []FileImports{iface("app/Clock.kt", "app", "dev.app", "Clock"), impl("persistence/I.kt", "persistence", sc, "Clock")})
+	if len(got) != 1 {
+		t.Fatalf("zweiter Eintrag trifft: ein Befund erwartet, got %+v", got)
+	}
+}

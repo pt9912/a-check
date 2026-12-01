@@ -280,7 +280,7 @@ func (c ktCursor) declAt(i int) (core.TypeDecl, int, bool) {
 	case sl.where:
 		return d, c.bodyAfterWhere(sl.end + 1), true
 	}
-	return d, c.bodyFrom(sl.end), true
+	return d, c.bodyNoList(c.next(sl.end)), true // a where clause may follow on the next line
 }
 
 // bodyNoList finds the body of a declaration without a supertype list: after
