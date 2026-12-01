@@ -1,6 +1,6 @@
 # Benutzerhandbuch: a-check
 
-**Handbuch-Version:** 1.50 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-01 ·
+**Handbuch-Version:** 1.51 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-01 ·
 **Autor:** pt9912 (Maintainer)
 
 ---
@@ -358,6 +358,8 @@ Jeder Befund nennt die Regel. Die Regeln und ihre Behebung:
 | `shape-unlisted` | Eine per `shapes` (Abschnitt 4) geprüfte Datei enthält eine Anweisung, die keinem `allow`-Eintrag entspricht — etwa eine zusätzliche Abhängigkeit in der Build-Datei des Fachkern-Moduls, gleich in welcher Schreibweise. Geprüft wird nach der Normalisierung des Dialekts — bei `kotlin` zählen Kommentare, Leerraum und Umbrüche nicht, bei `gomod` trennt ein Zeilenumbruch Anweisungen —; ein Block ist eine Anweisung. | Die Anweisung entfernen. Ist sie legitim, den `allow`-Eintrag ergänzen — bei einem Block den ganzen Block in seiner neuen Form. |
 | `shape-differs` | Eine per `shapes` mit `mode: exact` geprüfte Datei weicht von ihrer Sollform-Datei ab; gemeldet wird die **erste** abweichende, zusätzliche oder fehlende Anweisung. | Die Datei an die Sollform angleichen — oder, wenn die Änderung gewollt ist, die Sollform-Datei mitziehen. |
 | `shape-unused` | Ein `allow`-Eintrag eines `shapes`-Eintrags mit `unused: fail` trifft in keiner Datei; der Befund zeigt auf seine Zeile in der `.a-check.yml`. | Den Eintrag streichen — er erlaubt etwas, das nicht mehr vorkommt. |
+| `forbidden-construct` | Eine Datei einer Schicht **ohne** die Rolle `port` enthält ein per `forbidden_constructs` (Abschnitt 4) verbotenes Muster. | Das Konstrukt aus der Schicht entfernen oder hinter einen Port führen. |
+| `import-unlisted` | Eine Schicht mit `allowed_imports` (Abschnitt 4) importiert etwas Fremdes, das keiner ihrer Einträge erlaubt. | Den Import entfernen — oder, wenn er legitim ist, den Eintrag ergänzen. |
 | `wrong-direction` | Ein Import läuft entgegen einer erlaubten Schicht-Kante. | Die Kante in `edges` aufnehmen (falls legitim) oder den Import umdrehen. |
 | `cycle` | Nur mit `cycles: fail` (Abschnitt 4): eine Gruppe von Schichten erreicht einander über die Kanten des Codes gegenseitig — auch wenn jede Kante erlaubt ist. Die Meldung nennt einen kürzesten Zyklus mit je einer Fundstelle. | Eine Richtung auflösen: die Rückkante über einen Port oder eine gemeinsame tiefere Schicht führen; danach die nicht mehr gebrauchte Kante aus `edges` streichen. |
 
@@ -583,30 +585,55 @@ bildet auf eine Liste von Datei-Globs ab, z. B. `cpp: ["**/*.h", "**/*.cpp"]`,
 `rust: ["**/*.rs"]`, `kotlin: ["**/*.kt"]`, `java: ["**/*.java"]`, `python: ["**/*.py"]`,
 `csharp: ["**/*.cs"]`, `typescript: ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"]`.
 **Optionalblöcke:** `adapter_sink`, `tech`, `composition_root`, `allow`,
-`forbidden_constructs`, `constructs`, `shapes`, `build_edges`, `cycles`, `markers`, `resolution`, `exclude`. Fehlt ein Optionalblock, entfällt die
+`forbidden_constructs`, `allowed_imports`, `constructs`, `shapes`, `build_edges`, `cycles`, `markers`, `resolution`, `exclude`. Fehlt ein Optionalblock, entfällt die
 zugehörige Prüfung (kein stiller Standardwert) — fehlt z. B. `adapter_sink`,
 darf **kein** Adapter einen anderen importieren (strengere Auslegung). Das
 vollständige Schema steht in der [Spezifikation](../../spec/spezifikation.md).
 
 **Verbotene Konstrukte je Schicht (`forbidden_constructs`).** Der Block bindet Text-Muster an eine
-**Schicht** und meldet Treffer als `port-impurity`. Ausgewertet wird er **nur für Schichten mit der
-Rolle `port`** — das ist die Port-Disziplin
-([`AC-FA-RULE-004`](../../spec/lastenheft.md#ac-fa-rule-004--port-disziplin-regel-port-impurity):
-*„Ports … tragen keine implementierungs-/dialekt-spezifischen Konstrukte"*), keine Einschränkung,
-die sich umgehen ließe.
+**Schicht**, an jeder Rolle. An einer Port-Schicht heißt der Befund `port-impurity` (die
+Port-Disziplin aus [`AC-FA-RULE-004`](../../spec/lastenheft.md#ac-fa-rule-004--port-disziplin-regel-port-impurity)),
+an jeder anderen `forbidden-construct`
+([`AC-FA-RULE-014`](../../spec/lastenheft.md#ac-fa-rule-014)). Gemeldet wird je Muster und Datei
+**einmal**, an der ersten Zeile mit Treffer; Kommentare zählen nicht, Dateien unter
+`composition_root` sind ausgenommen.
 
-Ein Eintrag, der **nie melden könnte**, bricht deshalb beim Laden mit **Exit-Code 2** statt still
-zu wirken:
+```yaml
+forbidden_constructs:
+  app: ["java.sql."]        # die Anwendungsschicht spricht kein JDBC — auch nicht voll qualifiziert
+```
 
-| Eintrag | Grund |
-|---|---|
-| Schicht steht nicht in `layers` | Tippfehler — nichts würde je geprüft |
-| Schicht hat nicht die Rolle `port` | wird nicht ausgewertet (Port-Disziplin) |
-| leeres Muster (`ports: [""]`) | Never-Match |
-| leere Musterliste (`ports: []`) | Never-Match, eine Ebene höher |
+Ein Eintrag, der **nie melden könnte**, bricht beim Laden mit **Exit-Code 2** statt still zu wirken:
+eine Schicht, die nicht in `layers` steht (Tippfehler), ein leeres Muster, eine leere Musterliste.
+Ein a-check vor [`AC-FA-RULE-014`](../../spec/lastenheft.md#ac-fa-rule-014) lehnte einen Eintrag an einer Nicht-Port-Schicht ebenfalls mit
+Exit 2 ab — den Pin vor der Konfiguration heben. Das Gegenstück mit Zonen statt Schichten ist
+`constructs` (siehe unten).
 
-Brauchen Sie ein Verbot für eine Schicht **ohne** die Rolle `port`, ist `constructs` das Gegenstück
-(siehe unten) — aber **kein Ersatz**: es arbeitet mit Zonen statt Schichten.
+**Erlaubte fremde Importe je Schicht (`allowed_imports`).** Für eine Schicht, die nur eine
+geschlossene Menge fremder Typen nutzen soll — etwa ein Modul reiner Datentypen —, listet
+`allowed_imports` die erlaubten Importe; jeder andere Import der Schicht auf ein **fremdes** Ziel ist
+ein Befund `import-unlisted`:
+
+```yaml
+allowed_imports:
+  types: ["java.util.", "java.time.", "java.math.BigDecimal"]
+  core:  ["strings", "fmt", "sort", {pattern: 'golang\.org/x/text/.*', match: regex}]
+```
+
+- Ein Eintrag trifft **genau** — `strings` erlaubt nicht `stringsx`, `path` nicht `path/filepath`
+  (in Go ein anderes Paket). Endet er auf `.`, `/` oder `:`, trifft er **alles darunter**:
+  `java.util.` erlaubt `java.util.UUID` und `java.util.concurrent.Executor`.
+- Ein Objekt `{pattern, match: regex}` muss den **ganzen** Import treffen.
+- Verglichen wird das Symbol, wie a-check es je Sprache liest: in Rust nur die Crate (`std`, nicht
+  `std::fmt`), in Python bei `from a import b` nur `a`, in TypeScript der Specifier — dort erlaubt der
+  Eintrag `.` jeden relativen Import (nur das Barrel: `{pattern: '\.', match: regex}`).
+- Fremd heißt: das Ziel liegt in keiner Schicht. Importe in eigene Schichten regelt `edges`;
+  Koordinaten aus Build-Dateien regelt `tech` — eine geschlossene Liste der Build-Abhängigkeiten
+  leistet `shapes`. Ein interner Import, den a-check keiner Schicht zuordnen kann, gilt als fremd und
+  meldet sichtbar; die Abhilfe ist die Auflösung (`resolution`) oder ein Eintrag.
+
+Unbekannte Schicht, leere Liste, leerer Eintrag, ein Objekt ohne `match: regex` und eine nicht
+kompilierbare Regex sind Exit 2.
 
 **Tech-Muster (`match`, Adapter-Liste, `composition_root`).** Ein `tech`-Eintrag ist
 `{pattern, adapter}` mit optionalem `match: substring|regex` (Standard `substring`).
@@ -1216,7 +1243,7 @@ siehe „Dateien vom Scan ausnehmen" in Abschnitt 4.
 - **Sub-Einheit:** ein Unterverzeichnis innerhalb einer Adapter-Schicht — `lateral-adapter` trennt Sub-Einheiten, nie Dateinamen; Dateien direkt im Schicht-Root bilden eine gemeinsame Root-Einheit (eigene `.cpp`/`.h`-Paare melden nicht). Endungslose Importe (z. B. TypeScript `./b` oder Go-Paket-Pfade) gelten als eigene Einheit.
 - **`forbidden_constructs`:** je Schicht konfigurierte verbotene Text-Muster (für `port-impurity`). Nur für Schichten mit der Rolle `port`; ein Eintrag, der nie melden könnte (unbekannte Schicht, andere Rolle, leeres Muster, leere Liste), bricht mit Exit-Code 2 statt still zu wirken.
 - **Befund:** eine gemeldete Regelverletzung (Datei, Zeile, Regel, Meldung).
-- **`core-impurity` / `app-impurity` / `lateral-adapter` / `lateral-slice` / `tech-leak` / `port-impurity` / `port-direction-mismatch` / `port-locality` / `construct-leak` / `shape-unlisted` / `shape-differs` / `shape-unused` / `wrong-direction` / `cycle`:** die geprüften Regeln — welche genau, sagt die Tabelle in Abschnitt 3.4.
+- **`core-impurity` / `app-impurity` / `lateral-adapter` / `lateral-slice` / `tech-leak` / `port-impurity` / `port-direction-mismatch` / `port-locality` / `construct-leak` / `shape-unlisted` / `shape-differs` / `shape-unused` / `forbidden-construct` / `import-unlisted` / `wrong-direction` / `cycle`:** die geprüften Regeln — welche genau, sagt die Tabelle in Abschnitt 3.4.
 - **Zone (`constructs`):** das Pfad-Fragment (oder die Liste), in dem ein Roh-Text-Muster allein vorkommen darf; alles außerhalb ist `construct-leak`. Anders als eine **Schicht** ist eine Zone nicht an `layers` gebunden — sie gilt scan-weit.
 - **Sollform (`shapes`):** die ausdrücklich erlaubte Anweisungsfolge einer benannten Datei — als Liste erlaubter Anweisungen (`mode: allow-statements`; was nach Normalisierung nicht darauf steht, ist `shape-unlisted`) oder als Sollform-Datei, der die Datei gleichen muss (`mode: exact`; die erste Abweichung ist `shape-differs`).
 - **Use-Case-Slice:** eine über ein eigenes `app`-Glob abgegrenzte Vertical Slice; `lateral-slice` isoliert sie gegeneinander (Verträge laufen über Ports). **Port-Scope:** das Verzeichnis, das den Port-Ordner besitzt (use-case-lokal ⊂ business-area ⊂ app-weit); `port-locality` erzwingt ihn.
@@ -1286,3 +1313,4 @@ und die [Spezifikation](../../spec/spezifikation.md); ein Überblick steht in de
 | 1.48 | 2026-11-06 | §2: **Port-Scope-Hinweis je Schicht quittieren** — `acknowledge: {port-scope: <Begründung>}` am Schicht-Objekt macht den Hinweis kürzer statt stumm (eine Zeile je Schicht), eine überflüssige Quittierung wird gemeldet, Konfigurationsfehler sind Exit 2, ein älteres a-check lehnt den Schlüssel ab. Lastenheft 0.31.0 ([AC-FA-CONF-002](../../spec/lastenheft.md#ac-fa-conf-002--port-scope-meldung-je-schicht-quittieren)), Spez 0.41.0, slice-230. |
 | 1.49 | 2026-12-01 | §4 neuer Absatz **„Kanten aus Build-Dateien (`build_edges`)“**: Projektkanten und Koordinaten aus `dependencies { … }` einer `build.gradle.kts` werden beurteilt wie Importe der Build-Datei; Modulverzeichnis aus `modules`, sonst `:a:b` → `a/b` oder der eindeutige Verzeichnisname; die Wurzel gehört in `composition_root`, Testabhängigkeiten zählen (`ignore_configurations`); der Build-Hinweis nennt, was nicht gelesen werden kann, und die Plugin-Grenze; Pin vor der Konfiguration heben. Optionalblock-Liste um `build_edges` ergänzt. |
 | 1.50 | 2026-12-01 | §4 neuer Absatz **„Zyklen zwischen Schichten (`cycles: fail`)“**: ein Befund `cycle` je Gruppe gegenseitig erreichbarer Schichten über die beobachteten Kanten (Importe, Build-Kanten), kanonischer Zyklus mit Fundstellen; `--print-graph` nennt Zyklen der konfigurierten Kanten auf stderr. Optionalblock-Liste um `cycles` ergänzt. |
+| 1.51 | 2026-12-01 | §4 **„Verbotene Konstrukte je Schicht“** neu gefasst: `forbidden_constructs` wirkt an jeder Rolle (außerhalb `port` Befund `forbidden-construct`); neuer Absatz **„Erlaubte fremde Importe je Schicht (`allowed_imports`)“** mit genauen Einträgen, Präfix nur mit Trenner, Regex, Symbolform je Sprache. §3.4-Tabelle und Glossar um `forbidden-construct` und `import-unlisted` ergänzt. |

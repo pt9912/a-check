@@ -30,6 +30,8 @@ universelle Regeln und optionale weitere, je eine Anforderung im [Lastenheft](sp
   ([AC-FA-RULE-007](spec/lastenheft.md#ac-fa-rule-007--rolle-app-und-strenge-domain))
 - `port-direction-mismatch` — ein Adapter spricht nur Ports **seiner** Richtung (optionale Dimension `driving`/`driven`, orthogonal zur Rolle)
   ([AC-FA-RULE-008](spec/lastenheft.md#ac-fa-rule-008--richtungs-dimension-regel-port-direction-mismatch))
+- optional `forbidden-construct` / `import-unlisted` — Blacklist von Text-Mustern und Allowlist fremder Importe je Schicht
+  ([AC-FA-RULE-014](spec/lastenheft.md#ac-fa-rule-014))
 - optional `cycle` — kein Zyklus zwischen Schichten über die Kanten, die der Code wirklich hat, auch wenn jede Kante erlaubt ist
   ([AC-FA-RULE-013](spec/lastenheft.md#ac-fa-rule-013))
 
