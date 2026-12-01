@@ -37,7 +37,9 @@ Dateien **mindestens zweier** Konsumenten gegengeprobt — `BEO-SPEC/lexik-vertr
 3×, `seit slice-246`. Ein solcher Grammatik-Vertrag trägt eine **Beispieltabelle** (reale
 Konsumenten-Zeile → erwartetes Ergebnis, dazu jeder Randfall, den ein Review meldet); **jede Reparatur
 spielt die ganze Tabelle erneut durch**, nicht nur den gemeldeten Fall, und der umsetzende Slice macht
-sie zur Testtabelle — `BEO-SPEC/grammatik-reparatur-ohne-beispielsatz`, `seit slice-236`. Vor dem Spec-Commit laufen `make gates` **und** `make verify`: die AC-Form prüft
+sie zur Testtabelle — `BEO-SPEC/grammatik-reparatur-ohne-beispielsatz`, `seit slice-236`. Vollständig ist die
+Testtabelle erst, wenn das Entfernen **jeder Bedingung des Lesers** einen Fall rot macht (eine
+Mutation je Bedingung) — `BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung`, `seit slice-237`. Vor dem Spec-Commit laufen `make gates` **und** `make verify`: die AC-Form prüft
 nur `verify` (`doc-structure`).
 
 ## Während der Arbeit
