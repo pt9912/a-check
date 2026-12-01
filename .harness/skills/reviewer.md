@@ -60,6 +60,18 @@ Bevor der Reviewer den Gegenstand liest:
   [`AGENTS.md`](../../AGENTS.md) §4 oder eine Sensor-Datei, die der Lauf liest.
   **Kein Gate fängt beides.**
 
+- **Spec-Slice ohne Gegenprobe** — eine Anforderung oder ADR legt eine **Ausgabe** fest
+  (Zeilenform, Kopfzeile, Reihenfolge, Zählung, Ort eines Hinweises), ohne dass sie gegen den Code
+  gelesen ist, der die Ausgabe heute erzeugt; oder sie legt eine **Lexik/Grammatik** fest (welche
+  Symbole, Formen, Literale, Trenner gelten), ohne dass sie gegen **jede** Sprache der Extraktion und
+  gegen reale Dateien geprüft ist. Prüfe beides selbst: lies den erzeugenden Code und spiele je
+  Sprache einen naheliegenden Fall durch — gemeldet wird, was der Vertrag anders sagt als der Code
+  oder was still zu weit bzw. nie trifft. **Kein Gate fängt das** — ob gegengeprüft *wurde*, ist ein
+  Urteil; ein Pflichtabschnitt prüfte nur, dass er existiert.
+  *Im Bestand belegt:* [`BEO-SPEC/anforderung-legt-ausgabe-ohne-ausgabecode-fest`](../../docs/plan/planning/observations/BEO-SPEC/anforderung-legt-ausgabe-ohne-ausgabecode-fest/observation.md)
+  und [`BEO-SPEC/lexik-vertrag-ohne-sprach-gegenprobe`](../../docs/plan/planning/observations/BEO-SPEC/lexik-vertrag-ohne-sprach-gegenprobe/observation.md)
+  (je 4×, zuletzt slice-240).
+
 **MEDIUM** — vor Merge/Acceptance klären:
 - unbelegte Tatsachenbehauptung (nicht gegen ein Repo-Artefakt belegbar)
 - `Bezug:`/`Schärft:` unvollständig oder unpassend zur Entscheidung

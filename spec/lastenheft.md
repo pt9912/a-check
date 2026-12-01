@@ -505,7 +505,7 @@ dass `constructs` ([AC-FA-RULE-011](#ac-fa-rule-011--konstrukt-monopol-regel-con
    gemeldet wie bisher **ein** Befund je Muster und Datei, an der ersten Zeile mit Treffer; eine Datei
    unter `composition_root` ist ausgenommen. Fail-closed bleiben: unbekannte Schicht, leeres Muster,
    leere Liste (Exit 2).
-2. **`allowed_imports`** (Schicht → erlaubte Präfixe) macht jeden Import einer Datei dieser Schicht,
+2. **`allowed_imports`** (Schicht → erlaubte Einträge) macht jeden Import einer Datei dieser Schicht,
    dessen Ziel auf **keine** Schicht auflöst und den **kein** Eintrag trifft, zum Befund
    `import-unlisted`. Importe in eine Schicht des eigenen Baums regelt weiter die Schicht-Richtung —
    die Liste betrifft nur Import-Symbole der Quelldateien, die a-check als fremd sieht. Ein
@@ -810,7 +810,7 @@ Ein optionaler **`shapes`**-Block deklariert je Eintrag eine Datei-Menge mit ihr
 (`{files, dialect, mode}` mit `allow` und optionalem `unused: fail` bei `mode: allow-statements`
 bzw. `expect` bei `mode: exact`, [AC-FA-RULE-012](#ac-fa-rule-012)); fehlt er, entfallen die
 Befunde `shape-unlisted`, `shape-differs` und `shape-unused`.
-Ein optionaler **`allowed_imports`**-Block (Schicht → erlaubte Präfixe) und `forbidden_constructs`
+Ein optionaler **`allowed_imports`**-Block (Schicht → erlaubte Einträge) und `forbidden_constructs`
 an jeder Schicht regelt [AC-FA-RULE-014](#ac-fa-rule-014).
 Ein optionaler Schlüssel **`cycles: fail`** schaltet die Zyklus-Regel ein
 ([AC-FA-RULE-013](#ac-fa-rule-013)).

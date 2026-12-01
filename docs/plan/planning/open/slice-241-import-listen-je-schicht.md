@@ -21,7 +21,8 @@ wechselt nur durch `git mv` (`make slice-mv`).
 ## 1. Ziel und Abgrenzung
 
 **Ziel:** `forbidden_constructs: {app: ["java.sql."]}` lädt und meldet am Beispiel aus #16;
-`allowed_imports` meldet jeden nicht gelisteten Import als `import-unlisted`.
+`allowed_imports` meldet jedes nicht gelistete Import-Symbol einer Quelldatei auf ein fremdes Ziel als
+`import-unlisted` (Build-Kanten zählen nicht).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 

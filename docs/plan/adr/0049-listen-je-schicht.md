@@ -1,6 +1,6 @@
 # ADR-0049 — Listen je Schicht: `forbidden_constructs` an jeder Rolle, `allowed_imports` für fremde Ziele (löst Punkt 2 von ADR-0033 ab)
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Datum:** 2026-12-01
 - **Autor:** Claude im Auftrag von pt9912 (Maintainer-Wort 2026-12-01: Welle ohne Abnahme-Halt, Entscheidungen mit Begründung; „als Option anbieten“)
 - **Supersedes:** [ADR-0033](0033-forbidden-constructs-fail-closed.md) — nur Punkt 2 (Rolle nicht `port` ⇒ Exit 2) und der Satz „Die Auswertung wird *nicht* ausgeweitet"; Punkte 1, 3 und 4 gelten weiter
@@ -38,7 +38,11 @@ Go und C++ liefern Pfade, in denen ein Unterpaket ein **anderes** Paket ist (`pa
 `net` ≠ `net/http`) — ein Präfix-Vergleich mit `/` als Trenner erlaubte dort still zu viel; Kotlin und
 Java liefern den Namen samt Klasse (`java.util.UUID`, ein Stern-Import endet als `java.util.`), hier
 braucht es das Präfix; Rust liefert nur die Crate-Wurzel (`std`), ein Eintrag `std::fmt` träfe nie;
-TypeScript liefert den Specifier, ein Präfix `./` erlaubte jeden relativen Import.
+TypeScript liefert den Specifier: relativ sind `.`, `..`, `./…` und `../…`, und weil der Eintrag `.` auf
+einen Trenner endet, ist er ein Präfix und erlaubt **jeden** relativen Import (nur das Barrel `.` erlaubt
+`{pattern: '\.', match: regex}`); Python liefert bei `from a import b` nur `a` — ein genauer Eintrag `a`
+erlaubt damit auch das Untermodul `b`, während `import a.b` meldet. Beides ist eine Eigenschaft der
+Extraktion, nicht der Liste, und steht im Handbuch.
 
 ## Entscheidung
 
@@ -77,7 +81,7 @@ TypeScript liefert den Specifier, ein Präfix `./` erlaubte jeden relativen Impo
 | A — nichts tun (ADR-0033 bleibt) | kein Aufwand | die Lücke, die das Handbuch selbst benennt; `constructs` müsste alle übrigen Zonen aufzählen |
 | B — Rollen-Befunde für `forbidden_constructs` (`core-impurity` an `domain` …) | kein neuer Regelname | vermischt Konstrukt- mit Import-Befunden; eine Schicht ohne Rolle hätte keinen Namen |
 | C — Allowlist über **alle** Importe einer Schicht | eine Liste für alles | jede eigene Schicht muss zusätzlich zu `edges` erlaubt werden; zwei Quellen für dieselbe Kante |
-| **D — neuer Befund außerhalb `port`, Allowlist nur für fremde Ziele, segmentgenaue Präfixe (gewählt)** | bestehende Ausgaben byte-gleich; eine Quelle je Frage; die Fehlrichtung der Allowlist ist eng | zwei neue Regelnamen |
+| **D — neuer Befund außerhalb `port`, Allowlist nur für fremde Ziele, genaue Einträge mit Präfix nur bei Trenner am Ende (gewählt)** | bestehende Ausgaben byte-gleich; eine Quelle je Frage; die Fehlrichtung der Allowlist ist eng | zwei neue Regelnamen |
 
 ## Konsequenzen
 
@@ -98,8 +102,9 @@ TypeScript liefert den Specifier, ein Präfix `./` erlaubte jeden relativen Impo
 
 `make test` — `forbidden_constructs` an `app`, `domain` und an einer Schicht ohne Rolle
 (`forbidden-construct`) und an `port` (`port-impurity`, byte-gleich); `allowed_imports` mit
-Präfix-Treffer, segmentgenauem Nicht-Treffer, Regex voll verankert, Import in eine eigene Schicht
-(kein Befund), `composition_root` (kein Befund), Build-Koordinate; jeder Exit-2-Fall; je Zusage eine
+genauem Treffer, genauem Nicht-Treffer eines Unterpakets (`path` gegen `path/filepath`), Präfix-Treffer
+mit Trenner (`java.util.` gegen `java.util.UUID`), Regex voll verankert, Import in eine eigene Schicht
+(kein Befund), `composition_root` (kein Befund), Build-Koordinate (kein Befund — sie bleibt bei `tech`); jeder Exit-2-Fall; je Zusage eine
 Mutations-Probe auf den Befund.
 
 ## Re-Evaluierungs-Trigger
@@ -113,3 +118,5 @@ Mutations-Probe auf den Befund.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-01 | Proposed | slice-240 |
+| 2026-12-01 | Nach zwei Reviews geschärft (Build-Koordinaten ausgenommen, genaue Einträge, Zählung wie heute, Grenzen der Extraktion benannt) | Review-Reports `2026-12-01-slice-240-listen-je-schicht-anforderung`, `…-delta` |
+| 2026-12-01 | Accepted — mit dem Commit, der den Review schließt | slice-240 (Closure) |
