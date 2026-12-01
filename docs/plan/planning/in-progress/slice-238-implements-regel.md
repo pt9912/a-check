@@ -33,8 +33,9 @@ Import-Kante erlaubt ist.
 ## 2. Definition of Done
 
 - [ ] Index: Art und Supertypen je Deklaration (Kotlin) — Testtabelle aus jeder Grammatikform der ADR und jedem Randfall der vier Review-Reports zu slice-236 (Eingabe → Einträge), plus Gegenprobe an d-migrate und open-iam.
-- [ ] Regel und Schema: `implements`-Einträge dekodiert (fail-closed), Befund mit Quell-/
-      Zielschicht und ID; ohne Eintrag keine Änderung (Test, Mutationsprobe am Befund).
+- [ ] Regel und Schema: `implements`-Einträge dekodiert (fail-closed), Befund mit Klasse,
+      Schnittstelle und beiden Schichten; ohne Eintrag keine Änderung (Test, Mutation je Bedingung
+      der Auflösung am Befund).
 - [ ] Spezifikation, Benutzerhandbuch, README, CHANGELOG `[Unreleased]`.
 - [ ] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -50,7 +51,12 @@ Import-Kante erlaubt ist.
 | `internal/adapter/driven/extract/` (Kotlin-Lexer) | update | Art, Supertypen |
 | `internal/hexagon/core/model.go`, `rules.go` | update | Regel `implements` |
 | `internal/adapter/driven/config/config.go` | update | Schema |
-| Tests, Doku | update | Fixture aus #19 |
+| `internal/cli/cli.go` | update | Befunde und Mehrdeutigkeit in die Ausgabe |
+| Tests, Doku | update | Fixture aus #19; neue Regel in den vier Katalogen (SPEC-RULE-001, Handbuch §3.4, Glossar, READMEs) |
+
+**Plan-Änderung 2026-12-01 (vor dem Code):** die DoD nannte eine Kennung je Eintrag; der Vertrag
+([AC-FA-RULE-015](../../../../spec/lastenheft.md#ac-fa-rule-015) Out-of-Scope) schließt sie aus — sie
+gehört zu einem eigenen Vorgang. Die Tabelle nennt jetzt auch CLI und Kataloge.
 
 ## 4. Trigger
 
