@@ -33,6 +33,8 @@ universelle Regeln, je eine Anforderung im [Lastenheft](spec/lastenheft.md):
 
 Die Imports werden **text-heuristisch** je Sprache (C++/Go/Rust/Kotlin/Java/Python/C#/TypeScript)
 extrahiert ([AC-FA-EXTRACT-001](spec/lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion)).
+Optional werden auch Projektabhängigkeiten in `build.gradle.kts` zu Kanten und durchlaufen
+dieselben Regeln ([AC-FA-EXTRACT-002](spec/lastenheft.md#ac-fa-extract-002)).
 Jeder Befund nennt Datei, Zeile, Regel und Grund; Exit-Codes: `0` sauber,
 `1` Befunde, `2` Nutzungs-/Konfigurationsfehler
 ([AC-FA-CLI-001](spec/lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes)).

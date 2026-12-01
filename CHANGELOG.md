@@ -19,7 +19,9 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
   Build-Datei ohne Schicht wird beurteilt wie eine schichtlose Quelldatei — die Wurzel-Build-Datei
   gehört in `composition_root`. Versionskatalog, Projekt-Accessor, Vorlagen und unbekannte Formen
   stehen in einem eigenen Build-Hinweis, dessen Abhilfe-Zeile sagt, dass a-check nicht sieht, was ein
-  Plugin einträgt; `ignore_configurations` nimmt Konfigurationen wie `kover` aus. Ohne den Block
+  Plugin einträgt; `ignore_configurations` nimmt Konfigurationen aus — Namen oder Muster wie `test*`, `*Test*`,
+  verglichen mit der wirksamen Gradle-Konfiguration (in Kotlin-Multiplatform mit Quellsatz,
+  `commonTestImplementation`). Ohne den Block
   ändert sich nichts; ein älteres a-check lehnt ihn ab — den Pin vor der Konfiguration heben.
   Lastenheft 0.32.0 (AC-FA-EXTRACT-002), Spezifikation 0.42.0. (#15)
 

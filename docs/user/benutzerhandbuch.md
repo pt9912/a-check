@@ -1,6 +1,6 @@
 # Benutzerhandbuch: a-check
 
-**Handbuch-Version:** 1.48 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-11-06 ·
+**Handbuch-Version:** 1.49 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-01 ·
 **Autor:** pt9912 (Maintainer)
 
 ---
@@ -580,7 +580,7 @@ bildet auf eine Liste von Datei-Globs ab, z. B. `cpp: ["**/*.h", "**/*.cpp"]`,
 `rust: ["**/*.rs"]`, `kotlin: ["**/*.kt"]`, `java: ["**/*.java"]`, `python: ["**/*.py"]`,
 `csharp: ["**/*.cs"]`, `typescript: ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"]`.
 **Optionalblöcke:** `adapter_sink`, `tech`, `composition_root`, `allow`,
-`forbidden_constructs`, `constructs`, `shapes`, `markers`, `resolution`, `exclude`. Fehlt ein Optionalblock, entfällt die
+`forbidden_constructs`, `constructs`, `shapes`, `build_edges`, `markers`, `resolution`, `exclude`. Fehlt ein Optionalblock, entfällt die
 zugehörige Prüfung (kein stiller Standardwert) — fehlt z. B. `adapter_sink`,
 darf **kein** Adapter einen anderen importieren (strengere Auslegung). Das
 vollständige Schema steht in der [Spezifikation](../../spec/spezifikation.md).
@@ -821,6 +821,68 @@ hinauszeigt, keine reguläre Datei ist, einen Symlink irgendwo im Pfad hat (er w
 verfolgt) oder dieselbe Datei ist wie eine geprüfte (auch über einen Hardlink); oder eine geprüfte Datei bzw. die Sollform-Datei sich nicht zerlegen lässt (offener Block, offene Zeichenkette). a-check prüft **Text nach Normalisierung**,
 nicht die Gradle-Semantik: Was ein erlaubtes Plugin selbst einträgt, sieht es nicht — dafür
 braucht es eine Prüfung im Build.
+
+**Kanten aus Build-Dateien (`build_edges`).** In einem Gradle-Mehrmodulprojekt steht eine
+verbotene Kante oft zuerst in der Build-Datei — `implementation(project(":adapters:persistence"))`
+im Domänenmodul —, lange bevor ein Import folgt, oder nie. `build_edges` macht solche Zeilen zu
+Kanten, die dieselben Regeln durchlaufen wie ein Import:
+
+```yaml
+build_edges:
+  dialect: gradle-kotlin               # heute der einzige Dialekt (build.gradle.kts)
+  files: ["**/build.gradle.kts"]
+  ignore_configurations: [kover]       # optional: Konfigurationen, deren Kanten nicht zählen
+  # modules: {":app": "application"}   # optional, siehe unten
+composition_root: ["build.gradle.kts"] # die Wurzel verdrahtet nur — sie gehört hierher
+```
+
+a-check liest jeden `dependencies { … }`-Block, auch verschachtelt (`kotlin { sourceSets {
+commonMain.dependencies { … } } }`), aber nicht in `buildscript`, `subprojects` oder
+`allprojects`. Kommentare und Zeichenketten sind nie eine Kante. Eine **Projektkante**
+(`project(":a:b")`, auch in `testFixtures`/`platform`/`enforcedPlatform` gehüllt) wird beurteilt
+wie ein Import der Build-Datei auf das Modulverzeichnis: Quellschicht ist die Schicht der
+Build-Datei, Zielschicht die des Moduls, und es gelten `edges`, die Rollen-Regeln und
+`composition_root` wie gewohnt. Eine **Koordinate** (`"org.postgresql:postgresql:42.7.4"`,
+`group = …, name = …`, `kotlin("test")`) zeigt auf keine Schicht und meldet nur über `tech` —
+ein Muster `{pattern: "org.postgresql:", adapter: persistence}` hält den Treiber im Adapter, als
+Import wie als Build-Abhängigkeit:
+
+```text
+domain/build.gradle.kts:4: core-impurity: Kern importiert project(":adapters:persistence")
+```
+
+**Wo das Modul liegt.** Für `:a:b` sucht a-check das Verzeichnis `a/b`; liegt es dort nicht (ein
+abweichendes `projectDir` in `settings.gradle.kts`), nimmt es das **eine** Verzeichnis unter den
+Build-Dateien aus `files`, das `b` heißt. Gibt es keines oder mehrere, bleibt die Kante
+unbeurteilt und steht im Build-Hinweis; dann hilft ein Eintrag unter `modules`. Von `exclude`
+ausgenommene Build-Dateien werden nicht gelesen, ihre Module bleiben aber als Ziel auffindbar.
+
+**Beim ersten Lauf** meldet eine Build-Datei, die in **keiner** Schicht liegt, wie eine
+schichtlose Quelldatei: sie erscheint im Abdeckungs-Hinweis, und ihre Kanten werden als
+`wrong-direction` aus `(ohne Schicht)` gemeldet. Die Wurzel-`build.gradle.kts` gehört deshalb in
+`composition_root`. Testabhängigkeiten zählen mit; wer Testcode wie im Quellen-Scan ausnimmt,
+schreibt `ignore_configurations: ["test*", "*Test*", kover]`. Verglichen wird die Konfiguration,
+die Gradle wirklich füllt: in Kotlin-Multiplatform trägt sie den Quellsatz —
+`commonTest.dependencies { implementation(…) }` füllt `commonTestImplementation`, das `*Test*`
+trifft, ein bloßes `implementation` aber nicht.
+
+**Was a-check nicht sieht**, steht im Build-Hinweis — Versionskatalog (`libs.…`),
+Projekt-Accessoren (`projects.…`), Vorlagen (`$…`) im Projektpfad, jede andere Form im Block und
+Projektkanten ohne Modulverzeichnis:
+
+```text
+Hinweis: 1 Build-Abhängigkeit(en) bleiben unbeurteilt:
+  domain/build.gradle.kts:7: Versionskatalog (libs.…)
+  Abhilfe: modules ergänzen, Form ändern oder die Grenze bewusst hinnehmen — was ein Plugin oder ein Konventions-Plugin als Abhängigkeit einträgt, sieht a-check nicht.
+```
+
+Die letzte Zeile ist die eigentliche Grenze: a-check wertet Gradle nicht aus. Was ein Plugin, ein
+Konventions-Plugin (`buildSrc`, `build-logic`) oder ein `subprojects { … }`-Block der Wurzel als
+Abhängigkeit einträgt, steht in keiner gelesenen Zeile. `build_edges` ergänzt `shapes`, ersetzt es
+nicht: Wer im Fachkern **gar keine** fremde Anweisung will, hält die Datei zusätzlich mit `shapes`
+gegen eine Positivliste. Ein `files`-Glob ohne Treffer und eine nicht zerlegbare Build-Datei sind
+Exit 2. **Pin zuerst heben:** ein a-check vor dem Release mit `build_edges` lehnt den Block als
+unbekannten Schlüssel ab.
 
 **Dateien vom Scan ausnehmen (`exclude`).** Die `layers`-/`languages`-Globs kennen
 bewusst keine Negation — `exclude` ist das explizite Gegenstück: eine Top-Level-Liste
@@ -1198,3 +1260,4 @@ und die [Spezifikation](../../spec/spezifikation.md); ein Überblick steht in de
 | 1.46 | 2026-10-07 | §1 „Hinweis zum Image“: das Image gibt es für `linux/amd64` und `linux/arm64`, der Pin ist der Digest des Image-Index; §2 Schritt 2 nennt `imagetools inspect` als Quelle des Index-Digests. Lastenheft 0.30.0, [ADR-0043](../plan/adr/0043-multi-arch-ein-bau-getestet-dann-getaggt.md), slice-218. |
 | 1.47 | 2026-10-07 | §1 neuer Abschnitt „macOS: Docker Desktop und Colima“: gezogene Plattform (`linux/arm64` auf Apple Silicon) und wie man sie prüft, was das Projekt geprüft hat und was nicht, freigegebene Verzeichnisse beider Laufzeiten (Docker Desktop: Mount-Fehler; Colima: leeres `/src`, Mount wirkt erst beim Start und ersetzt `$HOME`), Colima-Architektur nach dem Anlegen fest. slice-220. |
 | 1.48 | 2026-11-06 | §2: **Port-Scope-Hinweis je Schicht quittieren** — `acknowledge: {port-scope: <Begründung>}` am Schicht-Objekt macht den Hinweis kürzer statt stumm (eine Zeile je Schicht), eine überflüssige Quittierung wird gemeldet, Konfigurationsfehler sind Exit 2, ein älteres a-check lehnt den Schlüssel ab. Lastenheft 0.31.0 ([AC-FA-CONF-002](../../spec/lastenheft.md#ac-fa-conf-002--port-scope-meldung-je-schicht-quittieren)), Spez 0.41.0, slice-230. |
+| 1.49 | 2026-12-01 | §4 neuer Absatz **„Kanten aus Build-Dateien (`build_edges`)“**: Projektkanten und Koordinaten aus `dependencies { … }` einer `build.gradle.kts` werden beurteilt wie Importe der Build-Datei; Modulverzeichnis über `:a:b` → `a/b` oder den eindeutigen Verzeichnisnamen, sonst `modules`; die Wurzel gehört in `composition_root`, Testabhängigkeiten zählen (`ignore_configurations`); der Build-Hinweis nennt, was nicht gelesen werden kann, und die Plugin-Grenze; Pin vor der Konfiguration heben. Optionalblock-Liste um `build_edges` ergänzt. |
