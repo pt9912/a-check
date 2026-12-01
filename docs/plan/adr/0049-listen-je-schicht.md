@@ -9,7 +9,8 @@
   [AC-FA-RULE-011](../../../spec/lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak),
   [AC-FA-EXTRACT-002](../../../spec/lastenheft.md#ac-fa-extract-002)
 - **Schärft:** [SPEC-CONF-001](../../../spec/spezifikation.md#spec-conf-001--konfigurationsschema)
-  (`forbidden_constructs`, `allowed_imports`), [SPEC-RULE-001](../../../spec/spezifikation.md#spec-rule-001--regel-auswertung)
+  (`forbidden_constructs`, `allowed_imports`), [SPEC-EXTRACT-001](../../../spec/spezifikation.md#spec-extract-001--import-extraktion)
+  (wofür die Konstrukt-Treffer gelesen werden), [SPEC-RULE-001](../../../spec/spezifikation.md#spec-rule-001--regel-auswertung)
   (Regeln `forbidden-construct`, `import-unlisted`).
 
 ## Kontext
@@ -21,17 +22,23 @@ Lastenheft beantwortet sie jetzt mit [AC-FA-RULE-014](../../../spec/lastenheft.m
 Der Maintainer hat entschieden, beides als Option anzubieten.
 
 Gelesen gegen den Code: `forbidden_constructs` wird in der Extraktion je Datei als Teilstring auf der
-vorbereiteten Quelle gesucht (`constructsFromSource`, nur für die Schicht der Datei) und im Kern nur an
+vorbereiteten Quelle gesucht (`constructsFromSource`, nur für die Schicht der Datei; je Muster und Datei
+**ein** Treffer an der ersten Zeile — `dedupeSort` entdoppelt nach Muster) und im Kern nur an
 `port` ausgewertet (`Evaluate`: `if roleOf(f.Layer, m) == "port"` → `port-impurity`, Meldung
 `verbotenes Konstrukt: <muster>`). Der Konfigurations-Adapter prüft die Rolle in `validateForbidden`
 und nennt in der Meldung `constructs` als Gegenstück. Import-Ziele bestimmt `importTarget`; ein Ziel
 ohne Schicht ist für a-check repo-extern. `tech`-Muster sind Teilstrings oder unverankerte RE2.
 
-**Gemessen** (2026-12-01): die fremden Import-Präfixe der Kern-Schichten zweier Konsumenten sind
-kurz — d-migrate `hexagon/core` (Kotlin) sechs (`java.util`, `java.time`, `java.math`, `java.io`,
-`kotlin.random`, `java.security`), a-checks eigener Kern (Go) eine Handvoll Standardpakete
-(`strings`, `path`, `sort`, `strconv`, `fmt`, `regexp`). Eine Allowlist ist für den Anwendungsfall also
-in wenigen Zeilen haltbar.
+**Gemessen** (2026-12-01, Import-Zeilen der Quelldateien): die fremden Importe der Kern-Schichten zweier
+Konsumenten fallen unter wenige Einträge — d-migrate `hexagon/core` (Kotlin) unter sechs Präfixe
+(`java.util.`, `java.time.`, `java.math.`, `java.io.`, `kotlin.random.`, `java.security.`), a-checks
+eigener Kern (Go) unter eine Handvoll genauer Standardpakete (`strings`, `path`, `sort`, `strconv`,
+`fmt`, `regexp`). **Je Sprache gegengeprobt** gegen die Form, in der die Extraktion das Symbol liefert:
+Go und C++ liefern Pfade, in denen ein Unterpaket ein **anderes** Paket ist (`path` ≠ `path/filepath`,
+`net` ≠ `net/http`) — ein Präfix-Vergleich mit `/` als Trenner erlaubte dort still zu viel; Kotlin und
+Java liefern den Namen samt Klasse (`java.util.UUID`, ein Stern-Import endet als `java.util.`), hier
+braucht es das Präfix; Rust liefert nur die Crate-Wurzel (`std`), ein Eintrag `std::fmt` träfe nie;
+TypeScript liefert den Specifier, ein Präfix `./` erlaubte jeden relativen Import.
 
 ## Entscheidung
 
@@ -41,16 +48,22 @@ in wenigen Zeilen haltbar.
    Zeile —, an jeder anderen `forbidden-construct`, mit derselben Meldung
    `verbotenes Konstrukt: <muster>`. Ein neuer Name statt der Rollen-Befunde (`core-impurity`,
    `app-impurity`): diese stehen für **Importe**, und eine Schicht ohne Rolle hätte keinen.
-2. **`allowed_imports` nur für fremde Ziele.** Ein Block `allowed_imports: {<schicht>: [eintrag…]}`;
-   geprüft wird jeder Import einer Datei der Schicht (nicht unter `composition_root`), dessen Ziel auf
-   **keine** Schicht auflöst — Import-Symbole, Build-Koordinaten, später voll qualifizierte Namen.
-   Kanten in eigene Schichten regelt `edges`; sie hier zu prüfen, hieße jede eigene Schicht zweimal
-   zu erlauben.
-3. **Segmentgenaue Präfixe.** Ein String-Eintrag trifft, wenn der Import ihm gleicht oder mit ihm
-   beginnt und danach `.`, `/` oder `:` folgt; endet der Eintrag selbst auf einem dieser Zeichen,
-   genügt der Präfix. Ein Teilstring wie bei `tech` wäre hier die falsche Fehlrichtung: in einer
-   Allowlist ist ein zu weiter Treffer ein stilles Grün. Ein Objekt `{pattern, match: regex}` ist RE2
-   und muss den **ganzen** Import treffen (umhüllt mit `^(?:…)$`, wie die Regex-Einträge von `shapes`).
+2. **`allowed_imports` nur für fremde Import-Symbole der Quelldateien.** Ein Block
+   `allowed_imports: {<schicht>: [eintrag…]}`; geprüft wird jedes Import-Symbol einer Quelldatei der
+   Schicht (nicht unter `composition_root`, nicht von `markers.ignore_symbols` gestrichen), dessen Ziel
+   auf **keine** Schicht auflöst. Kanten in eigene Schichten regelt `edges`; sie hier zu prüfen, hieße
+   jede eigene Schicht zweimal zu erlauben. **Build-Koordinaten** gehören nicht dazu:
+   [ADR-0046](0046-build-kanten-gradle-kotlin.md) Punkt 5 lässt sie nur über `tech` melden, und eine
+   geschlossene Liste der Build-Abhängigkeiten leistet `shapes` — eine zweite Positivliste für dieselbe
+   Datei wäre eine zweite Quelle. Ob voll qualifizierte Namen ohne Import einbezogen werden, entscheidet
+   deren eigene Anforderung; zugesagt ist es hier nicht.
+3. **Genau, oder Präfix mit Trenner.** Ein String-Eintrag trifft den Import **genau**; endet er auf
+   `.`, `/` oder `:`, trifft er jeden Import, der mit ihm beginnt. So entscheidet der Eintrag sichtbar,
+   ob er ein Unterpaket mit erlaubt — in Go und C++ ist `path/filepath` ein anderes Paket als `path`,
+   in Kotlin ist `java.util.UUID` ein Mitglied von `java.util.` (Messung oben). Ein Teilstring wie bei
+   `tech` oder ein Präfix ohne Trenner wäre die falsche Fehlrichtung: in einer Allowlist ist ein zu
+   weiter Treffer ein stilles Grün. Ein Objekt `{pattern, match: regex}` (`match` Pflicht) ist RE2 und
+   muss den **ganzen** Import treffen (umhüllt mit `^(?:…)$`, wie die Regex-Einträge von `shapes`).
 4. **Ein Befund je nicht erlaubtem Import**, `import-unlisted`, Meldung
    `Schicht <schicht> erlaubt <symbol> nicht (allowed_imports)`. Die Regel steht außerhalb der
    Erst-Treffer-Kette: ein Import, der zugleich `tech-leak` ist, meldet beides — zwei Aussagen.
@@ -71,10 +84,15 @@ in wenigen Zeilen haltbar.
 - **Die Fehlermeldung aus ADR-0033 Punkt 2 entfällt** — eine Konfiguration, die bisher Exit 2 war, lädt
   jetzt. Das ist der Zweck; kein bestehender grüner Lauf ändert sich.
 - **Eine Allowlist sieht nur, was a-check als Import sieht.** Implizite Importe (Kotlins `kotlin.*`,
-  Javas `java.lang.*`) und voll qualifizierte Namen ohne Import (bis #20) bleiben unsichtbar — benannt
-  im Out-of-Scope der Anforderung.
+  Javas `java.lang.*`) und voll qualifizierte Namen ohne Import bleiben unsichtbar — benannt im
+  Out-of-Scope der Anforderung.
 - **Unauflösbare interne Importe zählen als fremd.** Ein Import, der wegen der Heuristik-Grenze keiner
-  Schicht zugeordnet wird, kann `import-unlisted` melden; die Grenz-Diagnose nennt ihn ohnehin.
+  Schicht zugeordnet wird (C++ `#include "util.h"` im Pfad-Modus, Rust `use crate::…`, ein FQN, dessen
+  Wurzel in `roots` fehlt), meldet `import-unlisted` — sichtbar, nicht still erlaubt. Die Grenz-Diagnose
+  nennt nur einen Teil dieser Fälle; die Abhilfe ist die Auflösung oder ein Eintrag.
+- **`forbidden_constructs` behält seine Zählung**: ein Befund je Muster und Datei an der ersten Zeile,
+  auch an Ports — die Ausgabe bestehender Konfigurationen bleibt byte-gleich. Eine Datei unter
+  `composition_root` ist ausgenommen, wie heute für `port-impurity`.
 
 ## Fitness Function (falls maschinell prüfbar)
 
