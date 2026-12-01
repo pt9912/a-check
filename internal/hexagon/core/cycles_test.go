@@ -111,3 +111,16 @@ func TestEdgeCycles(t *testing.T) {
 		t.Fatalf("azyklisch: nichts erwartet, got %+v", got)
 	}
 }
+
+// TestTextModelNotes — flattened over files, sorted by path, line and form,
+// byte-equal entries once (SPEC-CLI-001).
+func TestTextModelNotes(t *testing.T) {
+	files := []FileImports{
+		{Path: "b.kt", TextNotes: []Limit{{Line: 2, Form: "y"}, {Line: 2, Form: "x"}, {Line: 2, Form: "x"}}},
+		{Path: "a.kt", TextNotes: []Limit{{Line: 9, Form: "x"}}},
+	}
+	want := []LimitNote{{Path: "a.kt", Line: 9, Form: "x"}, {Path: "b.kt", Line: 2, Form: "x"}, {Path: "b.kt", Line: 2, Form: "y"}}
+	if got := TextModelNotes(files); !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %+v\nwant %+v", got, want)
+	}
+}

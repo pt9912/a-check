@@ -891,7 +891,9 @@ kein Kotlin, ist er ein Konfigurationsfehler (Exit-Code 2). Java ist ausgenommen
 
 Ist ein Name über Zeilen verteilt (`dev.example.adapters.` am Zeilenende, oder Zeilen, die mit `.`
 weitergehen), zählt er nur, wenn schon der erste Teil den Typ trägt (`dev.example.Config` /
-`.builder()`). Sonst steht er in einem eigenen Hinweis, der den Exit-Code nicht ändert:
+`.builder()`). Sonst zählt er nicht; beginnt er zusammengesetzt mit dem `package_base` oder trifft
+er ein `tech`-Muster, steht er in einem eigenen Hinweis, der den Exit-Code nicht ändert — eine
+gewöhnliche Aufrufkette (`repo` / `.find()`) erscheint dort nicht:
 
 ```text
 Hinweis: 1 Stelle(n) des Kotlin-Textmodells bleiben unbeurteilt:
@@ -902,7 +904,9 @@ Hinweis: 1 Stelle(n) des Kotlin-Textmodells bleiben unbeurteilt:
 Dort steht auch eine Datei, die sich nicht lesen lässt (`Datei für Namen und Supertypen nicht
 lesbar` — eine offene Zeichenkette oder ein offener Kommentar); ihre Importe werden weiter geprüft.
 Typen, die Kotlin implizit kennt (`kotlin.*`, `java.lang.*`) oder die nur inferiert sind, sieht
-a-check nicht. Wer ein Image pinnt, hebt den Pin vor dem Schlüssel.
+a-check nicht. Umgekehrt liest a-check eine Folge nach `?.`, `!!.` oder `)` als Namen
+(`x?.dev.example.a.Repo` wird eine Kante) — eine Form, die als Mitglieds-Zugriff selten vorkommt. Wer
+ein Image pinnt, hebt den Pin vor dem Schlüssel.
 
 **Kanten aus Build-Dateien (`build_edges`).** In einem Gradle-Mehrmodulprojekt steht eine
 verbotene Kante oft zuerst in der Build-Datei — `implementation(project(":adapters:persistence"))`

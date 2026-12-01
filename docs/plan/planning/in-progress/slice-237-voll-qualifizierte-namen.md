@@ -49,9 +49,14 @@ in Kotlin zu einer Kante wie ein Import — mit Befund
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `internal/adapter/driven/extract/extract.go` | update | Tokenfolgen neben den Importen |
-| `internal/adapter/driven/config/config.go` | update | Schalter |
-| Tests, Doku | update | Fixture aus #20 |
+| `internal/adapter/driven/extract/kotlin_names.go` | neu | Namens-Leser auf dem Lexer von `shapes` |
+| `internal/adapter/driven/extract/extract.go` | update | Namen neben den Importen, Import zuerst |
+| `internal/adapter/driven/config/config.go` | update | Schalter (fail-closed) |
+| `internal/hexagon/core/model.go` | update | Schalter, Fundstellen je Datei, `tech`-Abfrage |
+| `internal/cli/cli.go` | update | Hinweis des Kotlin-Textmodells |
+| Tests, Benutzerhandbuch, READMEs | update | Testtabelle, Fixture aus #20 |
+
+*Nachgezogen nach dem Review (L-4): die Tabelle nannte beim Anlegen nur Extraktion und Konfiguration.*
 
 ## 4. Trigger
 
@@ -79,7 +84,10 @@ welle-19.*
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** `KERN` (Achsen 1, 2, 3 ✓), `ADAPT` (Achsen 2, 3 ✓),
-`USER` (Achsen 2, 3 ✓).
+`USER` (Achsen 2, 3 ✓). **`internal/cli/`** (Composition Root, hier der neue Hinweis) steht in der
+Modus-Deklaration von `harness/conventions.md` in **keiner** Zeile — auch die Vorgänger mit
+CLI-Änderungen (slice-239, slice-241) ordneten es keiner Sub-Area zu. Benannt als Beobachtung
+`BEO-HARNESS/composition-root-ohne-sub-area` (Review slice-237 L-4), nicht still einer Zeile zugeschlagen.
 
 **Vorgelagert — offene Beobachtungen sichten** (2026-12-01): `BEO-SPEC/lexik-vertrag-ohne-sprach-gegenprobe`
 (2×) — die Umsetzung misst den Lexik-Vertrag aus dem Anforderungs-Slice an Fixtures je Sprache;

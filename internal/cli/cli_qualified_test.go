@@ -72,3 +72,26 @@ func TestQualifiedNames_ImportWins(t *testing.T) {
 		t.Fatalf("genau ein Befund am Import (Zeile 3) erwartet:\n%s", out)
 	}
 }
+
+// TestQualifiedNames_NoticePlaceAndCap — the text-model notice stands after the
+// limit notice and BEFORE the build notice, sorted by line and capped at ten
+// with the rest count (SPEC-CLI-001).
+func TestQualifiedNames_NoticePlaceAndCap(t *testing.T) {
+	var body strings.Builder
+	body.WriteString("package dev.example.domain\n\nclass Many {\n")
+	for i := 0; i < 12; i++ {
+		body.WriteString("    val v" + string(rune('a'+i)) + " = dev.example.adapters.\n        persistence.X()\n")
+	}
+	body.WriteString("}\n")
+	tree := buildTree("dependencies {\n    implementation(libs.postgresql)\n}\n")
+	tree["domain/src/main/kotlin/dev/example/domain/Many.kt"] = body.String()
+	cfg := buildCfg + "qualified_names: [kotlin]\nresolution:\n  kotlin: {mode: fixed-root, package_base: dev.example, roots: [\"domain/src/main/kotlin/dev/example\"]}\n"
+	_, _, errs := runBuild(t, cfg, tree)
+	text := strings.Index(errs, "Hinweis: 12 Stelle(n) des Kotlin-Textmodells bleiben unbeurteilt:\n" +
+		"  domain/src/main/kotlin/dev/example/domain/Many.kt:4: voll qualifizierter Name über Zeilenumbruch\n" +
+		"  domain/src/main/kotlin/dev/example/domain/Many.kt:6: voll qualifizierter Name über Zeilenumbruch\n")
+	build := strings.Index(errs, "Hinweis: 1 Build-Abhängigkeit(en)")
+	if text < 0 || build < 0 || text > build || !strings.Contains(errs[text:build], "  … und 2 weitere\n") {
+		t.Fatalf("Hinweis des Kotlin-Textmodells sortiert, gedeckelt und vor dem Build-Hinweis erwartet:\n%s", errs)
+	}
+}

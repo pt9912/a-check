@@ -1,6 +1,8 @@
 package extract
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
 	"testing"
 
@@ -58,7 +60,7 @@ func TestQualifiedNames_Table(t *testing.T) {
 		{"once per file, first line", "val a: dev.example.a.Repo? = null\nval b: dev.example.a.Repo? = null\n",
 			want{names: imp("dev.example.a.Repo", 1)}},
 		{"package_base alone is no name", "val p = dev.example\n", want{}},
-		{"number", "val d = 1.5\n", want{}},
+		{"decimal number", "val d = 1.5\n", want{}},
 		{"backtick breaks the name", "val x = dev.example.`odd name`.X\n", want{}},
 		{"break after the dot", "val x = dev.example.adapters.\n    persistence.X()\n", want{notes: brk(1)}},
 		{"break before the dot", "val x = dev.example.adapters\n    .persistence.X()\n", want{notes: brk(1)}},
@@ -67,6 +69,16 @@ func TestQualifiedNames_Table(t *testing.T) {
 			want{names: imp("dev.example.Config", 1)}},
 		{"call chain", "val r = repo\n    .find()\n    .first()\n", want{}},
 		{"call chain on a foreign name", "val r = order.items\n    .size\n", want{}},
+		{"comment between parts, no line break", "val x = dev.example./* c */adapters.X()\n", want{}},
+		{"space before the dot", "val x = dev.example .adapters.X()\n", want{}},
+		{"space without line break after the dot", "val x = dev.example. adapters.X()\n", want{}},
+		{"line comment before the break", "val x = dev.example.adapters // weiter\n    .persistence.X()\n", want{notes: brk(1)}},
+		{"call before the break", "val r = foo()\n    .bar()\n", want{}},
+		{"not-null before the break", "val r = foo!!\n    .bar\n", want{}},
+		{"safe call after the break", "val r = x\n    ?.y\n", want{}},
+		{"member chain after a call is read as a name (L-3)", "val r = foo()\n    .dev.example.a.Repo\n",
+			want{names: imp("dev.example.a.Repo", 2)}},
+		{"a number is no identifier", "val x = 2.dev.example.a.Repo\n", want{names: imp("dev.example.a.Repo", 1)}},
 		{"unlexable file", "val s = \"open\n", want{notes: []core.Limit{{Line: 1, Form: formUnlexable}}}},
 	}
 	for _, c := range cases {
@@ -86,4 +98,40 @@ func TestQualifiedNames_NoPackageBase(t *testing.T) {
 	if want := []core.Import{{Symbol: "java.sql.ResultSet", Line: 2}}; !reflect.DeepEqual(names, want) {
 		t.Fatalf("got %+v, want %+v", names, want)
 	}
+}
+
+// TestQualifiedNames_ImportAndIgnore — the two cases the slice-236 review handed
+// to this slice: an import and a written-out name compare literally (ADR-0050
+// §Konsequenzen), and ignore_symbols sees the cut symbol.
+func TestQualifiedNames_ImportAndIgnore(t *testing.T) {
+	dir := t.TempDir()
+	src := "package dev.example.d\n\nimport dev.example.a.Outer.Inner\n\nval x: dev.example.a.Outer.Inner? = null\n"
+	p := writeFile(t, dir, "d/F.kt", src)
+	m := core.Model{Languages: map[string][]string{"kotlin": {"**/*.kt"}}, QualifiedNames: true,
+		Resolution: map[string]core.ResolutionConfig{"kotlin": {Mode: "fixed-root", PackageBase: "dev.example"}}}
+	fi, _, err := newAdapter().fileImports(p, "d/F.kt", m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []core.Import{{Symbol: "dev.example.a.Outer", Line: 5}, {Symbol: "dev.example.a.Outer.Inner", Line: 3}}
+	if !reflect.DeepEqual(fi.Imports, want) {
+		t.Fatalf("got %+v, want %+v", fi.Imports, want)
+	}
+	m.IgnoreSymbols = []string{"Outer.Inner"}
+	fi, _, _ = newAdapter().fileImports(p, "d/F.kt", m)
+	if want := []core.Import{{Symbol: "dev.example.a.Outer", Line: 5}}; !reflect.DeepEqual(fi.Imports, want) {
+		t.Fatalf("ignore_symbols: got %+v, want %+v", fi.Imports, want)
+	}
+}
+
+func writeFile(t *testing.T, dir, rel, body string) string {
+	t.Helper()
+	p := filepath.Join(dir, filepath.FromSlash(rel))
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return p
 }
