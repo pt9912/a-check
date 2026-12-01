@@ -1,6 +1,6 @@
 # Lastenheft — a-check
 
-**Version:** 0.32.0
+**Version:** 0.33.0
 
 **Status:** Draft
 
@@ -437,6 +437,55 @@ vollständiger Diff aller Abweichungen bei `exact` (gemeldet wird die erste); ei
 Schicht (eigener, weiterhin gated Faden aus
 [AC-FA-RULE-011](#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak)).
 
+### AC-FA-RULE-013 — Zyklen zwischen Schichten (Regel `cycle`)
+
+<a id="ac-fa-rule-013"></a>
+
+**Ergänzt:** [AC-FA-RULE-005](#ac-fa-rule-005--schicht-richtung-regel-wrong-direction). Die
+Schicht-Richtung prüft jede Kante einzeln gegen `edges`; erlaubt die Konfiguration beide Richtungen
+zwischen zwei Schichten — aus Versehen oder weil eine `allow`-Sonderkante die Rückrichtung öffnet —,
+ist ein Zyklus zwischen ihnen mit keiner einzelnen Kante falsch und bleibt unbemerkt.
+
+**Beschreibung:** Mit dem optionalen Schlüssel `cycles: fail` prüft a-check den Graphen der
+**beobachteten** Schicht-Kanten auf Zyklen: jede Kante von der Schicht einer gescannten Datei zur
+Schicht ihres Ziels — aus Importen und, mit `build_edges`
+([AC-FA-EXTRACT-002](#ac-fa-extract-002)), aus Build-Dateien —, gleich ob sie erlaubt ist oder einen
+anderen Befund trägt. Nicht dazu zählen Kanten innerhalb einer Schicht, Kanten aus Dateien ohne
+Schicht und aus `composition_root`. Jede Gruppe von Schichten, die einander gegenseitig erreichen
+(stark zusammenhängende Komponente mit mindestens zwei Schichten), ist **ein** Befund `cycle`: die
+Meldung nennt einen Zyklus durch die Gruppe (`app -> billing -> app`), je Kante des Zyklus eine
+Fundstelle (Datei und Zeile), und — wenn die Gruppe mehr Schichten hat als der genannte Zyklus — alle
+Schichten der Gruppe. Verortet ist der Befund an der Fundstelle der ersten Kante. Ohne den Schlüssel
+gibt es die Regel nicht. Unabhängig davon nennt `--print-graph` auf stderr einen Zyklus, den schon
+die **konfigurierten** Kanten (`edges` und `allow`) bilden; der Exit-Code bleibt 0.
+
+**Akzeptanzkriterien:**
+
+- **Happy:** Given Schichten `app` und `billing` (beide Rolle `app`), die Kanten `app → billing` und
+  `billing → app` erlaubt, `cycles: fail`, und `app/…/Pricing.kt` importiert `billing.Invoice`,
+  `billing/…/Invoice.kt` importiert `app.PlaceOrder`, when `a-check` läuft, then genau ein Befund
+  `cycle`, der `app -> billing -> app` mit beiden Fundstellen nennt, und Exit-Code 1.
+- **Boundary:** *(azyklisch, ohne Schalter)* Given dieselben Schichten, aber nur `app → billing`
+  importiert, when `a-check` läuft, then kein Befund `cycle`; given der zyklische Baum ohne
+  `cycles: fail`, then ist die Ausgabe byte-gleich zu einer Version ohne diese Anforderung.
+- **Boundary (Gruppe, Build-Kanten):** Given drei Schichten `a → b → c → a`, when `a-check` läuft,
+  then **ein** Befund für die Gruppe, nicht drei; given eine der Kanten nur als Projektkante in einer
+  `build.gradle.kts` mit `build_edges`, then zählt sie mit.
+- **Boundary (`--print-graph`):** Given `edges` mit `app → billing` und `billing → app`, when
+  `a-check --print-graph` läuft, then steht auf stderr ein Hinweis mit dem Zyklus, stdout ist der
+  unveränderte Graph, Exit-Code 0.
+- **Negative:** Given `cycles` mit einem anderen Wert als `fail`, when `a-check` lädt, then Exit-Code
+  **2**.
+- **Determinismus:** Given derselbe Baum, when `a-check` zweimal läuft, then ist die Ausgabe
+  byte-identisch ([AC-QA-01](#ac-qa-01--determinismus)) — der genannte Zyklus und seine Fundstellen
+  hängen nicht von der Reihenfolge der Dateien ab.
+
+**Out-of-Scope:** Zyklen zwischen Paketen oder Dateien innerhalb einer Schicht (eine andere
+Granularität); ein Befund je Kante oder je elementarem Zyklus (eine Gruppe kann viele haben — gemeldet
+wird die Gruppe); Zyklen über Kanten, die a-check nicht beurteilt (repo-externe Ziele, Heuristik-Grenze,
+[AC-QA-02](#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)); eine Darstellung beobachteter Kanten in
+`--print-graph` (er zeigt die Konfiguration, nicht den Code).
+
 ### AC-FA-EXTRACT-001 — Sprach-Backends für die Import-Extraktion
 
 **Beschreibung:** Pro Sprache liefert ein Backend die Menge „welche
@@ -694,6 +743,8 @@ Ein optionaler **`shapes`**-Block deklariert je Eintrag eine Datei-Menge mit ihr
 (`{files, dialect, mode}` mit `allow` und optionalem `unused: fail` bei `mode: allow-statements`
 bzw. `expect` bei `mode: exact`, [AC-FA-RULE-012](#ac-fa-rule-012)); fehlt er, entfallen die
 Befunde `shape-unlisted`, `shape-differs` und `shape-unused`.
+Ein optionaler Schlüssel **`cycles: fail`** schaltet die Zyklus-Regel ein
+([AC-FA-RULE-013](#ac-fa-rule-013)).
 Ein optionaler **`build_edges`**-Block liest Projektkanten und Koordinaten aus Build-Dateien als
 zweite Kanten-Quelle ([AC-FA-EXTRACT-002](#ac-fa-extract-002)); fehlt er, gibt es nur Import-Kanten.
 Ein optionaler `resolution`-Block deklariert **je Sprache**, wie Import-Symbole auf Schichten
@@ -1014,3 +1065,4 @@ eine Zeile hier (Baseline-Regelwerk `grundlagen-source-precedence.md` §Spec-Str
 | 0.30.0 | 2026-10-07 | **Multi-Arch-Image:** `AC-FA-DIST-001` verteilt das Bild für **`linux/amd64` und `linux/arm64`**; der veröffentlichte Digest ist der des **Image-Index** (ein Pin, beide Plattformen), und veröffentlicht wird das auf jeder Plattform getestete Bild. Zwei neue Akzeptanzkriterien (Boundary Plattformen, Negative Plattform-Test); Out-of-Scope um weitere Plattformen, native Binaries und Attestierungen geschärft. `AC-FA-DIST-002`: der Spiegel kopiert den Index unverändert, die Gleichheits-Größe ist der **Index-Digest** statt des Config-Digests — er deckt alle Plattformen, und der GHCR-Digest löst damit auch auf dem Spiegel auf. Anlass: Maintainer-Anweisung (macOS mit Apple Silicon); gemessen an lokalen Builds und zwei lokalen Registries. |
 | 0.31.0 | 2026-11-05 | **CR „Port-Scope-Meldung je Schicht quittieren“** (GitHub-Issue #7) — neu **`AC-FA-CONF-002`**: ein `port`-Schicht-Objekt trägt optional `acknowledge: {port-scope: <Begründung>}`; die Meldung bleibt sichtbar, wird aber je quittierter Schicht **eine** Zeile mit Schichtname, Begründung, Zahl der Port-Globs und Ursache; eine **überflüssige** Quittierung wird gemeldet; Exit-Code und `port-locality` bleiben unverändert. Leere Begründung, fremder Schlüssel, fehlendes `role: port` und die Listen-Form sind Exit 2; ein älterer `a-check` lehnt den neuen Schlüssel ebenso ab (kein Warn-Level, keine Übergangsform). Nur die Port-Scope-Meldung; weitere Diagnosen ausdrücklich nicht zugesagt. `AC-FA-CONF-001` verweist auf den Schlüssel. |
 | 0.32.0 | 2026-12-01 | **CR „Kanten aus Build-Dateien“** (GitHub-Issue #15) — neu **`AC-FA-EXTRACT-002`**: ein optionaler `build_edges`-Block (Dialekt `gradle-kotlin`) liest in jedem `dependencies { … }` (nicht in `buildscript`) Projektkanten `project("…")` und Koordinaten (`"gruppe:artefakt[:version]"`, benannte Form, `kotlin("…")`), auch eingehüllt in `testFixtures`/`platform`/`enforcedPlatform`. Das Modulverzeichnis kommt aus `modules`, der Konvention `:a:b` → `a/b` oder dem eindeutigen letzten Pfadteil unter den Build-Dateien; eine Projektkante wird beurteilt wie ein Import der Build-Datei auf das Modulverzeichnis, auch für eine Build-Datei ohne Schicht; eine Koordinate nur gegen `tech`. `exclude` überspringt Build-Dateien. Nicht erkannte Formen und Kanten ohne Modulverzeichnis stehen in einem eigenen Build-Hinweis, dessen Abhilfe-Zeile die Plugin-Grenze nennt. `AC-FA-CONF-001` verweist auf den Block; **§5**: vier statt drei Ebenen, die angenommenen Gradle-Konventionen benannt. |
+| 0.33.0 | 2026-12-01 | **CR „Zyklen zwischen Schichten“** (GitHub-Issue #21) — neu **`AC-FA-RULE-013`**: mit `cycles: fail` ist jede Gruppe von Schichten, die einander über **beobachtete** Kanten (Importe, Build-Kanten) gegenseitig erreichen, **ein** Befund `cycle` — auch wenn jede Kante erlaubt ist; die Meldung nennt einen Zyklus mit je einer Fundstelle, bei größerer Gruppe alle Schichten. Kanten in einer Schicht, aus schichtlosen Dateien und aus `composition_root` zählen nicht. `--print-graph` nennt auf stderr einen Zyklus der konfigurierten Kanten. Ohne Schlüssel unverändert. `AC-FA-CONF-001` verweist auf den Schlüssel. |
