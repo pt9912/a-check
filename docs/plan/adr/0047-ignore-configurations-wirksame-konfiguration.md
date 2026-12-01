@@ -1,6 +1,6 @@
 # ADR-0047 — `ignore_configurations` trifft die wirksame Konfiguration und kennt Platzhalter (löst den letzten Satz von Punkt 3 aus ADR-0046 ab)
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Datum:** 2026-12-01
 - **Supersedes:** [ADR-0046](0046-build-kanten-gradle-kotlin.md) — nur Punkt 3, letzter Satz; alle übrigen Punkte gelten weiter
 - **Autor:** Claude im Auftrag von pt9912 (Maintainer-Wort 2026-12-01: Welle ohne Abnahme-Halt, Entscheidungen mit Begründung)
@@ -89,3 +89,4 @@ belief-agent: mit `*Test*` keine Befunde aus `commonTest`.
 |---|---|---|
 | 2026-12-01 | Proposed — aus der Gegenprobe von slice-247 | slice-247 |
 | 2026-12-01 | Im Review geschärft, vor dem Accepted: Quellsatz nur innerhalb `sourceSets`, Muster-Syntax vollständig benannt, `Supersedes`-Feld | Review-Report `2026-12-01-slice-247-build-kanten` |
+| 2026-12-01 | Accepted — mit dem Commit, der den Review schließt | slice-247 (Closure) |

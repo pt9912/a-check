@@ -1,0 +1,2 @@
+**Vorgang:** slice-247
+**Fund:** `ignore_configurations` nach [ADR-0046](../../../../../adr/0046-build-kanten-gradle-kotlin.md) verglich den Aufrufnamen; in Kotlin-Multiplatform füllt `commonTest.dependencies { implementation(…) }` die Konfiguration `commonTestImplementation`. Beide Spec-Reviews hatten die Konsumenten gelesen; erst die Gegenprobe mit dem fertigen Bild ergab zwei nicht ausnehmbare Befunde bei belief-agent.
