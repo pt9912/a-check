@@ -1,6 +1,6 @@
 # Lastenheft — a-check
 
-**Version:** 0.34.0
+**Version:** 0.35.0
 
 **Status:** Draft
 
@@ -553,6 +553,101 @@ ein Regex-`match` für `forbidden_constructs` (die Liste bleibt Teilstring); ein
 keiner Schicht zuordnen kann, gilt hier als fremd und meldet sichtbar `import-unlisted` — er wird
 nicht still erlaubt.
 
+### AC-FA-EXTRACT-003 — Voll qualifizierte Namen ohne Import (Kotlin)
+
+<a id="ac-fa-extract-003"></a>
+
+**Verfeinert:** [AC-FA-EXTRACT-001](#ac-fa-extract-001--sprach-backends-für-die-import-extraktion) für
+Kotlin um eine dritte Kanten-Quelle neben Importen und Build-Kanten. Anlass: In Kotlin lässt sich
+jeder Typ ohne `import` voll qualifiziert verwenden — in Typangaben, Supertypen, Ausdrücken —, und
+ein Verstoß, der den Namen ausschreibt, bleibt heute unsichtbar, auch für `tech`.
+
+**Beschreibung:** Mit `qualified_names: [kotlin]` liest a-check in Kotlin-Dateien zusätzlich jeden
+**voll qualifizierten Namen** — eine Folge `a.b.C` aus Bezeichnern und Punkten ohne Leerraum
+dazwischen, außerhalb von Kommentaren und Zeichenketten, außerhalb der `package`- und
+`import`-Zeilen. Ein Name zählt als Kante wie ein Import, wenn er mit dem `package_base` der
+Kotlin-Auflösung beginnt (`resolution.kotlin`) oder ein `tech`-Muster trifft; jeder andere
+(`order.items.size`) ist keine Kante. Das Symbol endet beim ersten Segment, das mit einem
+Großbuchstaben beginnt (der Typ — `dev.example.a.Repo.Companion.of` → `dev.example.a.Repo`), sonst
+ist es der ganze Name. Je Datei zählt jedes Symbol **einmal**, an der ersten Zeile; importiert die
+Datei dasselbe Symbol, zählt nur der Import. Ein Name, der über einen Zeilenumbruch geschrieben ist
+und zusammengesetzt mit `package_base` beginnen würde, steht im Grenz-Hinweis.
+
+**Akzeptanzkriterien:**
+
+- **Happy:** Given `qualified_names: [kotlin]`, eine Domäne und ein Adapter, und in `domain/…/Fqn.kt`
+  die Zeile `val repo: dev.example.adapters.persistence.JdbcOrderRepository? = null` ohne Import,
+  when `a-check` läuft, then ein Befund `core-impurity` an dieser Zeile, der das Symbol nennt, und
+  Exit-Code 1.
+- **Boundary:** *(Kommentar, Zeichenkette, fremde Namen, Import)* Given derselbe Name nur in einem
+  Kommentar, einer KDoc-Referenz `[dev.example.…]` oder einer Zeichenkette, when `a-check` läuft,
+  then kein Befund; given `order.items.size`, then keine Kante; given die Datei importiert das Symbol
+  und schreibt es zusätzlich aus, then **ein** Befund (der des Imports).
+- **Boundary (`tech`, Umbruch):** Given `fun read(rs: java.sql.ResultSet)` in der Domäne und ein
+  `tech`-Muster `java.sql`, when `a-check` läuft, then ein Befund wie für einen Import von
+  `java.sql.ResultSet`; given `dev.example.adapters.` am Zeilenende und `persistence.X` in der
+  nächsten Zeile, then kein Befund, aber eine Zeile im Grenz-Hinweis.
+- **Boundary (ohne Schalter):** Given eine Konfiguration ohne `qualified_names`, when `a-check`
+  läuft, then ist die Ausgabe byte-gleich zu einer Version ohne diese Anforderung.
+- **Negative:** Given `qualified_names` mit einer anderen Sprache als `kotlin`, einer leeren Liste
+  oder einem Wert, der keine Liste ist, when `a-check` lädt, then Exit-Code **2**.
+- **Determinismus:** Given derselbe Baum, when `a-check` zweimal läuft, then ist die Ausgabe
+  byte-identisch ([AC-QA-01](#ac-qa-01--determinismus)).
+
+**Out-of-Scope:** Java — Java-Kommentare sind nicht verschachtelt und Java kennt Textblöcke mit
+eigener Maskierung; der Kotlin-Lexer würde dort Code verschlucken, und ein eigener Java-Lexer kommt
+mit einem Java-Konsumenten; Typauflösung (inferierte Typen, implizit importierte `kotlin.*`/`java.lang.*`,
+Aufrufe ohne Typnamen); Bezeichner in Backticks innerhalb eines Namens; Namen über einen
+Zeilenumbruch (sie stehen im Grenz-Hinweis); Typ-Aliase (`typealias X = a.b.C` zählt mit seinem
+Namen, die Verwendung von `X` nicht).
+
+### AC-FA-RULE-015 — Schnittstellen-Herkunft (Regel `implements`)
+
+<a id="ac-fa-rule-015"></a>
+
+**Ergänzt:** [AC-FA-RULE-006](#ac-fa-rule-006--schicht-rollen-generische-regel-anwendung). Im
+Hexagon ist eine Schnittstelle, die ein Adapter implementiert, ein Port und gehört in die
+Port-Schicht. Liegt sie in der Anwendungsschicht, ist das ein Verstoß, auch wenn der Import selbst
+erlaubt ist — a-check sieht heute nur den Import, nicht die Art der Nutzung.
+
+**Beschreibung:** Ein optionaler Block `implements` listet Einträge
+`{iface_layer: <schicht|rolle>, impl_layer: <schicht|rolle>}` (Schicht vor Rolle, wie bei den
+Rollen-Regeln). In **Kotlin**-Dateien liest a-check zu jeder Klassen-, `object`- und `enum`-Deklaration —
+auch verschachtelt und als anonymes `object : X { … }` — ihre **Supertypen** (die Liste nach `:` bis zum Rumpf oder `where`) und zu jeder Deklaration die
+**Art** (`interface`, auch `fun interface` und `sealed interface`). Ein Supertyp wird aufgelöst über
+seinen ausgeschriebenen Namen, einen Import mit gleichem letzten Segment, dieselbe Paket-Deklaration
+oder einen Stern-Import — in dieser Reihenfolge; ein Supertyp, der so auf keine gescannte
+Deklaration führt, ist fremd und wird nicht beurteilt. Ist er eine Schnittstelle, deren Datei in einer
+Schicht liegt, die `iface_layer` trifft, und liegt die Klasse in einer Schicht, die `impl_layer`
+trifft, ist das ein Befund `implements` an der Zeile der Klasse, der Klasse, Schnittstelle und beide
+Schichten nennt. Ohne den Block gibt es die Regel nicht.
+
+**Akzeptanzkriterien:**
+
+- **Happy:** Given `implements: [{iface_layer: app, impl_layer: adapter}]`, `interface Clock` in
+  `app/…/Clock.kt` und in `adapters/persistence/…/SystemClock.kt` `class SystemClock : Clock` mit
+  Import `dev.example.app.Clock` und erlaubter Kante `persistence → app`, when `a-check` läuft,
+  then ein Befund `implements` an der Zeile von `SystemClock` und Exit-Code 1.
+- **Boundary:** *(Port, Klasse, fremd)* Given dieselbe Schnittstelle in der Port-Schicht, when
+  `a-check` läuft, then kein Befund; given `abstract class Clock` statt `interface`, then kein Befund;
+  given `class X : Exception()` ohne gescannte Deklaration, then kein Befund und kein Hinweis.
+- **Boundary (Formen):** Given `class A @Inject constructor(c: C) : Base(c), Clock by d, Other<T> where
+  T : Any {`, über mehrere Zeilen verteilt, when `a-check` läuft, then sind `Base`, `Clock` und
+  `Other` die Supertypen; given `class A : dev.example.app.Clock` ohne Import, then wird er über den
+  ausgeschriebenen Namen aufgelöst.
+- **Boundary (ohne Block):** Given eine Konfiguration ohne `implements`, when `a-check` läuft, then
+  ist die Ausgabe byte-gleich.
+- **Negative:** Given ein Eintrag ohne `iface_layer` oder `impl_layer`, mit einem Wert, der weder
+  Schicht noch Rolle ist, oder einem unbekannten Schlüssel, when `a-check` lädt, then Exit-Code **2**.
+- **Determinismus:** Given derselbe Baum, when `a-check` zweimal läuft, then ist die Ausgabe
+  byte-identisch ([AC-QA-01](#ac-qa-01--determinismus)).
+
+**Out-of-Scope:** Java (aus demselben Grund wie bei
+[AC-FA-EXTRACT-003](#ac-fa-extract-003)); „ruft auf", inferierte Typen und jede andere Typauflösung;
+eine Schnittstelle, die eine andere erweitert (`interface A : B`) — gemeldet wird die Implementierung
+durch eine Klasse; verschachtelte Supertyp-Auflösung über Typ-Aliase; eine Kennung je Eintrag (sie
+gehört zu den Regel-Kennungen der Ideen-Welle).
+
 ### AC-FA-EXTRACT-001 — Sprach-Backends für die Import-Extraktion
 
 **Beschreibung:** Pro Sprache liefert ein Backend die Menge „welche
@@ -810,6 +905,9 @@ Ein optionaler **`shapes`**-Block deklariert je Eintrag eine Datei-Menge mit ihr
 (`{files, dialect, mode}` mit `allow` und optionalem `unused: fail` bei `mode: allow-statements`
 bzw. `expect` bei `mode: exact`, [AC-FA-RULE-012](#ac-fa-rule-012)); fehlt er, entfallen die
 Befunde `shape-unlisted`, `shape-differs` und `shape-unused`.
+Ein optionaler Schlüssel **`qualified_names`** (Sprachliste, heute `kotlin`) macht voll qualifizierte
+Namen zu Kanten ([AC-FA-EXTRACT-003](#ac-fa-extract-003)); ein optionaler **`implements`**-Block prüft,
+woher implementierte Schnittstellen kommen ([AC-FA-RULE-015](#ac-fa-rule-015)).
 Ein optionaler **`allowed_imports`**-Block (Schicht → erlaubte Einträge) und `forbidden_constructs`
 an jeder Schicht regelt [AC-FA-RULE-014](#ac-fa-rule-014).
 Ein optionaler Schlüssel **`cycles: fail`** schaltet die Zyklus-Regel ein
@@ -1136,3 +1234,4 @@ eine Zeile hier (Baseline-Regelwerk `grundlagen-source-precedence.md` §Spec-Str
 | 0.32.0 | 2026-12-01 | **CR „Kanten aus Build-Dateien“** (GitHub-Issue #15) — neu **`AC-FA-EXTRACT-002`**: ein optionaler `build_edges`-Block (Dialekt `gradle-kotlin`) liest in jedem `dependencies { … }` (nicht in `buildscript`) Projektkanten `project("…")` und Koordinaten (`"gruppe:artefakt[:version]"`, benannte Form, `kotlin("…")`), auch eingehüllt in `testFixtures`/`platform`/`enforcedPlatform`. Das Modulverzeichnis kommt aus `modules`, der Konvention `:a:b` → `a/b` oder dem eindeutigen letzten Pfadteil unter den Build-Dateien; eine Projektkante wird beurteilt wie ein Import der Build-Datei auf das Modulverzeichnis, auch für eine Build-Datei ohne Schicht; eine Koordinate nur gegen `tech`. `exclude` überspringt Build-Dateien. Nicht erkannte Formen und Kanten ohne Modulverzeichnis stehen in einem eigenen Build-Hinweis, dessen Abhilfe-Zeile die Plugin-Grenze nennt. `AC-FA-CONF-001` verweist auf den Block; **§5**: vier statt drei Ebenen, die angenommenen Gradle-Konventionen benannt. |
 | 0.33.0 | 2026-12-01 | **CR „Zyklen zwischen Schichten“** (GitHub-Issue #21) — neu **`AC-FA-RULE-013`**: mit `cycles: fail` ist jede Gruppe von Schichten, die einander über **beobachtete** Kanten (Importe, Build-Kanten) gegenseitig erreichen, **ein** Befund `cycle` — auch wenn jede Kante erlaubt ist; die Meldung nennt einen Zyklus mit je einer Fundstelle, bei größerer Gruppe alle Schichten. Kanten in einer Schicht, aus schichtlosen Dateien und aus `composition_root` zählen nicht. `--print-graph` nennt auf stderr einen Zyklus der konfigurierten Kanten. Ohne Schlüssel unverändert. `AC-FA-CONF-001` verweist auf den Schlüssel. |
 | 0.34.0 | 2026-12-01 | **CR „Listen je Schicht“** (GitHub-Issue #16) — neu **`AC-FA-RULE-014`**: `forbidden_constructs` wirkt an jeder Schicht (außerhalb `port` Befund `forbidden-construct`, an Ports weiter `port-impurity`); neuer Block `allowed_imports` (Schicht → genaue Einträge, Präfix nur mit Trenner am Ende, oder volle RE2): jedes Import-Symbol einer Quelldatei auf ein Ziel ohne Schicht, den kein Eintrag trifft, ist `import-unlisted`; Importe in eigene Schichten regelt weiter die Richtung, Build-Koordinaten bleiben bei `tech`, `composition_root` ist ausgenommen. Fail-closed für beide Listen. `AC-FA-RULE-011` Out-of-Scope verweist auf die neue Anforderung, `AC-FA-CONF-001` auf den Block. |
+| 0.35.0 | 2026-12-01 | **CR „JVM-Textmodell (Kotlin)“** (GitHub-Issues #20, #19) — neu **`AC-FA-EXTRACT-003`**: mit `qualified_names: [kotlin]` sind voll qualifizierte Namen außerhalb von Kommentaren, Zeichenketten, `package` und `import` Kanten, wenn sie mit `package_base` beginnen oder ein `tech`-Muster treffen; Symbol bis zum ersten großgeschriebenen Segment, je Datei einmal, ein Import geht vor, Umbruch im Grenz-Hinweis. Neu **`AC-FA-RULE-015`** (`implements`): Klassen, `object`s und `enum`s in Kotlin, deren Supertyp eine Schnittstelle aus einer Schicht `iface_layer` ist, in einer Schicht `impl_layer`, sind ein Befund; Supertypen über ausgeschriebenen Namen, Import, Paket oder Stern-Import aufgelöst, fremde nicht beurteilt. Java für beide ausdrücklich ausgeschlossen. `AC-FA-CONF-001` verweist auf beide Schlüssel. |

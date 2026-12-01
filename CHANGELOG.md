@@ -8,6 +8,13 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 ### Added
 
+- **Kotlin: voll qualifizierte Namen und Schnittstellen-Herkunft:** mit `qualified_names: [kotlin]`
+  wird ein ausgeschriebener Name wie `dev.example.adapters.persistence.JdbcOrderRepository` ohne
+  `import` zur Kante wie ein Import — außerhalb von Kommentaren und Zeichenketten, wenn er mit dem
+  `package_base` beginnt oder ein `tech`-Muster trifft. Mit `implements: [{iface_layer: app,
+  impl_layer: adapter}]` meldet a-check eine Klasse, die eine Schnittstelle aus der falschen Schicht
+  implementiert (`implements`), auch wenn der Import erlaubt ist. Beides nur für Kotlin. Lastenheft
+  0.35.0 (AC-FA-EXTRACT-003, AC-FA-RULE-015), Spezifikation 0.45.0. (#20, #19)
 - **Listen je Schicht:** `forbidden_constructs` gilt jetzt an jeder Schicht — außerhalb von Ports
   heißt der Befund `forbidden-construct`, an Ports bleibt es `port-impurity`. Neu ist
   `allowed_imports: {<schicht>: [präfix…]}`: jeder Import einer Schicht auf ein fremdes Ziel (keine
