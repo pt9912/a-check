@@ -6,6 +6,28 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Added
+
+- **Maschinenlesbarer Bericht:** `--format json` und `--format junit` schreiben den Bericht eines
+  Scans als **ein** Dokument auf stdout — je Befund Regel, Kennung, Datei, Zeile, Quell- und
+  Zielschicht, Symbol, Muster, Treffer und Meldung, dazu die Prüfmenge (Dateien, Schichten, Importe,
+  Kanten) und alle Hinweise ungekürzt als eigene Einträge. stderr bleibt in diesen Formaten leer,
+  der Exit-Code ist unverändert. `--format text` ist der bisherige Klartext und bleibt Default.
+  Lastenheft 0.32.0 (AC-FA-CLI-004), Spezifikation 0.42.0. (#17)
+- **Eigene Regel-Kennungen:** `rule_ids: [{from, to, rule, id}]` ordnet Befunden eigene Kennungen
+  zu (Schicht oder Rolle, erster passender Eintrag gewinnt); ein `id` an einem `tech`-,
+  `constructs`- oder `shapes`-Eintrag gilt für dessen Befunde. Mit mindestens einer Kennung trägt
+  jede Befundzeile das Anhängsel `[id=… quelle=… ziel=…]`; ohne Kennung bleibt der Klartext
+  unverändert. Ein älteres a-check lehnt die neuen Schlüssel ab — den Pin vor der Konfiguration
+  heben. Lastenheft 0.32.0 (AC-FA-CONF-003). (#18)
+
+### Changed
+
+- **`construct-leak` nennt den Treffer:** bei einem `constructs`-Eintrag mit `match: regex` hängt die
+  Meldung den getroffenen Text an (`Konstrukt java\.sql\.[A-Za-z]+ außerhalb persistence:
+  java.sql.ResultSet`). Befund, Zeile und Exit-Code bleiben gleich; wer die Meldung wörtlich
+  auswertet, sieht den neuen Schluss. Lastenheft 0.32.0 (AC-FA-RULE-011). (#22)
+
 ## [0.24.0] - 2026-11-06
 
 ### Added
