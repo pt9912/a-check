@@ -1,6 +1,6 @@
 # ADR-0046 — Kanten aus `build.gradle.kts`: Projektkanten und Koordinaten im `dependencies`-Block, beurteilt wie Importe, auf der Lexik von `shapes`
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Datum:** 2026-12-01
 - **Autor:** Claude im Auftrag von pt9912 (Maintainer-Wort 2026-12-01: Welle ohne Abnahme-Halt, Entscheidungen mit Begründung)
 - **Bezug:** [AC-FA-EXTRACT-002](../../../spec/lastenheft.md#ac-fa-extract-002),
@@ -242,6 +242,7 @@ realer `build.gradle.kts` der drei gemessenen Konsumenten.
 | 2026-12-01 | Angelegt mit `Status: Accepted` — **zu früh**, vor dem unabhängigen Review (Konventions-Auflösung, Grenz-Fundstellen in der Grenz-Diagnose, Exit 2 bei `exclude`) | slice-246, Commit `337b525` |
 | 2026-12-01 | Inhaltlich überarbeitet nach dem Review, vor dem ersten Push — ein Verstoß gegen [`AGENTS.md`](../../../AGENTS.md) §3.5, im Delta-Review als N-1 benannt und angenommen: Modulauflösung über die Datei-Menge, schichtlose Build-Datei wie Quelldatei, `exclude` überspringt, eigener Build-Hinweis, `buildscript` und Eigenbezug, Vorlage = jedes `$` | Review-Report `2026-12-01-slice-246-build-kanten-anforderung`, Commit `08f0ea9` |
 | 2026-12-01 | Zurück auf `Proposed` bis zum Schluss des Reviews; Delta-Befunde eingearbeitet (`subprojects`/`allprojects`, Zählung der Wurzel-Befunde, Ort und Sortierung des Build-Hinweises) | Review-Report `2026-12-01-slice-246-build-kanten-delta` |
+| 2026-12-01 | Accepted — mit dem Commit, der den Review schließt | slice-246 (Closure) |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

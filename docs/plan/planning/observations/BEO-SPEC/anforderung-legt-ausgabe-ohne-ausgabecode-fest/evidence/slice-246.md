@@ -1,0 +1,2 @@
+**Vorgang:** slice-246
+**Fund:** Der Vertrag für die Build-Kanten legte die Grenz-Fundstellen in die bestehende Grenz-Diagnose, ohne ihren Code zu lesen: deren Kopfzeile spricht über *Import-Zeilen*, ihre Abhilfe-Zeile passt nicht, und [ADR-0035](../../../../../adr/0035-grenz-diagnose-gegen-globs.md) hält sie baumfrei — zwei der neuen Formen lasen den Baum. Ebenso offen blieb, ob Build-Dateien in Abdeckungs- und Auflösungs-Diagnose zählen. Der Review fand es (F-3, F-6, F-7); die Antwort war ein eigener Hinweis-Block.

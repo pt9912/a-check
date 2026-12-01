@@ -24,7 +24,18 @@ Spec-first, falls ein Vertrag berührt ist: Lastenheft-CR → ADR → Spezifikat
 Entsteht ein **CR an ein fremdes Werkzeug**, läuft er vor dem Hinausgehen durch den Skill
 [`.harness/skills/cr-text-reviewer.md`](../../.harness/skills/cr-text-reviewer.md) — jeder Satz,
 der eine Tatsache behauptet, braucht seinen Handgriff (`BEO-022`, 3×).
-Eine ADR schärft die Spezifikation, **nie** das Lastenheft.
+Eine ADR schärft die Spezifikation, **nie** das Lastenheft. Sie trägt `Proposed`, bis der Commit,
+der den unabhängigen Review schließt, sie auf `Accepted` setzt ([`AGENTS.md`](../../AGENTS.md) §3.5).
+
+**Legt die Anforderung eine Ausgabe fest** (Zeilenform, Kopfzeile, Reihenfolge, Deckel, Ort eines
+Hinweises), wird sie aus dem Code geschrieben, der die Ausgabe heute erzeugt: die ADR nennt für jede
+Form die erzeugende Stelle und was dort schon entschieden ist (Sortierung, Entdoppelung, frühe
+Rückkehr, Baumfreiheit) — `BEO-SPEC/anforderung-legt-ausgabe-ohne-ausgabecode-fest`, 3×, `seit slice-246`.
+**Beschreibt sie eine Lexik oder Grammatik einer fremden Sprache** (Zeichenketten, Vorlagen,
+Aufruf-Formen, Blöcke), wird sie vor dem Commit gegen die Spezifikation der Sprache und gegen reale
+Dateien **mindestens zweier** Konsumenten gegengeprobt — `BEO-SPEC/lexik-vertrag-ohne-sprach-gegenprobe`,
+3×, `seit slice-246`. Vor dem Spec-Commit laufen `make gates` **und** `make verify`: die AC-Form prüft
+nur `verify` (`doc-structure`).
 
 ## Während der Arbeit
 
