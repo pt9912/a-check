@@ -1,6 +1,6 @@
 # ADR-0051 — `implements` beurteilt nur Deklarationen der Art Klasse (löst in Punkt 6 von ADR-0050 „jede Deklaration aus Punkt 4" ab)
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Datum:** 2026-12-01
 - **Supersedes:** [ADR-0050](0050-kotlin-namen-und-supertypen.md) — in Punkt 6 die Wendung „für jede Deklaration aus Punkt 4", dazu für Punkt 5 und 7 der Ort der Fundstelle `Schnittstelle mehrdeutig` (nur an beurteilten Deklarationen); alle übrigen Punkte gelten weiter
 - **Autor:** Claude im Auftrag von pt9912 (Maintainer-Wort 2026-12-01: Welle ohne Abnahme-Halt, Entscheidungen mit Begründung)
@@ -62,3 +62,5 @@ belegt (Closure-Notiz des umsetzenden Slice).
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-01 | Proposed | slice-238 (Review M-1) |
+| 2026-12-01 | Nach dem zweiten Delta-Review geschärft (Fitness über Testnamen, transitive Herkunft als Konsequenz, Supersedes nennt Punkt 5/7, Alternative nichts tun) | Review-Report `2026-12-01-slice-238-implements-regel-delta2` |
+| 2026-12-01 | Accepted — mit dem Commit, der den Review schließt | slice-238 (Closure) |

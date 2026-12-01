@@ -39,7 +39,9 @@ Konsumenten-Zeile → erwartetes Ergebnis, dazu jeder Randfall, den ein Review m
 spielt die ganze Tabelle erneut durch**, nicht nur den gemeldeten Fall, und der umsetzende Slice macht
 sie zur Testtabelle — `BEO-SPEC/grammatik-reparatur-ohne-beispielsatz`, `seit slice-236`. Vollständig ist die
 Testtabelle erst, wenn das Entfernen **jeder Bedingung des Lesers** einen Fall rot macht (eine
-Mutation je Bedingung) — `BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung`, `seit slice-237`. Vor dem Spec-Commit laufen `make gates` **und** `make verify`: die AC-Form prüft
+Mutation je Bedingung) — `BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung`, `seit slice-237`. Die
+Mutationen stehen **mit Namen und rotem Test in der Closure-Notiz**, damit der Review die Deckung
+prüfen kann; eine Mutation, die nicht kompiliert, ist keine Probe — `seit slice-238`. Vor dem Spec-Commit laufen `make gates` **und** `make verify`: die AC-Form prüft
 nur `verify` (`doc-structure`).
 
 ## Während der Arbeit
