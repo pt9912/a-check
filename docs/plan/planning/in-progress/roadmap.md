@@ -22,8 +22,6 @@ Welle-Datei, nicht hier.
 - [welle-19-gradle-konsument-wuensche](../welle-19-gradle-konsument-wuensche.md) — zwölf
   Wünsche aus einem Kotlin-Gradle-Einsatz (GitHub-Issues #13–#24).
 
-**Nichts in Arbeit.**
-
 **Woran gerade gearbeitet wird, sagt `ls docs/plan/planning/in-progress/` — nicht diese
 Datei.** Wellenlose Arbeit erscheint in der Roadmap nicht; ihr Zustand ist die
 Verzeichnis-Position (Baseline-Regelwerk `modul-06-roadmap.md` §Wann Arbeit eine Welle
