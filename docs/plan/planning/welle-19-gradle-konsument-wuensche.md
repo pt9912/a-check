@@ -97,7 +97,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 | [slice-247](done/slice-247-build-kanten.md) | Umsetzung: `build_edges` für `gradle-kotlin` | #15 |
 | [slice-239](done/slice-239-zyklen-zwischen-schichten.md) | Zyklen zwischen Schichten als Regel (Opt-in) | #21 |
 | [slice-240](done/slice-240-import-listen-je-schicht-anforderung.md) | Allow-/Blacklist je Schicht: Anforderung und Folge-ADR | #16 |
-| [slice-241](open/slice-241-import-listen-je-schicht.md) | Umsetzung: `forbidden_constructs` je Rolle, `allowed_imports` | #16 |
+| [slice-241](next/slice-241-import-listen-je-schicht.md) | Umsetzung: `forbidden_constructs` je Rolle, `allowed_imports` | #16 |
 | [slice-236](open/slice-236-jvm-textmodell-anforderung.md) | JVM-Textmodell: Anforderung und ADR (voll qualifizierte Namen, Supertypen) | #20, #19 |
 | [slice-237](open/slice-237-voll-qualifizierte-namen.md) | Umsetzung: voll qualifizierte Namen als Kante | #20 |
 | [slice-238](open/slice-238-implements-regel.md) | Umsetzung: Deklarationsart und Supertypen, Regel `implements` | #19 |
