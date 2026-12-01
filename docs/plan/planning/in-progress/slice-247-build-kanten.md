@@ -39,12 +39,16 @@ dreien des DoD — gebündelt mit dem Konfigurations-Punkt, weil beide dieselbe 
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- **Der Vertrag.** *Ein Folge-Slice hat ihn geliefert:* slice-246.
+- **Der Vertrag** — bis auf die Folge-ADR aus der Plan-Änderung oben. *Der Vorgänger hat ihn
+  geliefert:* slice-246.
 
 ## 2. Definition of Done
 
-- [ ] Config: `build_edges` dekodiert, fail-closed (jeder Lade- und Scan-Fall aus
-      [SPEC-CONF-001](../../../../spec/spezifikation.md#spec-conf-001--konfigurationsschema)) — Test je Fehlerfall.
+- [ ] Config und Folge-ADR: `build_edges` dekodiert, fail-closed (jeder Lade- und Scan-Fall aus
+      [SPEC-CONF-001](../../../../spec/spezifikation.md#spec-conf-001--konfigurationsschema)) — Test je Fehlerfall;
+      `ignore_configurations` nach [ADR-0047](../../adr/0047-ignore-configurations-wirksame-konfiguration.md)
+      (wirksame Konfiguration, Muster) mit Index-Eintrag — gebündelt, weil beides dieselbe Option
+      betrifft; der Slice ist damit über seinen ursprünglichen Plan gewachsen (siehe §7).
 - [ ] Extraktion, Regeln und Ausgabe: Formen, Modulauflösung, Build-Hinweis und Abdeckung wie
       spezifiziert; ohne `build_edges` byte-gleich (Test, Mutationsprobe am Befund); Gegenprobe an
       Kopien realer `build.gradle.kts` von d-migrate, belief-agent und open-iam.

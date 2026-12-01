@@ -443,7 +443,8 @@ markers:
 # build_edges:                    # optional: Kanten aus build.gradle.kts (AC-FA-EXTRACT-002/ADR-0046) —
 #   dialect: gradle-kotlin        #   project(":a:b") und "gruppe:artefakt:version" in dependencies { }
 #   files: ["**/build.gradle.kts"] #  werden beurteilt wie Importe der Build-Datei. Modulverzeichnis:
-#   ignore_configurations: [kover] #  :a:b -> a/b oder eindeutiger Verzeichnisname; sonst modules:
+#   ignore_configurations: ["test*", "*Test*", kover]  # modules zuerst, sonst :a:b -> a/b oder
+#                                 #   der eindeutige Verzeichnisname unter den Build-Dateien.
 #   # modules: {":app": "application"}  # Wurzel-build.gradle.kts gehoert in composition_root.
 # resolution:                     # optional: Import-Symbol -> Schicht je Sprache (ADR-0016/ADR-0023)
 #   kotlin:                       # Multi-Modul (KMP/Gradle): mehrere Module, geteiltes package_base;

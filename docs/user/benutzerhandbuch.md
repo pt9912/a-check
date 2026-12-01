@@ -851,10 +851,13 @@ Import wie als Build-Abhängigkeit:
 domain/build.gradle.kts:4: core-impurity: Kern importiert project(":adapters:persistence")
 ```
 
-**Wo das Modul liegt.** Für `:a:b` sucht a-check das Verzeichnis `a/b`; liegt es dort nicht (ein
-abweichendes `projectDir` in `settings.gradle.kts`), nimmt es das **eine** Verzeichnis unter den
-Build-Dateien aus `files`, das `b` heißt. Gibt es keines oder mehrere, bleibt die Kante
-unbeurteilt und steht im Build-Hinweis; dann hilft ein Eintrag unter `modules`. Von `exclude`
+**Wo das Modul liegt.** Ein Eintrag unter `modules` gilt zuerst. Ohne ihn sucht a-check für
+`:a:b` das Verzeichnis `a/b`; liegt es dort nicht (ein abweichendes `projectDir` in
+`settings.gradle.kts`), nimmt es das **eine** Verzeichnis unter den Build-Dateien aus `files`, das `b`
+heißt. Gibt es keines oder mehrere, bleibt die Kante unbeurteilt und steht im Build-Hinweis — dann
+hilft ein `modules`-Eintrag. Die Schichten müssen die Build-Datei im Modulverzeichnis erfassen
+(`domain/**`, nicht nur `domain/src/**`); sonst bleibt die Kante still, und nur der
+Abdeckungs-Hinweis zeigt die Build-Datei. Von `exclude`
 ausgenommene Build-Dateien werden nicht gelesen, ihre Module bleiben aber als Ziel auffindbar.
 
 **Beim ersten Lauf** meldet eine Build-Datei, die in **keiner** Schicht liegt, wie eine
@@ -864,7 +867,8 @@ schichtlose Quelldatei: sie erscheint im Abdeckungs-Hinweis, und ihre Kanten wer
 schreibt `ignore_configurations: ["test*", "*Test*", kover]`. Verglichen wird die Konfiguration,
 die Gradle wirklich füllt: in Kotlin-Multiplatform trägt sie den Quellsatz —
 `commonTest.dependencies { implementation(…) }` füllt `commonTestImplementation`, das `*Test*`
-trifft, ein bloßes `implementation` aber nicht.
+trifft, ein bloßes `implementation` aber nicht. Die Einträge folgen der Syntax von
+Dateinamen-Globs (`*`, `?`, `[…]`).
 
 **Was a-check nicht sieht**, steht im Build-Hinweis — Versionskatalog (`libs.…`),
 Projekt-Accessoren (`projects.…`), Vorlagen (`$…`) im Projektpfad, jede andere Form im Block und
@@ -1260,4 +1264,4 @@ und die [Spezifikation](../../spec/spezifikation.md); ein Überblick steht in de
 | 1.46 | 2026-10-07 | §1 „Hinweis zum Image“: das Image gibt es für `linux/amd64` und `linux/arm64`, der Pin ist der Digest des Image-Index; §2 Schritt 2 nennt `imagetools inspect` als Quelle des Index-Digests. Lastenheft 0.30.0, [ADR-0043](../plan/adr/0043-multi-arch-ein-bau-getestet-dann-getaggt.md), slice-218. |
 | 1.47 | 2026-10-07 | §1 neuer Abschnitt „macOS: Docker Desktop und Colima“: gezogene Plattform (`linux/arm64` auf Apple Silicon) und wie man sie prüft, was das Projekt geprüft hat und was nicht, freigegebene Verzeichnisse beider Laufzeiten (Docker Desktop: Mount-Fehler; Colima: leeres `/src`, Mount wirkt erst beim Start und ersetzt `$HOME`), Colima-Architektur nach dem Anlegen fest. slice-220. |
 | 1.48 | 2026-11-06 | §2: **Port-Scope-Hinweis je Schicht quittieren** — `acknowledge: {port-scope: <Begründung>}` am Schicht-Objekt macht den Hinweis kürzer statt stumm (eine Zeile je Schicht), eine überflüssige Quittierung wird gemeldet, Konfigurationsfehler sind Exit 2, ein älteres a-check lehnt den Schlüssel ab. Lastenheft 0.31.0 ([AC-FA-CONF-002](../../spec/lastenheft.md#ac-fa-conf-002--port-scope-meldung-je-schicht-quittieren)), Spez 0.41.0, slice-230. |
-| 1.49 | 2026-12-01 | §4 neuer Absatz **„Kanten aus Build-Dateien (`build_edges`)“**: Projektkanten und Koordinaten aus `dependencies { … }` einer `build.gradle.kts` werden beurteilt wie Importe der Build-Datei; Modulverzeichnis über `:a:b` → `a/b` oder den eindeutigen Verzeichnisnamen, sonst `modules`; die Wurzel gehört in `composition_root`, Testabhängigkeiten zählen (`ignore_configurations`); der Build-Hinweis nennt, was nicht gelesen werden kann, und die Plugin-Grenze; Pin vor der Konfiguration heben. Optionalblock-Liste um `build_edges` ergänzt. |
+| 1.49 | 2026-12-01 | §4 neuer Absatz **„Kanten aus Build-Dateien (`build_edges`)“**: Projektkanten und Koordinaten aus `dependencies { … }` einer `build.gradle.kts` werden beurteilt wie Importe der Build-Datei; Modulverzeichnis aus `modules`, sonst `:a:b` → `a/b` oder der eindeutige Verzeichnisname; die Wurzel gehört in `composition_root`, Testabhängigkeiten zählen (`ignore_configurations`); der Build-Hinweis nennt, was nicht gelesen werden kann, und die Plugin-Grenze; Pin vor der Konfiguration heben. Optionalblock-Liste um `build_edges` ergänzt. |

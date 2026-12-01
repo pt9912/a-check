@@ -50,7 +50,7 @@ dependencies {
     implementation("org.postgresql:postgresql:42.7.4")
     implementation("g:a")
     implementation("g:b:${rootProject.properties["v"]}")
-    implementation(group = "g", name = "named", version = "1")
+    implementation(group = "g", name = "named", version = libs.versions.x.get())
     testImplementation(kotlin("test"))
     testImplementation(kotlin("reflect", "2.1.0"))
     implementation(project(":x")) { exclude(group = "y") }
@@ -84,6 +84,7 @@ func TestGradleKotlin_Notes(t *testing.T) {
     implementation(project())
     implementation(project("relative"))
     "implementation"(project(":q"))
+    implementation($$"g:a:1")
 }
 `
 	got := edgesOf(t, src)
@@ -91,7 +92,7 @@ func TestGradleKotlin_Notes(t *testing.T) {
 		"02:note:" + core.BuildFormCatalog, "03:note:" + core.BuildFormCatalog, "04:note:" + core.BuildFormAccessor,
 		"05:note:" + core.BuildFormTemplate, "06:note:" + core.BuildFormTemplate, "07:note:" + core.BuildFormTemplate,
 		"08:note:" + core.BuildFormOther, "09:note:" + core.BuildFormOther, "10:note:" + core.BuildFormOther,
-		"12:note:" + core.BuildFormOther, "13:note:" + core.BuildFormOther,
+		"12:note:" + core.BuildFormOther, "13:note:" + core.BuildFormOther, "14:note:" + core.BuildFormOther,
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("Fundstellen:\n got  %v\n want %v", got, want)
@@ -163,15 +164,16 @@ func TestGradleKotlin_SourceSets(t *testing.T) {
     }
 }
 dependencies { testImplementation(project(":plain")) }
+project.dependencies { implementation(project(":outside")) }
 `
-	if got, want := edgesOf(t, src, "*Test*", "test*"), []string{"03:project::main", "07:project::jvm"}; !reflect.DeepEqual(got, want) {
+	if got, want := edgesOf(t, src, "*Test*", "test*"), []string{"03:project::main", "07:project::jvm", "11:project::outside"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("Quellsätze: got %v, want %v", got, want)
 	}
-	if got := edgesOf(t, src, "commonTestImplementation"); len(got) != 5 {
-		t.Fatalf("exakter Name: 5 Kanten erwartet (nur commonTest fällt weg), got %v", got)
+	if got := edgesOf(t, src, "commonTestImplementation"); len(got) != 6 {
+		t.Fatalf("exakter Name: 6 Kanten erwartet (nur commonTest fällt weg), got %v", got)
 	}
-	if got := edgesOf(t, src, "implementation"); len(got) != 6 {
-		t.Fatalf("`implementation` trifft weder eine Quellsatz-Konfiguration noch testImplementation — 6 Kanten erwartet, got %v", got)
+	if got := edgesOf(t, src, "implementation"); len(got) != 6 || got[5] != "10:project::plain" {
+		t.Fatalf("`implementation` trifft keine Quellsatz-Konfiguration, wohl aber project.dependencies außerhalb sourceSets — got %v", got)
 	}
 }
 

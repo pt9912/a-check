@@ -181,11 +181,28 @@ func dependencyBlocks(toks []token) []depBlock {
 }
 
 // sourceSetOf names the Kotlin-Multiplatform source set of the dependencies
-// block opening at k (ADR-0047): the receiver of `X.dependencies {`, else the
-// block directly enclosing it when that block sits directly in `sourceSets` —
-// `X { dependencies { … } }` or `val X by getting|creating { … }`. "" otherwise.
-// The stack holds the frames enclosing k, innermost last.
+// block opening at k (ADR-0047). Only inside a `sourceSets { … }` block: there
+// it is the receiver of `X.dependencies {`, else the block directly enclosing it
+// when that block sits directly in `sourceSets` — `X { dependencies { … } }` or
+// `val X by getting|creating { … }`. "" otherwise, so `project.dependencies {`
+// outside sourceSets keeps the call name. The stack holds the frames enclosing
+// k, innermost last.
+
+// insideSourceSets reports whether one of the enclosing frames is a sourceSets
+// block.
+func insideSourceSets(stack []depFrame) bool {
+	for _, f := range stack {
+		if f.head == "sourceSets" {
+			return true
+		}
+	}
+	return false
+}
+
 func sourceSetOf(toks []token, k int, stack []depFrame) string {
+	if !insideSourceSets(stack) {
+		return ""
+	}
 	if r := receiverOf(toks, k); r != "" {
 		return r
 	}
@@ -312,8 +329,9 @@ func effectiveConfiguration(sourceSet, conf string) string {
 }
 
 // ignoredConfiguration matches the effective configuration against the
-// ignore_configurations patterns (`*` and `?` as in path.Match; the patterns
-// are validated at load time, so a match error cannot occur here).
+// ignore_configurations patterns — path.Match syntax: `*`, `?`, `[…]` and `\`
+// as escape (SPEC-CONF-001); the patterns are validated at load time, so a match
+// error cannot occur here.
 func ignoredConfiguration(conf string, patterns []string) bool {
 	for _, p := range patterns {
 		if ok, _ := path.Match(p, conf); ok {
@@ -448,8 +466,11 @@ func namedCoordinate(args []token) (core.BuildEdge, string, bool) {
 	named := map[string]token{}
 	for _, part := range splitComma(args) {
 		w, k := word(part)
-		if w == "" || !isCode(part, k, "=") || k+2 != len(part) || part[k+1].kind != tkLit {
+		if w == "" || !isCode(part, k, "=") || k+1 >= len(part) {
 			return core.BuildEdge{}, core.BuildFormOther, true
+		}
+		if (w == "group" || w == "name") && (k+2 != len(part) || part[k+1].kind != tkLit) {
+			return core.BuildEdge{}, core.BuildFormOther, true // group and name must be literals; others are free
 		}
 		named[w] = part[k+1]
 	}
@@ -460,11 +481,11 @@ func namedCoordinate(args []token) (core.BuildEdge, string, bool) {
 	}
 	gv, gs := simpleString(g)
 	nv, ns := simpleString(n)
-	if !gs || !ns {
-		if strings.Contains(g.text, "$") || strings.Contains(n.text, "$") {
-			return core.BuildEdge{}, core.BuildFormTemplate, true
-		}
-		return core.BuildEdge{}, core.BuildFormOther, true
+	if !gs {
+		return core.BuildEdge{}, literalForm(g), true
+	}
+	if !ns {
+		return core.BuildEdge{}, literalForm(n), true
 	}
 	return coordinate(gv, nv)
 }
@@ -496,9 +517,11 @@ func plainValue(lit token) (string, string) {
 	return content, ""
 }
 
-// literalForm is the note for a literal that is not a plain string.
+// literalForm is the note for a literal that is not a plain string: a template
+// where its CONTENT holds a `$` — a dollar prefix (`$$"…"`) alone is none —,
+// otherwise other.
 func literalForm(lit token) string {
-	if strings.Contains(lit.text, "$") {
+	if strings.Contains(strings.Trim(strings.TrimLeft(lit.text, "$"), `"`), "$") {
 		return core.BuildFormTemplate
 	}
 	return core.BuildFormOther

@@ -2,6 +2,7 @@
 
 - **Status:** Proposed
 - **Datum:** 2026-12-01
+- **Supersedes:** [ADR-0046](0046-build-kanten-gradle-kotlin.md) — nur Punkt 3, letzter Satz; alle übrigen Punkte gelten weiter
 - **Autor:** Claude im Auftrag von pt9912 (Maintainer-Wort 2026-12-01: Welle ohne Abnahme-Halt, Entscheidungen mit Begründung)
 - **Bezug:** [AC-FA-EXTRACT-002](../../../spec/lastenheft.md#ac-fa-extract-002),
   [ADR-0046](0046-build-kanten-gradle-kotlin.md) (Punkt 3, letzter Satz: „Eine Anweisung mit einer
@@ -34,13 +35,16 @@ Die Gegenprobe der Umsetzung an Kopien dreier Konsumenten-Bäume mit `build_edge
 1. **Verglichen wird die wirksame Konfiguration.** Steht ein `dependencies`-Block in einem
    Kotlin-Multiplatform-**Quellsatz**, ist die Konfiguration einer Anweisung der Quellsatz-Name mit
    dem großgeschriebenen Aufrufnamen (`commonTest` + `implementation` → `commonTestImplementation`)
-   — so benennt Gradle sie. Der Quellsatz ist, in dieser Reihenfolge: der Empfänger in
+   — so benennt Gradle sie. Einen Quellsatz gibt es nur **innerhalb** eines `sourceSets { … }`-Blocks
+   (auf jeder Tiefe darunter); `project.dependencies { … }` außerhalb davon behält den Aufrufnamen.
+   Der Quellsatz ist dort, in dieser Reihenfolge: der Empfänger in
    `X.dependencies {`; sonst der Block, der den `dependencies`-Block **direkt** umschließt, wenn
    dieser Block direkt in `sourceSets { … }` steht — sein Bezeichner (`X { dependencies { … } }`) oder,
    bei `val X by getting { … }` bzw. `by creating`, der Name `X`. Außerhalb eines Quellsatzes ist die
    wirksame Konfiguration der Aufrufname.
-2. **Einträge sind Muster.** Ein Eintrag in `ignore_configurations` ist ein Name oder ein Muster mit
-   `*` (beliebig viele Zeichen) und `?` (ein Zeichen), verglichen mit der **ganzen** wirksamen
+2. **Einträge sind Muster.** Ein Eintrag in `ignore_configurations` ist ein Name oder ein Muster in der
+   Syntax von Dateinamen-Globs — `*` (beliebig viele Zeichen), `?` (ein Zeichen), `[…]` (eine
+   Zeichenklasse), `\` maskiert das nächste Zeichen —, verglichen mit der **ganzen** wirksamen
    Konfiguration (`test*` deckt `testImplementation`, `testRuntimeOnly`, `testFixturesApi`; `*Test*`
    deckt `commonTestImplementation`, `jvmTestApi`). Ein Muster, das sich nicht übersetzen lässt
    (`test[`), ist beim Laden Exit 2.
@@ -84,3 +88,4 @@ belief-agent: mit `*Test*` keine Befunde aus `commonTest`.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-01 | Proposed — aus der Gegenprobe von slice-247 | slice-247 |
+| 2026-12-01 | Im Review geschärft, vor dem Accepted: Quellsatz nur innerhalb `sourceSets`, Muster-Syntax vollständig benannt, `Supersedes`-Feld | Review-Report `2026-12-01-slice-247-build-kanten` |

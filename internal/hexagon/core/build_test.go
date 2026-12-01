@@ -201,3 +201,22 @@ func TestNewBuildEdges_FailClosed(t *testing.T) {
 		t.Fatalf("gültiger Block: got %+v, %v", b, err)
 	}
 }
+
+// TestBuildEdges_NotesSortedAndDeduped — the build notice is sorted by (path,
+// line, form) across files, and byte-identical notes stand once (SPEC-CLI-001).
+func TestBuildEdges_NotesSortedAndDeduped(t *testing.T) {
+	m := buildModel(t, nil)
+	_, notes := BuildImports(m, BuildScan{Modules: buildModules(), Files: []BuildFile{
+		{Path: "z/build.gradle.kts", Notes: []Limit{{Line: 1, Form: BuildFormOther}}},
+		{Path: "a/build.gradle.kts", Notes: []Limit{{Line: 9, Form: BuildFormOther}, {Line: 2, Form: BuildFormOther}, {Line: 2, Form: BuildFormCatalog}, {Line: 2, Form: BuildFormOther}}},
+	}})
+	want := []LimitNote{ // "Versionskatalog …" sorts before "nicht erkannte Form" (byte order)
+		{Path: "a/build.gradle.kts", Line: 2, Form: BuildFormCatalog},
+		{Path: "a/build.gradle.kts", Line: 2, Form: BuildFormOther},
+		{Path: "a/build.gradle.kts", Line: 9, Form: BuildFormOther},
+		{Path: "z/build.gradle.kts", Line: 1, Form: BuildFormOther},
+	}
+	if !reflect.DeepEqual(notes, want) {
+		t.Fatalf("got %v, want %v", notes, want)
+	}
+}

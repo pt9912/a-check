@@ -99,7 +99,7 @@ func TestBuildEdges_NoticeAndRoot(t *testing.T) {
 }
 
 // TestBuildEdges_NoticeCap — more than ten notes are capped with the remainder
-// named, sorted by (path, line).
+// named; the first lines are the lowest line numbers.
 func TestBuildEdges_NoticeCap(t *testing.T) {
 	var b strings.Builder
 	b.WriteString("dependencies {\n")
