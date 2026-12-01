@@ -88,7 +88,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 | Slice | Titel | Bezug |
 |---|---|---|
-| [slice-231](open/slice-231-befund-datensatz-anforderung.md) | A · Befund als Datensatz: Anforderung und ADR (Treffer, Quell-/Zielschicht, Regel-ID, Berichtsformate) | #22, #18, #17 |
+| [slice-231](next/slice-231-befund-datensatz-anforderung.md) | A · Befund als Datensatz: Anforderung und ADR (Treffer, Quell-/Zielschicht, Regel-ID, Berichtsformate) | #22, #18, #17 |
 | [slice-232](open/slice-232-befund-felder-und-regel-ids.md) | A · Umsetzung: Befund-Felder, Treffer-Text, `rule_ids` | #22, #18 |
 | [slice-233](open/slice-233-bericht-json-junit.md) | A · Umsetzung: `--format text\|json\|junit` | #17 |
 | [slice-234](open/slice-234-constructs-strings-ignore.md) | B · `constructs` nimmt Zeichenketten aus (Opt-in) | #23 |
