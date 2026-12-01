@@ -350,28 +350,35 @@ nie Code. Lässt sich die Datei nicht lexen, entfallen für sie Namen und Supert
    Bezeichner (`.` Bezeichner)+ aus Code-Token ohne Leerraum- oder Kommentar-Token dazwischen
    (Bezeichner: Wortzeichen, nicht mit einer Ziffer beginnend; ein Backtick-Bezeichner unterbricht die
    Folge). Nicht gelesen werden die Token einer **Zeile**, deren erstes Code-Token der Bezeichner
-   `package` oder `import` ist. Ein Name zählt, wenn er mit `<package_base>.` aus `resolution.kotlin`
+   `package` oder `import` ist, gefolgt von einem Bezeichner (ein Aufruf `import(…)` ist keine solche
+   Zeile). Ein Name zählt, wenn er mit `<package_base>.` aus `resolution.kotlin`
    beginnt oder ein `tech`-Muster trifft. Sein **Symbol** reicht bis einschließlich des ersten Segments,
    das mit einem Großbuchstaben beginnt, sonst ist es der ganze Name. **Bruchstück:** ein Name ohne
    solches Segment, auf den `.` und dann ein Leerraum-Token mit Zeilenumbruch folgen, oder dessen
    nächstes Code-Token nach einem Zeilenumbruch `.` ist, zählt nicht; beginnt die Verbindung mit dem
-   folgenden Namen mit `<package_base>.`, ist er eine Fundstelle `voll qualifizierter Name über
+   folgenden Namen mit `<package_base>.` oder trifft sie ein `tech`-Muster, ist er eine Fundstelle `voll qualifizierter Name über
    Zeilenumbruch` an seiner Zeile. Je Datei wird jedes Symbol einmal übernommen (an der ersten Zeile),
    und nicht, wenn die Import-Extraktion dasselbe Symbol in dieser Datei liefert. Die Symbole stehen bei
    den Importen der Datei und durchlaufen Auflösung, Regeln, `allowed_imports` und
    `markers.ignore_symbols` wie diese.
 2. **Supertypen und Art** (nur mit `implements`). Eine Deklaration ist ein Code-Token `class`, `object`
-   oder `interface`, dem nicht `::` vorausgeht, mit folgendem Bezeichner (der Name), oder `object` direkt
-   gefolgt von `:` (anonym). Nach dem Namen werden Typparameter `<…>`, Modifizierer, Annotationen samt
-   Argumenten, `constructor` und eine Parameterliste `(…)` übergangen; folgt `:`, ist der Rest bis `{`,
-   bis zum Bezeichner `where` oder bis zum Ende der Anweisung die **Supertyp-Liste**. Getrennt wird an
-   Kommata auf oberster Ebene; `(`, `[`, `{` und `<` öffnen, `)`, `]`, `}` und `>` schließen, ein `>`
-   direkt nach `-` schließt nicht. Je Eintrag ist der **Typname** die führende Folge
-   Bezeichner (`.` Bezeichner)*; ein Eintrag, der mit `(` beginnt, hat keinen. Jede
-   `interface`-Deklaration (auch nach `fun`, `sealed`, `expect`) kommt mit ihrem **vollen Namen** — Paket
-   der Datei, umschließende Deklarationen, Name — und ihrer Datei in den **Schnittstellen-Index**; eine
-   `class`-, `object`- oder `enum class`-Deklaration trägt ihre Typnamen, ihre umschließenden
-   Deklarationen und ihre Zeile weiter.
+   oder `interface`, dem nicht `::` vorausgeht, mit folgendem Bezeichner (der Name); ein `object`, auf
+   das kein Bezeichner folgt, ist nach `companion` das `Companion`, sonst anonym. **Kopf:** nach dem
+   Namen werden übergangen — Typparameter `<…>` (balanciert über `<`/`>`; ein `>` direkt nach `-`
+   zählt nicht), Modifizierer, Annotationen `@Name` mit optionalem `(…)`, `constructor`, eine
+   Parameterliste `(…)` (balanciert über `(`/`)`). Ist das nächste Code-Token `:`, beginnt die
+   **Supertyp-Liste**; sonst hat die Deklaration keine. **Liste:** die Ebene zählen nur `(`, `[`, `{`;
+   die Liste endet an `{` oder am Bezeichner `where` auf Ebene 0, oder an einem Zeilenumbruch auf
+   Ebene 0, wenn das letzte Code-Token davor kein `,` und das erste danach kein `,` ist. Kommata auf
+   Ebene 0 trennen Einträge. **Eintrag:** nach optionalen Annotationen der **Typname** — Bezeichner
+   (`.` Bezeichner)* —; folgt direkt `<`, werden die Typargumente bis zum passenden `>` übergangen
+   (Kommata darin trennen nicht, `->` zählt nicht); was danach bis zum nächsten Komma auf Ebene 0
+   steht (Konstruktor-Argumente, `by …`), zählt nicht. Ein Eintrag, der mit `(` beginnt, hat keinen
+   Typnamen. Jede `interface`-Deklaration (auch nach `fun`, `sealed`, `expect`) kommt mit ihrem
+   **vollen Namen** — Paket der Datei, umschließende Deklarationen (`Companion` für ein unbenanntes
+   `companion object`), Name — und ihrer Datei in den **Schnittstellen-Index**; eine `class`-,
+   `object`- oder `enum class`-Deklaration trägt ihre Typnamen, ihre umschließenden Deklarationen und
+   ihre Zeile weiter.
 
 **Build-Kanten (`build_edges`).** Unabhängig vom Walk über `languages` liest die Extraktion jede
 Datei, die ein `files`-Glob des Blocks trifft und `exclude` nicht ausnimmt
@@ -635,18 +642,20 @@ Regel-Auswertung nie (Scan-Scope, [SPEC-EXTRACT-001](#spec-extract-001--import-e
 
 **Schnittstellen-Herkunft (`implements`)** ([AC-FA-RULE-015](lastenheft.md#ac-fa-rule-015)), nur mit
 `implements`: Ein Typname aus der Supertyp-Liste ([SPEC-EXTRACT-001](#spec-extract-001--import-extraktion))
-wird in dieser Reihenfolge aufgelöst — die erste Stufe gewinnt: (1) der Name, wie er dasteht; (2)
-Paket der Datei + Name; (3) ein Import, dessen **lokaler Name** (der `as`-Alias, sonst das letzte
-Segment) dem ersten Segment des Namens gleicht: der Import + der Rest des Namens; (4) je Stern-Import
-`a.b.*` (in Paketname-Reihenfolge) `a.b.` + Name. Eine Stufe trifft, wenn der volle Name im
-Schnittstellen-Index steht. Trifft keine, wird der Supertyp nicht beurteilt. Führt der volle Name auf
-Index-Einträge in Dateien **verschiedener** Schichten, wird er nicht beurteilt und ist eine Fundstelle
-`Schnittstelle mehrdeutig (<voller Name>)` an der Zeile der Deklaration. Für eine Deklaration in einer Datei (nicht unter `composition_root`), deren
+wird in Kotlins Reihenfolge aufgelöst — die erste Stufe gewinnt: (1) ein Name mit Punkt, wie er
+dasteht; (2) je umschließende Deklaration der implementierenden Klasse, von innen nach außen, deren
+voller Name + `.` + Name; (3) ein Import, dessen **lokaler Name** (der `as`-Alias, sonst das letzte
+Segment) dem ersten Segment des Namens gleicht: der Import + der Rest des Namens; (4) Paket der Datei +
+Name; (5) je Stern-Import `a.b.*` (in Paketname-Reihenfolge) `a.b.` + Name. Eine Stufe trifft, wenn der
+volle Name im Schnittstellen-Index steht. Trifft keine, wird der Supertyp nicht beurteilt. Führt der
+volle Name auf Index-Einträge in Dateien **verschiedener** Schichten (eine Datei ohne Schicht zählt als
+eigene), wird er nicht beurteilt und ist eine Fundstelle `Schnittstelle mehrdeutig (<voller Name>)` an
+der Zeile der Deklaration. Für eine Deklaration in einer Datei (nicht unter `composition_root`), deren
 Schicht `impl_layer` trifft, und einen aufgelösten Supertyp, dessen Datei in einer Schicht liegt, die
 `iface_layer` desselben Eintrags trifft (ein Wert trifft eine Schicht über ihren Namen, sonst über
 ihre effektive Rolle), entsteht ein Befund an der Zeile der Deklaration mit der Meldung
 `<name> implementiert <voller Name der Schnittstelle> aus <iface-schicht> (<impl-schicht>)`; ein
-anonymes `object` heißt `object`. Je Deklaration und Schnittstelle ein Befund.
+anonymes `object` heißt `object`, ein unbenanntes `companion object` `Companion`. Je Deklaration und Schnittstelle ein Befund.
 
 **Zyklen (`cycle`)** ([AC-FA-RULE-013](lastenheft.md#ac-fa-rule-013)), nur mit `cycles: fail`,
 außerhalb der Erst-Treffer-Kette und **nach** der übrigen Auswertung: Der Graph hat je Paar

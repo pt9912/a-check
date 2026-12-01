@@ -22,7 +22,7 @@ wechselt nur durch `git mv` (`make slice-mv`).
 
 **Ziel:** Mit dem Schalter aus slice-236 wird `val repo: dev.example.adapters.persistence.JdbcOrderRepository?`
 in Kotlin zu einer Kante wie ein Import — mit Befund
-`core-impurity` am Beispiel aus #20; was die Heuristik nicht greift, steht im Grenz-Hinweis.
+`core-impurity` am Beispiel aus #20; was die Heuristik nicht greift, steht im Hinweis des Kotlin-Textmodells.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -33,7 +33,7 @@ in Kotlin zu einer Kante wie ein Import — mit Befund
 
 - [ ] Schalter dekodiert (fail-closed); ohne ihn byte-gleich zu heute (Test).
 - [ ] Extraktion außerhalb von Kommentaren und Zeichenketten, Kanten-Zeile gleich der des
-      Befunds; Grenz-Hinweis für Umbruch/Alias (Test, Mutationsprobe am Befund).
+      Befunds; Hinweis des Kotlin-Textmodells für den Umbruch (Test, Mutationsprobe am Befund).
 - [ ] Spezifikation, Benutzerhandbuch, README, CHANGELOG `[Unreleased]`.
 - [ ] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.

@@ -34,8 +34,9 @@ bricht bei einer unvollständigen Datei mit einem Fehler ab. Die Grenz-Diagnose 
 (`writeLimitNotice`) spricht in Kopf- und Abhilfe-Zeile über *Import-Zeilen* und bleibt baumfrei
 ([ADR-0035](0035-grenz-diagnose-gegen-globs.md)).
 
-**Gemessen** (2026-12-01, nachgezählt im Review): voll qualifizierte Namen mit dem eigenen Präfix stehen
-bei d-migrate in `src/main` auf 452 Zeilen außerhalb von `import`/`package`, davon rund 200 in
+**Gemessen** (2026-12-01; drei Zähler — dieser Lauf 452, die zwei des Delta-Reviews 463 und 468, sie
+unterscheiden sich in der Behandlung von Zeilenanfängen): voll qualifizierte Namen mit dem eigenen
+Präfix stehen bei d-migrate in `src/main` auf rund 460 Zeilen außerhalb von `import`/`package`, davon rund 200 in
 Kommentaren (KDoc-Referenzen `[dev.dmigrate.…]`) und rund 250 im Code (Parameter- und Feldtypen wie
 `options: dev.dmigrate.driver.data.ImportOptions = …`, Typargumente `List<dev.dmigrate.…>`). Der
 Schalter liefert dort also viele Kanten; ob sie Befunde sind, entscheiden die Kanten-Regeln, und das
@@ -51,8 +52,9 @@ zeigt die Gegenprobe der Umsetzung. Supertyp-Listen in d-migrate und belief-agen
 2. **`qualified_names: [kotlin]`** (geschlossene Menge; Exit 2, wenn `languages` Kotlin nicht scannt).
    Ein **Name** ist eine maximale Folge Bezeichner (`.` Bezeichner)+ aus Code-Token ohne Leerraum- oder
    Kommentar-Token dazwischen. Nicht gelesen werden die Token einer **Zeile**, deren erstes Code-Token
-   der Bezeichner `package` oder `import` ist — die Zeile, nicht die Anweisung: eine Anweisung reicht im
-   Zerleger über einen Stern-Import hinaus bis in die nächste Deklaration. Ein Name zählt, wenn er mit
+   der Bezeichner `package` oder `import` ist und dem ein Bezeichner folgt (ein Aufruf `import(…)` ist
+   keine solche Zeile) — die Zeile, nicht die Anweisung: eine Anweisung reicht im Zerleger über einen
+   Stern-Import hinaus bis in die nächste Deklaration. Ein Name zählt, wenn er mit
    `<package_base>.` beginnt oder ein `tech`-Muster trifft; ohne `package_base` nur über `tech`. Das
    **Symbol** endet beim ersten Segment, das mit einem Großbuchstaben beginnt — Kotlins Konvention für
    Typen —, sonst ist es der ganze Name. Je Datei zählt jedes Symbol einmal (erste Zeile); ein Symbol,
@@ -60,35 +62,43 @@ zeigt die Gegenprobe der Umsetzung. Supertyp-Listen in d-migrate und belief-agen
 3. **Bruchstück am Umbruch.** Ein Name **ohne** Typ-Segment, auf den `.` und ein Zeilenumbruch folgen
    oder dem eine Zeile folgt, die mit `.` beginnt, ist ein Bruchstück: er zählt **nicht** — sonst
    träfe sein Paket-Präfix als Kante —, und wenn die Verbindung beider Teile mit `<package_base>.`
-   beginnt, steht er im Hinweis (Punkt 7). Ein Name **mit** Typ-Segment vor einem Umbruch
+   beginnt **oder** ein `tech`-Muster trifft, steht er im Hinweis (Punkt 7). Ein Name **mit** Typ-Segment vor einem Umbruch
    (`dev.example.Config` und `.builder()` in der nächsten Zeile) zählt wie jeder andere: der Typ ist
    vollständig, was folgt, ist ein Aufruf.
 4. **Supertypen und Art.** Eine Deklaration ist ein Code-Token `class`, `object` oder `interface`, dem
-   kein `::` vorausgeht, mit einem folgenden Bezeichner (der Name) — oder `object` direkt gefolgt von `:`
-   (anonym). Nach dem Namen werden Typparameter `<…>`, Modifizierer, Annotationen samt Argumenten,
-   `constructor` und eine Parameterliste `(…)` übergangen; folgt `:`, reicht die **Supertyp-Liste** bis
-   `{`, bis zum Bezeichner `where` oder bis zum Ende der Anweisung. Getrennt wird an Kommata auf oberster
-   Ebene, wobei `(`, `[`, `{` **und** `<` öffnen und `)`, `]`, `}` und `>` schließen — ein `>`, dem `-`
-   vorausgeht (`->` in Funktionstypen), schließt nicht. Je Eintrag ist der **Typname** die führende
-   Folge Bezeichner (`.` Bezeichner)*; ein Eintrag, der mit `(` beginnt (Funktionstyp), hat keinen.
-   Jede `interface`-Deklaration (auch nach `fun`, `sealed`, `expect`) kommt mit ihrem **vollen Namen**
-   in den Schnittstellen-Index — Paket der Datei, umschließende Deklarationen, Name
-   (`pkg.Outer.Inner`) — samt Datei.
-5. **Auflösung eines Supertyps** — die erste Stufe gewinnt: (1) der Name, wie er dasteht, als voller
-   Name; (2) Paket der Datei + Name (auch für `Outer.Inner`); (3) ein Import, dessen **lokaler Name**
-   (der Alias, wenn es einen gibt, sonst das letzte Segment) dem ersten Segment des Namens gleicht —
-   Import + Rest des Namens; (4) je Stern-Import `a.b.*` in Paketname-Reihenfolge `a.b.` + Name. Eine
-   Stufe trifft, wenn der volle Name im Index steht. Trifft keine, wird der Supertyp nicht beurteilt —
-   jeder fremde (`Exception`, `Comparable`) wäre sonst Rauschen. Steht ein voller Name im Index für
-   Dateien in **verschiedenen** Schichten (`expect`/`actual` über Module), ist er mehrdeutig: nicht
-   beurteilt, und der Hinweis nennt ihn.
+   kein `::` vorausgeht, mit einem folgenden Bezeichner (der Name); ein `object` ohne folgenden
+   Bezeichner ist anonym (`object : X`) oder — nach `companion` — das `Companion`. **Kopf:** nach dem
+   Namen werden übergangen: Typparameter `<…>` (balanciert über `<`/`>`, ein `>` direkt nach `-` zählt
+   nicht), Modifizierer, Annotationen `@Name` samt `(…)`, `constructor`, eine Parameterliste `(…)`
+   (balanciert über `(`/`)`, ihr Inhalt zählt nicht). Folgt dann `:`, beginnt die **Supertyp-Liste**.
+   **Liste:** die Ebene zählen nur `(`/`[`/`{`; die Liste endet an `{` oder am Bezeichner `where` auf
+   Ebene 0, oder an einem Zeilenumbruch auf Ebene 0, vor dem kein `,` steht und nach dem kein `,`
+   folgt. **Eintrag:** Kommata auf Ebene 0 trennen. Ein Eintrag beginnt nach optionalen Annotationen
+   mit seinem **Typnamen** — Bezeichner (`.` Bezeichner)* —; folgt direkt `<`, werden die Typargumente
+   bis zum passenden `>` übergangen (Kommata darin trennen nicht, `->` zählt nicht), und alles Weitere
+   bis zum nächsten Komma auf Ebene 0 (Konstruktor-Argumente, `by …`) gehört zum Eintrag, ohne zu
+   zählen. Ein Vergleich `a > b` steht damit immer in `(…)` oder `{…}` und berührt die Liste nicht.
+   Ein Eintrag, der mit `(` beginnt (Funktionstyp), hat keinen Typnamen. Jede `interface`-Deklaration
+   (auch nach `fun`, `sealed`, `expect`) kommt mit ihrem **vollen Namen** — Paket der Datei,
+   umschließende Deklarationen (ein `Companion` heißt so), Name — samt Datei in den
+   Schnittstellen-Index.
+5. **Auflösung eines Supertyps** — Kotlins Reihenfolge, die erste Stufe gewinnt: (1) ein Name mit
+   Punkt, wie er dasteht; (2) je umschließende Deklaration der implementierenden Klasse, von innen
+   nach außen, deren voller Name + `.` + Name; (3) ein Import, dessen **lokaler Name** (der Alias, wenn
+   es einen gibt, sonst das letzte Segment) dem ersten Segment des Namens gleicht — Import + Rest des
+   Namens; (4) Paket der Datei + Name; (5) je Stern-Import `a.b.*` in Paketname-Reihenfolge `a.b.` +
+   Name. Eine Stufe trifft, wenn der volle Name im Index steht. Trifft keine, wird der Supertyp nicht
+   beurteilt — jeder fremde (`Exception`, `Comparable`) wäre sonst Rauschen. Steht ein voller Name im
+   Index für Dateien in **verschiedenen** Schichten (eine Datei ohne Schicht zählt als eigene), ist er
+   mehrdeutig: nicht beurteilt, und der Hinweis nennt ihn.
 6. **Regel `implements`**, opt-in über `implements: [{iface_layer, impl_layer}]`; ein Wert trifft die
    Schicht dieses Namens, sonst jede Schicht dieser effektiven Rolle, und ein Wert, der weder Schicht
    noch die Rolle einer Schicht ist, ist Exit 2 (er könnte nie treffen). Für jede Deklaration aus
    Punkt 4 in einer Datei außerhalb `composition_root`, deren Schicht `impl_layer` trifft, und jeden
    aufgelösten Supertyp, dessen Datei in einer Schicht liegt, die `iface_layer` desselben Eintrags
    trifft — ein Befund an der Zeile der Deklaration: `<name> implementiert <voller Name der
-   Schnittstelle> aus <iface-schicht> (<impl-schicht>)`; ein anonymes `object` heißt `object`.
+   Schnittstelle> aus <iface-schicht> (<impl-schicht>)`; ein anonymes `object` heißt `object`, ein
+   unbenanntes `companion object` heißt `Companion`.
 7. **Ein eigener Hinweis-Block**, wie der Build-Hinweis ([ADR-0046](0046-build-kanten-gradle-kotlin.md)):
    `Hinweis: <n> Stelle(n) des Kotlin-Textmodells bleiben unbeurteilt:`, je Fundstelle
    `pfad:zeile: form`, sortiert, gedeckelt, Abhilfe-Zeile. Formen: `voll qualifizierter Name über
@@ -140,3 +150,4 @@ Gegenprobe an Kopien von d-migrate und belief-agent.
 |---|---|---|
 | 2026-12-01 | Proposed | slice-236 |
 | 2026-12-01 | Nach dem Review überarbeitet (Messung korrigiert, `<…>` als Klammer, `import`-Zeile statt -Anweisung, Bruchstück am Umbruch, Alias, verschachtelte Schnittstellen, eigener Hinweis-Block, Exit 2 für wirkungslose Konfiguration) | Review-Report `2026-12-01-slice-236-jvm-textmodell-anforderung` |
+| 2026-12-01 | Nach dem Delta-Review: Ebene nur über `(`/`[`/`{`, Typargumente nur nach einem Typnamen, Listen-Ende ohne Anweisungsgrenze, Auflösung in Kotlins Reihenfolge mit umschließenden Deklarationen, `Companion`, Bruchstück auch über `tech`, weiches `import` | Review-Report `2026-12-01-slice-236-jvm-textmodell-delta` |

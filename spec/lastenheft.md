@@ -565,10 +565,10 @@ erlaubt ist — a-check sieht heute nur den Import, nicht die Art der Nutzung.
 **Beschreibung:** Ein optionaler Block `implements` listet Einträge
 `{iface_layer: <schicht|rolle>, impl_layer: <schicht|rolle>}`: ein Wert trifft die Schicht dieses
 Namens, und wenn keine Schicht so heißt, jede Schicht dieser effektiven Rolle. In **Kotlin**-Dateien liest a-check zu jeder Klassen-, `object`- und `enum`-Deklaration —
-auch verschachtelt und als anonymes `object : X { … }` — ihre **Supertypen** (die Liste nach `:` bis zum Rumpf oder `where`) und zu jeder Deklaration die
+auch verschachtelt und als anonymes `object : X { … }` — ihre **Supertypen** (die Liste nach `:` bis zum Rumpf, bis `where` oder bis zu einem Zeilenende ohne Komma; Typargumente und Konstruktor-Argumente sind keine Supertypen) und zu jeder Deklaration die
 **Art** (`interface`, auch `fun interface` und `sealed interface`, auch verschachtelt). Ein Supertyp
-wird aufgelöst über seinen ausgeschriebenen Namen, den lokalen Namen eines Imports (der Alias, wenn
-es einen gibt), dieselbe Paket-Deklaration oder einen Stern-Import — in dieser Reihenfolge; ein
+wird in Kotlins Reihenfolge aufgelöst: ausgeschriebener Name, umschließende Deklarationen, der lokale
+Name eines Imports (der Alias, wenn es einen gibt), dasselbe Paket, ein Stern-Import; ein
 Supertyp, der so auf keine gescannte Schnittstelle führt, ist fremd und wird nicht beurteilt, und
 einer, der auf Schnittstellen in verschiedenen Schichten führt, steht im Hinweis des
 Kotlin-Textmodells. Ist er eine Schnittstelle, deren Datei in einer
@@ -603,7 +603,7 @@ Schichten nennt. Ohne den Block gibt es die Regel nicht.
 eine Schnittstelle, die eine andere erweitert (`interface A : B`) — gemeldet wird die Implementierung
 durch eine Klasse; die SAM-Umwandlung einer `fun interface` (`Clock { … }` ist ein Ausdruck, keine
 Deklaration mit Supertyp); Supertyp-Auflösung über Typ-Aliase; eine Kennung je Eintrag (sie gehört
-zu den Regel-Kennungen).
+zu einem eigenen Vorgang).
 
 ### AC-FA-EXTRACT-001 — Sprach-Backends für die Import-Extraktion
 
@@ -770,7 +770,8 @@ Großbuchstaben beginnt (der Typ — `dev.example.a.Repo.Companion.of` → `dev.
 ist es der ganze Name. Je Datei zählt jedes Symbol **einmal**, an der ersten Zeile; importiert die
 Datei dasselbe Symbol, zählt nur der Import. Ein Name ohne Typ-Segment, der an einem Zeilenumbruch
 abbricht (`dev.example.adapters.` am Zeilenende, oder eine Zeile, die mit `.` weitergeht), zählt
-**nicht** und steht in einem eigenen Hinweis; das Textmodell kennt in Zeichenketten-Vorlagen
+**nicht**; träfe die Verbindung mit dem Rest `package_base` oder ein `tech`-Muster, steht er in einem
+eigenen Hinweis; das Textmodell kennt in Zeichenketten-Vorlagen
 (`"${…}"`) keinen Code.
 
 **Akzeptanzkriterien:**

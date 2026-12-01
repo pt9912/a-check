@@ -66,8 +66,9 @@ DoD vollständig, Gates grün, Closure-Notiz mit Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
-- **Supertyp nicht eindeutig zuordenbar** (einfacher Name, mehrere Kandidaten über Importe und
-  Stern-Importe): kein Befund, sondern ein Eintrag im Grenz-Hinweis — nie eine geratene Kante. —
+- **Supertyp nicht eindeutig zuordenbar:** die Auflösung folgt Kotlins Reihenfolge (die erste Stufe
+  gewinnt); mehrdeutig ist nur ein voller Name mit Schnittstellen in verschiedenen Schichten — kein
+  Befund, sondern eine Zeile im Hinweis des Kotlin-Textmodells, nie eine geratene Kante. —
   **Ausgang:** wird bei Closure gesetzt.
 
 ## 7. Closure-Notiz
