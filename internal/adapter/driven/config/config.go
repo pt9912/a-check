@@ -99,6 +99,7 @@ type yamlConfig struct {
 	Exclude         []string                  `yaml:"exclude"` // Scan-Scope (ADR-0018)
 	Shapes          []yamlShape               `yaml:"shapes"`  // Sollform je Datei (ADR-0041)
 	BuildEdges      *yamlBuildEdges           `yaml:"build_edges"` // Kanten aus Build-Dateien (ADR-0046)
+	Cycles          string                    `yaml:"cycles"`      // Zyklen zwischen Schichten (ADR-0048)
 }
 
 // Adapter implements port.ConfigPort.
@@ -185,6 +186,13 @@ func decodeOptionalBlocks(m *core.Model, yc yamlConfig, path string) error {
 		return serr
 	}
 	m.Shapes = shapes
+	switch yc.Cycles {
+	case "":
+	case "fail":
+		m.Cycles = true
+	default:
+		return fmt.Errorf("%s: cycles: ungültiger Wert %q (fail)", path, yc.Cycles)
+	}
 	if yc.BuildEdges != nil {
 		be := yc.BuildEdges
 		b, err := core.NewBuildEdges(be.Dialect, be.Files, be.Modules, be.IgnoreConfigurations)

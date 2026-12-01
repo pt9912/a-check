@@ -103,6 +103,11 @@ func Run(args []string, out, errw io.Writer) int {
 			return 2
 		}
 		_, _ = fmt.Fprint(out, graph.New().Render(m))
+		// configured edges that form a cycle (AC-FA-RULE-013, ADR-0048): a notice on
+		// stderr, independent of cycles — it is about the config, not the code
+		for _, c := range core.EdgeCycles(m) {
+			_, _ = fmt.Fprintf(errw, "Hinweis: die konfigurierten Kanten bilden einen Zyklus: %s -> %s\n", strings.Join(c.Path, " -> "), c.Path[0])
+		}
 		return 0
 	}
 
@@ -167,6 +172,7 @@ func scan(root string, m core.Model) (scanResult, error) {
 		return scanResult{}, err
 	}
 	findings = append(findings, buildFindings...)
+	findings = append(findings, core.CycleFindings(m, files, buildFiles)...)
 	findings = append(findings, core.EvaluateShapes(m, shapes, ".a-check.yml")...)
 	core.SortFindings(findings)
 	return scanResult{files: files, buildFiles: buildFiles, buildNotes: buildNotes, findings: findings}, nil
