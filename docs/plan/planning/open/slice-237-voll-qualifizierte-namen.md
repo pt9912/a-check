@@ -21,19 +21,19 @@ wechselt nur durch `git mv` (`make slice-mv`).
 ## 1. Ziel und Abgrenzung
 
 **Ziel:** Mit dem Schalter aus slice-236 wird `val repo: dev.example.adapters.persistence.JdbcOrderRepository?`
-in Kotlin (und das Gegenstück in Java) zu einer Kante wie ein Import — mit Befund
+in Kotlin zu einer Kante wie ein Import — mit Befund
 `core-impurity` am Beispiel aus #20; was die Heuristik nicht greift, steht im Grenz-Hinweis.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - **Supertypen und `implements`.** *Ein Folge-Slice übernimmt es:* slice-238.
-- **Andere Sprachen.** *Bestand bleibt bewusst stehen*: Welle §6.
+- **Andere Sprachen, auch Java.** *Bestand bleibt bewusst stehen*: der Vertrag ([ADR-0050](../../adr/0050-kotlin-namen-und-supertypen.md) Punkt 1) beschränkt sich auf Kotlin.
 
 ## 2. Definition of Done
 
 - [ ] Schalter dekodiert (fail-closed); ohne ihn byte-gleich zu heute (Test).
 - [ ] Extraktion außerhalb von Kommentaren und Zeichenketten, Kanten-Zeile gleich der des
-      Befunds; Grenz-Hinweis für Umbruch/Alias (Test je Sprache, Mutationsprobe am Befund).
+      Befunds; Grenz-Hinweis für Umbruch/Alias (Test, Mutationsprobe am Befund).
 - [ ] Spezifikation, Benutzerhandbuch, README, CHANGELOG `[Unreleased]`.
 - [ ] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.

@@ -32,7 +32,7 @@ Import-Kante erlaubt ist.
 
 ## 2. Definition of Done
 
-- [ ] Index: Art und Supertypen je Deklaration (Kotlin, Java) — Test je Grammatikform aus der ADR.
+- [ ] Index: Art und Supertypen je Deklaration (Kotlin) — Test je Grammatikform aus der ADR.
 - [ ] Regel und Schema: `implements`-Einträge dekodiert (fail-closed), Befund mit Quell-/
       Zielschicht und ID; ohne Eintrag keine Änderung (Test, Mutationsprobe am Befund).
 - [ ] Spezifikation, Benutzerhandbuch, README, CHANGELOG `[Unreleased]`.
@@ -47,7 +47,7 @@ Import-Kante erlaubt ist.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `internal/adapter/driven/extract/kotlin_split.go` (+ Java) | update | Art, Supertypen |
+| `internal/adapter/driven/extract/` (Kotlin-Lexer) | update | Art, Supertypen |
 | `internal/hexagon/core/model.go`, `rules.go` | update | Regel `implements` |
 | `internal/adapter/driven/config/config.go` | update | Schema |
 | Tests, Doku | update | Fixture aus #19 |

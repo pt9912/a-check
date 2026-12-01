@@ -20,7 +20,10 @@ wechselt nur durch `git mv` (`make slice-mv`).
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Der Vertrag steht für zwei Erweiterungen des Textmodells in Kotlin und Java: (a) voll
+**Plan-Änderung 2026-12-01 (beim Schreiben des Vertrags):** Java entfällt — der Kotlin-Lexer verschluckte
+Java-Code hinter `/* /* */`; begründet in [ADR-0050](../../adr/0050-kotlin-namen-und-supertypen.md) Punkt 1.
+
+**Ziel:** Der Vertrag steht für zwei Erweiterungen des Textmodells in Kotlin: (a) voll
 qualifizierte Namen ohne `import` zählen als Kante, wenn der Schalter gesetzt ist (#20); (b) der
 Deklarationsindex kennt Art (`interface`/`class`/`object`/`enum`) und Supertypen, und eine
 Regel `implements` meldet „Schicht X implementiert eine Schnittstelle aus Schicht Y" (#19).
@@ -28,7 +31,7 @@ Regel `implements` meldet „Schicht X implementiert eine Schnittstelle aus Schi
 **Zu entscheiden (mit Begründung in der ADR):** Schlüsselname und Ort des Schalters
 (`extract.qualified_names` je Sprache); welche Tokenfolgen zählen (unter `package_base` oder auf
 ein `tech`-Muster); Behandlung von Umbruch, Alias, generischen Argumenten, Annotationen;
-Supertyp-Grammatik (Kotlin `: A, B()`, Java `extends`/`implements`) inklusive Kotlin-Delegation
+Supertyp-Grammatik (Kotlin `: A, B()`) inklusive Kotlin-Delegation
 `by`; Form der `implements`-Regel (`iface_layer`, `impl_layer` als Schicht oder Rolle, `id`).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -43,7 +46,7 @@ Supertyp-Grammatik (Kotlin `: A, B()`, Java `extends`/`implements`) inklusive Ko
       (voll qualifizierte Namen, opt-in) und neue Regel-Anforderung `implements` — je drei Pfade
       plus Out-of-Scope, Versions-Bump, Historie.
 - [ ] ADR „JVM-Textmodell: Namen und Supertypen" mit Index-Eintrag — die Token-Grammatik
-      gegengeprobt an der Kotlin- und der Java-Sprachspezifikation (Bezeichner mit Backticks,
+      gegengeprobt an der Kotlin-Sprachspezifikation (Bezeichner mit Backticks,
       Unicode-Bezeichner, Paketnamen mit Schlüsselwörtern), nicht aus dem Gedächtnis.
 - [ ] Spezifikation geschärft (Extraktion, Regel, Schema) und CHANGELOG `[Unreleased]`.
 - [ ] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
@@ -94,8 +97,9 @@ welle-19.*
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** `SPEC` (Achsen 1, 2, 3 ✓) und `ADR` (Achsen 1, 2, 3 ✓).
 
-**Vorgelagert — offene Beobachtungen sichten** (2026-12-01): `BEO-SPEC/lexik-vertrag-ohne-sprach-gegenprobe`
-(2×) und `BEO-SPEC/vertrag-auf-einen-konsumenten-belegt` (2×) treffen diesen Slice; ein dritter
-Beleg wäre je eine Lücke mit eigenem Folge-Slice. §6 führt die Gegenmaßnahmen.
+**Vorgelagert — offene Beobachtungen sichten** (2026-12-01, nachgezogen nach dem Review):
+`BEO-SPEC/lexik-vertrag-ohne-sprach-gegenprobe` (4×, verkörpert in `.claude/commands/slice.md` und im
+Reviewer-Skill) trifft diesen Slice direkt; `BEO-SPEC/vertrag-auf-einen-konsumenten-belegt` (2×) ebenso.
+§6 führt die Gegenmaßnahmen.
 
 **Modus-Begründungsblock:** alle berührten Sub-Areas GF.
