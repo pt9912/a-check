@@ -21,9 +21,11 @@ wechselt nur durch `git mv` (`make slice-mv`).
 ## 1. Ziel und Abgrenzung
 
 **Ziel:** `domain/build.gradle.kts` mit `implementation(project(":adapters:persistence"))` ergibt
-am Beispiel aus #15 einen Befund für genau diese Kante (Datei, Zeile, Quell- und Zielschicht in der
-Meldung). Die Kanten sind so abgelegt, dass die Zyklus-Regel aus slice-239 sie ohne Umbau
-mitliest.
+am Beispiel aus #15 einen Befund für genau diese Kante (Datei, Zeile, Meldung der Import-Regel mit
+dem Symbol `project(":adapters:persistence")`), wie [ADR-0046](../../adr/0046-build-kanten-gradle-kotlin.md)
+es festlegt: Modulauflösung in drei Stufen, schichtlose Build-Datei wie schichtlose Quelldatei,
+eigener Build-Hinweis. Die Kanten sind so abgelegt, dass die Zyklus-Regel aus slice-239 sie ohne
+Umbau mitliest.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -31,10 +33,11 @@ mitliest.
 
 ## 2. Definition of Done
 
-- [ ] Config: `build_edges` dekodiert, fail-closed (unbekannter Dialekt, Modul ohne Pfad,
-      Datei ohne Treffer) — Test je Fehlerfall.
-- [ ] Extraktion und Regeln: Projektkanten und Koordinaten als Kanten; ohne `build_edges`
-      byte-gleich (Test, Mutationsprobe am Befund).
+- [ ] Config: `build_edges` dekodiert, fail-closed (jeder Lade- und Scan-Fall aus
+      [SPEC-CONF-001](../../../../spec/spezifikation.md#spec-conf-001--konfigurationsschema)) — Test je Fehlerfall.
+- [ ] Extraktion, Regeln und Ausgabe: Formen, Modulauflösung, Build-Hinweis und Abdeckung wie
+      spezifiziert; ohne `build_edges` byte-gleich (Test, Mutationsprobe am Befund); Gegenprobe an
+      Kopien realer `build.gradle.kts` von d-migrate, belief-agent und open-iam.
 - [ ] Spezifikation, Benutzerhandbuch, README, CHANGELOG `[Unreleased]`.
 - [ ] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.

@@ -11,13 +11,17 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 - **Kanten aus Build-Dateien:** ein optionaler Block `build_edges` (Dialekt `gradle-kotlin`) liest in
   jedem `dependencies { … }` einer `build.gradle.kts` die Projektkanten (`project(":a:b")`, auch in
   `testFixtures`/`platform`/`enforcedPlatform`) und Koordinaten (`"gruppe:artefakt:version"`,
-  `kotlin("…")`). Eine Projektkante wird beurteilt wie ein Import der Build-Datei auf das
-  Modulverzeichnis (`:a:b` → `a/b`, abweichend per `modules`) — dieselben Regeln, `edges`, `tech` und
-  `composition_root`; eine Koordinate meldet nur über `tech`. Jede Kante ist ein eigener Befund mit
-  Zeile. Versionskatalog, Projekt-Accessor, Vorlagen und unbekannte Formen stehen im Grenz-Hinweis;
-  `ignore_configurations` nimmt Konfigurationen wie `kover` aus. Was ein Plugin einträgt, sieht
-  a-check nicht. Ohne den Block ändert sich nichts; ein älteres a-check lehnt ihn ab — den Pin vor der
-  Konfiguration heben. Lastenheft 0.32.0 (AC-FA-EXTRACT-002), Spezifikation 0.42.0. (#15)
+  `group = …, name = …`, `kotlin("…")`). Eine Projektkante wird beurteilt wie ein Import der
+  Build-Datei auf das Modulverzeichnis — dieselben Regeln, `edges`, `tech` und `composition_root`;
+  eine Koordinate meldet nur über `tech`. Das Modulverzeichnis kommt aus `modules`, der Konvention
+  `:a:b` → `a/b` oder dem eindeutigen Verzeichnisnamen unter den Build-Dateien (abweichendes
+  `projectDir` braucht meist keinen Eintrag). Jede Kante ist ein eigener Befund mit Zeile; eine
+  Build-Datei ohne Schicht wird beurteilt wie eine schichtlose Quelldatei — die Wurzel-Build-Datei
+  gehört in `composition_root`. Versionskatalog, Projekt-Accessor, Vorlagen und unbekannte Formen
+  stehen in einem eigenen Build-Hinweis, dessen Abhilfe-Zeile sagt, dass a-check nicht sieht, was ein
+  Plugin einträgt; `ignore_configurations` nimmt Konfigurationen wie `kover` aus. Ohne den Block
+  ändert sich nichts; ein älteres a-check lehnt ihn ab — den Pin vor der Konfiguration heben.
+  Lastenheft 0.32.0 (AC-FA-EXTRACT-002), Spezifikation 0.42.0. (#15)
 
 ## [0.24.0] - 2026-11-06
 
