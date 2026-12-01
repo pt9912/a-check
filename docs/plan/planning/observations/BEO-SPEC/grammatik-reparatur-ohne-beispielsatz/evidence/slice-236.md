@@ -1,0 +1,2 @@
+**Vorgang:** slice-236
+**Fund:** Vier Review-Runden an der Supertyp-Grammatik von [ADR-0050](../../../../../adr/0050-kotlin-namen-und-supertypen.md); drei Reparaturen brachen je eine vorher richtige Form: `<…>` als Klammer traf Vergleiche (H-3 → H-6), das Listen-Ende am Zeilenumbruch verlor ktlint-Köpfe nach `:` (M-9 → H-7), das Ende „nach dem ersten Typnamen" ließ Funktionstypen in die nächste Deklaration laufen (L-18 → L-21).

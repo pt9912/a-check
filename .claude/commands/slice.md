@@ -34,7 +34,10 @@ Rückkehr, Baumfreiheit) — `BEO-SPEC/anforderung-legt-ausgabe-ohne-ausgabecode
 **Beschreibt sie eine Lexik oder Grammatik einer fremden Sprache** (Zeichenketten, Vorlagen,
 Aufruf-Formen, Blöcke), wird sie vor dem Commit gegen die Spezifikation der Sprache und gegen reale
 Dateien **mindestens zweier** Konsumenten gegengeprobt — `BEO-SPEC/lexik-vertrag-ohne-sprach-gegenprobe`,
-3×, `seit slice-246`. Vor dem Spec-Commit laufen `make gates` **und** `make verify`: die AC-Form prüft
+3×, `seit slice-246`. Ein solcher Grammatik-Vertrag trägt eine **Beispieltabelle** (reale
+Konsumenten-Zeile → erwartetes Ergebnis, dazu jeder Randfall, den ein Review meldet); **jede Reparatur
+spielt die ganze Tabelle erneut durch**, nicht nur den gemeldeten Fall, und der umsetzende Slice macht
+sie zur Testtabelle — `BEO-SPEC/grammatik-reparatur-ohne-beispielsatz`, `seit slice-236`. Vor dem Spec-Commit laufen `make gates` **und** `make verify`: die AC-Form prüft
 nur `verify` (`doc-structure`).
 
 ## Während der Arbeit

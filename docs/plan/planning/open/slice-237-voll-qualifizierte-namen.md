@@ -33,7 +33,10 @@ in Kotlin zu einer Kante wie ein Import — mit Befund
 
 - [ ] Schalter dekodiert (fail-closed); ohne ihn byte-gleich zu heute (Test).
 - [ ] Extraktion außerhalb von Kommentaren und Zeichenketten, Kanten-Zeile gleich der des
-      Befunds; Hinweis des Kotlin-Textmodells für den Umbruch (Test, Mutationsprobe am Befund).
+      Befunds; Hinweis des Kotlin-Textmodells für den Umbruch — belegt durch eine Testtabelle aus jeder
+      Form von [ADR-0050](../../adr/0050-kotlin-namen-und-supertypen.md) Punkt 2–3 und jedem Randfall der
+      Review-Reports zu slice-236 (Eingabe → Kanten/Hinweis), Mutationsprobe am Befund und Gegenprobe an
+      d-migrate und open-iam (Probe `B5Umbruch.kt`).
 - [ ] Spezifikation, Benutzerhandbuch, README, CHANGELOG `[Unreleased]`.
 - [ ] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.

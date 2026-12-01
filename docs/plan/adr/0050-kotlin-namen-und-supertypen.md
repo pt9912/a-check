@@ -1,6 +1,6 @@
 # ADR-0050 — Kotlin-Textmodell: voll qualifizierte Namen als Kanten und Supertypen für `implements`, auf dem Lexer von `shapes`
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Datum:** 2026-12-01
 - **Autor:** Claude im Auftrag von pt9912 (Maintainer-Wort 2026-12-01: Welle ohne Abnahme-Halt, Entscheidungen mit Begründung)
 - **Bezug:** [AC-FA-EXTRACT-003](../../../spec/lastenheft.md#ac-fa-extract-003),
@@ -76,7 +76,8 @@ zeigt die Gegenprobe der Umsetzung. Supertyp-Listen in d-migrate und belief-agen
    Parameterliste `(…)` (balanciert über `(`/`)`, ihr Inhalt zählt nicht). Folgt dann `:`, beginnt die
    **Supertyp-Liste**. **Liste:** die Ebene zählen nur `(`/`[`/`{`; die Liste endet an `{` oder am
    Bezeichner `where` auf Ebene 0, oder an einem Zeilenumbruch auf Ebene 0 **nachdem der erste
-   Typname gelesen ist** (eine Annotation beginnt keinen Eintrag), vor dem kein `,` steht und nach dem kein `,` folgt — ktlint bricht lange Köpfe nach `:`
+   Eintrag begonnen hat** (ein Typname gelesen oder ein Funktionstyp mit `(` geöffnet; eine Annotation
+   beginnt keinen Eintrag), vor dem kein `,` steht und nach dem kein `,` folgt — ktlint bricht lange Köpfe nach `:`
    um (d-migrate: 44 Köpfe), und dieser Umbruch beendet nichts. **Eintrag:** Kommata auf Ebene 0
    trennen. Ein Eintrag beginnt nach optionalen Annotationen mit seinem **Typnamen** — Bezeichner
    (`.` Bezeichner)* —; ist das nächste Code-Token `<`, werden die Typargumente bis zum passenden `>`
@@ -85,7 +86,8 @@ zeigt die Gegenprobe der Umsetzung. Supertyp-Listen in d-migrate und belief-agen
    Vergleich `a > b` steht damit immer in `(…)` oder `{…}` und berührt die Liste nicht. Ein Eintrag,
    der mit `(` beginnt (Funktionstyp), hat keinen Typnamen. Jede **benannte** Deklaration kommt mit
    ihrem **vollen Namen** — Paket der Datei, umschließende Deklarationen (deren Rumpf — das `{…}`, das die
-   Supertyp-Liste beendet oder ohne Liste als nächstes Code-Token auf den Kopf folgt — sie enthält; ein unbenanntes `companion object` heißt `Companion`), Name —, ihrer **Art**
+   Supertyp-Liste beendet, sonst das erste `{` auf Ebene 0 nach Kopf, Liste oder `where`-Bedingungen —
+   sie enthält; ein unbenanntes `companion object` heißt `Companion`), Name —, ihrer **Art**
    (`interface`, auch nach `fun`, `sealed`, `expect`; sonst Klasse) und ihrer Datei in den
    **Typ-Index**.
 5. **Auflösung eines Supertyps** — Kotlins Reihenfolge, die erste Stufe gewinnt; `F` ist das erste
@@ -146,6 +148,10 @@ zeigt die Gegenprobe der Umsetzung. Supertyp-Listen in d-migrate und belief-agen
 - **Der Typ-Index kennt nur gescannte Kotlin-Dateien.** Ein gleichnamiger Typ in einer Java-Datei, unter
   `exclude` oder außerhalb des Baums verdeckt in den Stufen (1), (3) und (4) nichts; gemessen in den
   drei Konsumenten 0-mal.
+- **Ein Import entscheidet ohne zu wissen, was er importiert.** Stufe (2) greift auch für den Import
+  einer Funktion oder Property, deren Name dem ersten Segment gleicht (`import foo.dev` neben
+  `class X : dev.x.Y`); der Supertyp gilt dann als fremd, wo Kotlin `dev.x.Y` träfe. Gemessen in den
+  drei Konsumenten 0-mal.
 - **Ein Symbol und ein Import vergleichen sich wörtlich.** Importiert eine Datei `a.b.Repo.Companion`
   und schreibt `a.b.Repo.Companion.of` aus, sind das zwei Symbole (`a.b.Repo.Companion` und `a.b.Repo`).
 
@@ -176,3 +182,5 @@ Gegenprobe an Kopien von d-migrate und belief-agent.
 | 2026-12-01 | Nach dem Delta-Review: Ebene nur über `(`/`[`/`{`, Typargumente nur nach einem Typnamen, Listen-Ende ohne Anweisungsgrenze, Auflösung in Kotlins Reihenfolge mit umschließenden Deklarationen, `Companion`, Bruchstück auch über `tech`, weiches `import` | Review-Report `2026-12-01-slice-236-jvm-textmodell-delta` |
 | 2026-12-01 | Nach dem zweiten Delta-Review: Umbruch nach `:` beendet nichts, Typ-Index aller benannten Deklarationen mit Art, ausgeschriebener Name und Import entscheiden auch für fremde Typen, Rest des Bruchstücks, umschließende Deklaration über den Rumpf, qualifizierte Annotationen, benannte Grammatik-Grenzen | Review-Report `2026-12-01-slice-236-jvm-textmodell-delta2` |
 | 2026-12-01 | Nach dem dritten Delta-Review: Auflösung über das erste Segment zuerst, ausgeschriebener Name zuletzt; Verbindung über mehrere Umbrüche auch aus einzelnen Segmenten; Rumpf bestimmt; Mehrdeutigkeit nur für Schnittstellen; Index kennt nur gescannte Dateien | Review-Report `2026-12-01-slice-236-jvm-textmodell-delta3` |
+| 2026-12-01 | Nach dem vierten Delta-Review (nur LOW): Funktionstyp beginnt einen Eintrag, Rumpf nach `where`, Out-of-Scope bedingt, Import-Grenze benannt | Review-Report `2026-12-01-slice-236-jvm-textmodell-delta4` |
+| 2026-12-01 | Accepted — mit dem Commit, der den Review schließt | slice-236 (Closure) |

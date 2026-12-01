@@ -32,7 +32,7 @@ Import-Kante erlaubt ist.
 
 ## 2. Definition of Done
 
-- [ ] Index: Art und Supertypen je Deklaration (Kotlin) — Test je Grammatikform aus der ADR.
+- [ ] Index: Art und Supertypen je Deklaration (Kotlin) — Testtabelle aus jeder Grammatikform der ADR und jedem Randfall der vier Review-Reports zu slice-236 (Eingabe → Einträge), plus Gegenprobe an d-migrate und open-iam.
 - [ ] Regel und Schema: `implements`-Einträge dekodiert (fail-closed), Befund mit Quell-/
       Zielschicht und ID; ohne Eintrag keine Änderung (Test, Mutationsprobe am Befund).
 - [ ] Spezifikation, Benutzerhandbuch, README, CHANGELOG `[Unreleased]`.

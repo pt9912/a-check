@@ -565,7 +565,7 @@ erlaubt ist — a-check sieht heute nur den Import, nicht die Art der Nutzung.
 **Beschreibung:** Ein optionaler Block `implements` listet Einträge
 `{iface_layer: <schicht|rolle>, impl_layer: <schicht|rolle>}`: ein Wert trifft die Schicht dieses
 Namens, und wenn keine Schicht so heißt, jede Schicht dieser effektiven Rolle. In **Kotlin**-Dateien liest a-check zu jeder Klassen-, `object`- und `enum`-Deklaration —
-auch verschachtelt und als anonymes `object : X { … }` — ihre **Supertypen** (die Liste nach `:` bis zum Rumpf, bis `where` oder bis zu einem Zeilenende ohne Komma nach dem ersten Typnamen; Typargumente und Konstruktor-Argumente sind keine Supertypen) und zu jeder Deklaration die
+auch verschachtelt und als anonymes `object : X { … }` — ihre **Supertypen** (die Liste nach `:` bis zum Rumpf, bis `where` oder bis zu einem Zeilenende ohne Komma nach dem ersten Eintrag; Typargumente und Konstruktor-Argumente sind keine Supertypen) und zu jeder Deklaration die
 **Art** (`interface`, auch `fun interface` und `sealed interface`, auch verschachtelt). Ein Supertyp
 wird in Kotlins Reihenfolge aufgelöst: umschließende Deklarationen, der lokale Name eines Imports
 (der Alias, wenn es einen gibt) für das erste Segment, dasselbe Paket, ein Stern-Import, zuletzt der
@@ -806,7 +806,8 @@ einem eigenen Hinweis; das Textmodell kennt in Zeichenketten-Vorlagen
 eigener Maskierung; der Kotlin-Lexer würde dort Code verschlucken, und ein eigener Java-Lexer kommt
 mit einem Java-Konsumenten; Typauflösung (inferierte Typen, implizit importierte `kotlin.*`/`java.lang.*`,
 Aufrufe ohne Typnamen); Bezeichner in Backticks innerhalb eines Namens; Namen über einen
-Zeilenumbruch, deren erster Teil keinen Typ trägt (sie stehen im Hinweis des Kotlin-Textmodells); Code in Zeichenketten-Vorlagen
+Zeilenumbruch, deren erster Teil keinen Typ trägt (sie zählen nicht; im Hinweis des
+Kotlin-Textmodells stehen sie, wenn sie zusammengesetzt `package_base` oder ein `tech`-Muster träfen); Code in Zeichenketten-Vorlagen
 (`"${a.b.C}"`); Typ-Aliase (`typealias X = a.b.C` zählt mit seinem
 Namen, die Verwendung von `X` nicht).
 
