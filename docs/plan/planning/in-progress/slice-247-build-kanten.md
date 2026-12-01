@@ -27,6 +27,16 @@ es festlegt: Modulauflösung in drei Stufen, schichtlose Build-Datei wie schicht
 eigener Build-Hinweis. Die Kanten sind so abgelegt, dass die Zyklus-Regel aus slice-239 sie ohne
 Umbau mitliest.
 
+**Plan-Änderung 2026-12-01 (vor dem Code dazu), aus der Gegenprobe:** An Kopien der drei
+Konsumenten-Bäume stehen die Testabhängigkeiten von belief-agent (Kotlin-Multiplatform) als
+`commonTest.dependencies { implementation(…) }` — im Text `implementation`, in Gradle die
+Konfiguration `commonTestImplementation`. `ignore_configurations` nach dem Wortlaut von
+[ADR-0046](../../adr/0046-build-kanten-gradle-kotlin.md) Punkt 3 erreicht sie nicht. Der Slice
+nimmt deshalb eine **Folge-ADR** mit ([ADR-0047](../../adr/0047-ignore-configurations-wirksame-konfiguration.md), `Supersedes` den letzten Satz von Punkt 3):
+`ignore_configurations` trifft die **wirksame** Konfiguration (Quellsatz-Präfix) und kennt
+`*`-Platzhalter; Spezifikation und Handbuch folgen. Das ist ein vierter Liefer-Punkt neben den
+dreien des DoD — gebündelt mit dem Konfigurations-Punkt, weil beide dieselbe Option betreffen.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - **Der Vertrag.** *Ein Folge-Slice hat ihn geliefert:* slice-246.
