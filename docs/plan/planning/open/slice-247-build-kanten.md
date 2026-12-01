@@ -21,8 +21,9 @@ wechselt nur durch `git mv` (`make slice-mv`).
 ## 1. Ziel und Abgrenzung
 
 **Ziel:** `domain/build.gradle.kts` mit `implementation(project(":adapters:persistence"))` ergibt
-am Beispiel aus #15 einen Befund für genau diese Kante (Datei, Zeile, Quell-/Zielschicht); die
-Kanten fließen in die Zyklus-Regel aus slice-239.
+am Beispiel aus #15 einen Befund für genau diese Kante (Datei, Zeile, Quell- und Zielschicht in der
+Meldung). Die Kanten sind so abgelegt, dass die Zyklus-Regel aus slice-239 sie ohne Umbau
+mitliest.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 

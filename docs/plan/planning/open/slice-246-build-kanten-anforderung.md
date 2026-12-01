@@ -64,7 +64,7 @@ Kotlin-Zerleger für `shapes`).
 
 ## 4. Trigger
 
-**Start** (`open` → `next`): slice-245 liegt in `done/`.
+**Start** (`open` → `next`): Welle eröffnet, WIP-Limit frei — erster Slice der Welle (#25: #15 zuerst).
 
 **Rückführungen — vorab benannt:**
 

@@ -36,8 +36,9 @@ repo-externe; Muster-Form (`substring`/`regex` wie `tech`).
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - **Code.** *Schicht-Abgrenzung*: slice-241.
-- **Voll qualifizierte Namen in der Allowlist.** *Ein Folge-Slice hat sie geliefert:* slice-237;
-  die Allowlist sieht dieselben Kanten wie jede andere Regel — kein eigener Mechanismus.
+- **Voll qualifizierte Namen in der Allowlist.** *Ein Folge-Slice übernimmt es:* slice-237 macht
+  sie zu Kanten; die Allowlist sieht danach dieselben Kanten wie jede andere Regel, ohne eigenen
+  Mechanismus — die Anforderung hier legt das so fest.
 
 ## 2. Definition of Done
 

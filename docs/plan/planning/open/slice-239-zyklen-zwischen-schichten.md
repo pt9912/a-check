@@ -20,15 +20,13 @@ wechselt nur durch `git mv` (`make slice-mv`).
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Mit `cycles: fail` ist ein Zyklus über die **tatsächlich beobachteten** Schicht-Kanten
-ein Befund `cycle`, auch wenn jede Kante erlaubt ist; die Meldung nennt den Zyklus
+**Ziel:** Mit `cycles: fail` ist ein Zyklus über die **tatsächlich beobachteten** Schicht-Kanten —
+Import-Kanten **und** die Build-Kanten aus slice-247 — ein Befund `cycle`, auch wenn jede Kante erlaubt ist; die Meldung nennt den Zyklus
 (`app → billing → app`) mit je einer Fundstelle. `--print-graph` weist eine zyklische
 `edges`-Liste als Hinweis aus.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- **Zyklen über Build-Kanten.** *Ein Folge-Slice übernimmt es:* slice-247 speist seine Kanten in
-  denselben Graphen; die Regel hier ist kanten-quellen-neutral gebaut.
 - **Zyklen innerhalb einer Schicht** (zwischen Paketen). *Ein anderer Vorgang*: das Issue fragt
   Schicht-Zyklen an; Paket-Zyklen sind eine andere Granularität.
 - **Default an.** Welle §1, Leitplanke.
@@ -60,7 +58,7 @@ ein Befund `cycle`, auch wenn jede Kante erlaubt ist; die Meldung nennt den Zykl
 
 ## 4. Trigger
 
-**Start** (`open` → `next`): slice-238 liegt in `done/`.
+**Start** (`open` → `next`): slice-247 liegt in `done/`.
 
 **Rückführungen — vorab benannt:**
 

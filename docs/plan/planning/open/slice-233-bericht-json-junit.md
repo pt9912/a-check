@@ -4,7 +4,8 @@
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
 wechselt nur durch `git mv` (`make slice-mv`).
 
-**Welle:** welle-19 — [Welle-Plan](../welle-19-gradle-konsument-wuensche.md).
+**Welle:** geplant — Zeile *Gradle-Konsument: Ideen (#13, #17, #18)* unter *Nächste Wellen* der
+[Roadmap](../in-progress/roadmap.md); eine Welle-Datei entsteht erst bei der Eröffnung.
 
 **Bezug:** GitHub-Issue #17; die Anforderung und ADR aus slice-231; [AC-FA-CLI-001](../../../../spec/lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes).
 

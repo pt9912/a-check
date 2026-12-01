@@ -19,8 +19,9 @@ ist **derivativ**: Der Zustand sind die flachen Welle-Dateien; woran gearbeitet 
 `Welle:`-Feld der Slices in `in-progress/`. Ziel, Trigger und Closure-Kriterien stehen in der
 Welle-Datei, nicht hier.
 
-- [welle-19-gradle-konsument-wuensche](../welle-19-gradle-konsument-wuensche.md) — zwölf
-  Wünsche aus einem Kotlin-Gradle-Einsatz (GitHub-Issues #13–#24).
+- [welle-19-gradle-konsument-wuensche](../welle-19-gradle-konsument-wuensche.md) — was ein
+  Kotlin-Gradle-Gate zuerst braucht (GitHub-Issues #15, #21, #16, #20, #19, #14, #23; Stufe
+  *Wichtig* aus #25).
 
 **Woran gerade gearbeitet wird, sagt `ls docs/plan/planning/in-progress/` — nicht diese
 Datei.** Wellenlose Arbeit erscheint in der Roadmap nicht; ihr Zustand ist die
@@ -40,6 +41,8 @@ wichtigste Slices und geschätzter Aufwand (S/M/L, kein Termin).
 | driving/driven-Vertiefung (Teil A) | ein Konsument mit Richtungs-**Namen**, die die Grammatik treffen, **plus** geklärte Verhaltens-Neutralität | [slice-013](../open/slice-013-driving-driven-vertiefung.md) | M |
 | Namespace-Auflösung (C#) | ein C#-Konsument, dessen Namespace ≠ Verzeichnis ist | Folge-ADR + Backend-Slice | M |
 | Ziel-seitige Abdeckung | eine der drei Bedingungen aus [slice-045 §0](../open/slice-045-intern-extern-dateimenge.md) tritt ein | [slice-045](../open/slice-045-intern-extern-dateimenge.md) | M |
+| Gradle-Konsument: *Nice to have* (#22, #24) | welle-19-gradle-konsument-wuensche liegt in `done/` | [slice-248](../open/slice-248-construct-leak-treffer.md) (Treffer-Text), [slice-235](../open/slice-235-ziel-glob-doppelstern-mitte.md) (Ziel-Glob mit `**` in der Mitte) | S |
+| Gradle-Konsument: Ideen (#13, #17, #18) | ein Konsument meldet an einem der drei Issues konkreten Bedarf, **oder** Maintainer-Wort — #25 stuft sie für den belegten Anwendungsfall als „derzeit nicht nötig“ ein | [slice-231](../in-progress/slice-231-befund-datensatz-anforderung.md), [slice-232](../open/slice-232-befund-felder-und-regel-ids.md), [slice-233](../open/slice-233-bericht-json-junit.md), [slice-244](../open/slice-244-ausnahmen-anforderung.md), [slice-245](../open/slice-245-ausnahmen.md) | L |
 
 _(Kein fixer Termin — Wellen feuern auf Trigger. Abgeschlossene Wellen stehen ausschließlich im
 Closure-Log.)_
@@ -116,6 +119,7 @@ wäre schlimmer als keines.
 
 | Datum | Änderung | Grund | Beleg |
 |---|---|---|---|
+| 2026-12-01 | `welle-19-gradle-konsument-wuensche` von **zwölf** auf **sieben** Issues geschnitten; #22/#24 in eine Welle *Nice to have*, #13/#17/#18 in eine Ideen-Welle unter *Nächste Wellen*; [slice-231](../in-progress/slice-231-befund-datensatz-anforderung.md) `in-progress` → `open`, sein Spec-Entwurf zurückgenommen | GitHub-Issue #25 (Priorisierung aus Nutzersicht) stellt die Reihenfolge um und #13/#17/#18 zurück; Maintainer-Wort „neue Wellen schneiden“, „drei Wellen“ | [welle-19-Plan](../welle-19-gradle-konsument-wuensche.md) §1/§6, Commit `d847dc6` |
 | 2026-10-07 | Welle „Generischer `shapes`-Dialekt“ eröffnet; die zweite Trigger-Hälfte „ein zweiter Konsument mit Nicht-Kotlin-Manifest“ ist durch die **Maintainer-Anweisung** ersetzt | Maintainer-Wort; ein zweiter Konsument ist nicht belegt — als Risiko im Spec-Slice geführt, der Vertrag wird an realen Manifesten bestehender Konsumenten gemessen | [welle-17-Plan](../done/welle-17/welle-17-shapes-generischer-dialekt.md) §2 |
 | 2026-07-05 | [ADR-0020](../../adr/0020-mehr-wurzel-phantom-guard.md) → `Superseded` durch [ADR-0022](../../adr/0022-datei-mengen-bewusste-mehr-wurzel-aufloesung.md) | der Phantom-Guard unterdrückte das Symptom, ohne die Ursache zu treffen — die Auflösung war wurzel-, nicht datei-mengen-bewusst | [slice-026 §8](../done/wellenlos/slice-026-kmp-mehr-root-phantom.md), [slice-027 §9](../done/wellenlos/slice-027-kmp-multimodul-resolution.md) |
 | 2026-07-25 | [slice-013](../open/slice-013-driving-driven-vertiefung.md) Teil B (Port→Port) **verworfen**, Teil A (Auto-Inferenz) **vertagt** | Messung: null reale Fundstellen im Bestand; die Evidenz für Teil B beruhte auf einem Mess-Fehler (Pfad-Präfix statt Kante) | [slice-013 §0](../open/slice-013-driving-driven-vertiefung.md) |

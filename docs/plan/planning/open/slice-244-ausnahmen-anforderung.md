@@ -4,7 +4,8 @@
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
 wechselt nur durch `git mv` (`make slice-mv`).
 
-**Welle:** welle-19 — [Welle-Plan](../welle-19-gradle-konsument-wuensche.md).
+**Welle:** geplant — Zeile *Gradle-Konsument: Ideen (#13, #17, #18)* unter *Nächste Wellen* der
+[Roadmap](../in-progress/roadmap.md); eine Welle-Datei entsteht erst bei der Eröffnung.
 
 **Bezug:** GitHub-Issue #13; [AC-FA-CONF-001](../../../../spec/lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml), [AC-FA-CLI-001](../../../../spec/lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes), [AC-QA-01](../../../../spec/lastenheft.md#ac-qa-01--determinismus) (Determinismus trotz Datum).
 
@@ -62,7 +63,7 @@ ein gedeckter Befund im Klartext und im Bericht aus slice-233 erscheint.
 
 ## 4. Trigger
 
-**Start** (`open` → `next`): slice-243 liegt in `done/`.
+**Start** (`open` → `next`): die Ideen-Welle ist eröffnet und slice-233 liegt in `done/`.
 
 **Rückführungen — vorab benannt:**
 

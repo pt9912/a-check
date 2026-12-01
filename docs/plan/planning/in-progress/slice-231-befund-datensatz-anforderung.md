@@ -4,7 +4,8 @@
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
 wechselt nur durch `git mv` (`make slice-mv`).
 
-**Welle:** welle-19 — [Welle-Plan](../welle-19-gradle-konsument-wuensche.md).
+**Welle:** geplant — Zeile *Gradle-Konsument: Ideen (#13, #17, #18)* unter *Nächste Wellen* der
+[Roadmap](../in-progress/roadmap.md); eine Welle-Datei entsteht erst bei der Eröffnung.
 
 **Bezug:** GitHub-Issues #22, #18, #17; [AC-FA-RULE-011](../../../../spec/lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak) (Meldung `construct-leak`), [AC-FA-CLI-001](../../../../spec/lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes) (Ausgabe, Exit-Codes), [AC-FA-CONF-001](../../../../spec/lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml) (Schema).
 
@@ -82,6 +83,14 @@ Hinweise auf stderr stehen, und welche Felder `core.Finding` schon trägt.
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): Welle eröffnet, WIP-Limit frei.
+
+**Rückführung 2026-12-01 (`in-progress` → `open`), eingetreten:** GitHub-Issue #25 (Priorisierung
+aus Nutzersicht) stuft #17 und #18 als „derzeit nicht nötig“ ein und #22 als *Nice to have*; der
+Maintainer hat die Welle danach in drei Wellen geschnitten. Die Priorität ist damit offen. Der
+Entwurf (Lastenheft 0.32.0, die ADR „Befund als Datensatz“, Spezifikation 0.42.0) liegt in Commit `a601795` und ist mit
+`d847dc6` zurückgenommen; der Review dazu wurde vor seinem Bericht angehalten. **#22 verlässt diesen
+Slice** und hat mit slice-248 einen eigenen. Wird die Ideen-Welle eröffnet, schneidet dieser Slice
+auf #17/#18 zurück und setzt beim Entwurf aus `a601795` an.
 
 **Rückführungen — vorab benannt:**
 

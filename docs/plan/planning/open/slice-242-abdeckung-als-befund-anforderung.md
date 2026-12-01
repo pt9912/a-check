@@ -61,7 +61,7 @@ seine Behebung ändert keinen Exit-Code.
 
 ## 4. Trigger
 
-**Start** (`open` → `next`): slice-241 liegt in `done/`.
+**Start** (`open` → `next`): slice-238 liegt in `done/`.
 
 **Rückführungen — vorab benannt:**
 

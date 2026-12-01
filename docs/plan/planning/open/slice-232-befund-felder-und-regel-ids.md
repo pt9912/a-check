@@ -1,12 +1,14 @@
-# slice-232 — Befund-Felder, Treffer-Text und Regel-IDs: Umsetzung
+# slice-232 — Befund-Felder und Regel-IDs: Umsetzung
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
 wechselt nur durch `git mv` (`make slice-mv`).
 
-**Welle:** welle-19 — [Welle-Plan](../welle-19-gradle-konsument-wuensche.md).
+**Welle:** geplant — Zeile *Gradle-Konsument: Ideen (#13, #17, #18)* unter *Nächste Wellen* der
+[Roadmap](../in-progress/roadmap.md); eine Welle-Datei entsteht erst bei der Eröffnung.
 
-**Bezug:** GitHub-Issues #22, #18; die Anforderung und ADR aus slice-231.
+**Bezug:** GitHub-Issue #18; die Anforderung und ADR aus slice-231. (#22 liegt seit dem Schnitt
+nach #25 in slice-248.)
 
 **Berührte Spec-Stellen:** [SPEC-RULE-001](../../../../spec/spezifikation.md#spec-rule-001--regel-auswertung), [SPEC-CONF-001](../../../../spec/spezifikation.md#spec-conf-001--konfigurationsschema), [SPEC-CLI-001](../../../../spec/spezifikation.md#spec-cli-001--aufruf-scan-wurzel-und-exit-codes) — nachgezogen, wo die Umsetzung präzisiert.
 
@@ -21,7 +23,7 @@ wechselt nur durch `git mv` (`make slice-mv`).
 ## 1. Ziel und Abgrenzung
 
 **Ziel:** Jeder Befund trägt Quell- und Zielschicht und — wo konfiguriert — eine Regel-ID;
-`construct-leak` nennt den getroffenen Text; `rule_ids` und `id:` an `tech`/`constructs`/
+`rule_ids` und `id:` an `tech`/`constructs`/
 `shapes` werden geladen und fail-closed validiert, wie slice-231 es festlegt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -33,7 +35,7 @@ wechselt nur durch `git mv` (`make slice-mv`).
 ## 2. Definition of Done
 
 - [ ] Config: `rule_ids` und `id:`-Felder dekodiert, Fehlerfälle Exit 2 (Test je Fall).
-- [ ] Kern und Klartext: Befund trägt Quell-/Zielschicht, Treffer, Regel-ID; Klartext wie in
+- [ ] Kern und Klartext: Befund trägt Quell-/Zielschicht und Regel-ID; Klartext wie in
       slice-231 festgelegt; ohne neue Konfiguration Befunde und Exit-Code unverändert (Test,
       Mutationsprobe am Befund).
 - [ ] Spezifikation, Benutzerhandbuch, README und CHANGELOG `[Unreleased]` nachgezogen.

@@ -4,7 +4,8 @@
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
 wechselt nur durch `git mv` (`make slice-mv`).
 
-**Welle:** welle-19 — [Welle-Plan](../welle-19-gradle-konsument-wuensche.md).
+**Welle:** geplant — Zeile *Gradle-Konsument: Nice to have (#22, #24)* unter *Nächste Wellen*
+der [Roadmap](../in-progress/roadmap.md); eine Welle-Datei entsteht erst bei der Eröffnung.
 
 **Bezug:** GitHub-Issue #24; [ADR-0013](../../adr/0013-layerof-laengster-praefix.md) (Ziel-Auflösung über literale Präfixe), [ADR-0022](../../adr/0022-datei-mengen-bewusste-mehr-wurzel-aufloesung.md) (datei-mengen-bewusste Auflösung); [AC-FA-CONF-001](../../../../spec/lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml).
 
@@ -63,7 +64,7 @@ aufgelösten Dateipfad**, gehalten gegen alle Schicht-Globs — auch solche mit 
 
 ## 4. Trigger
 
-**Start** (`open` → `next`): slice-234 liegt in `done/`.
+**Start** (`open` → `next`): slice-248 liegt in `done/`.
 
 **Rückführungen — vorab benannt:**
 

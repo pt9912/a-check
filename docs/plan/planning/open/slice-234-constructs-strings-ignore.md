@@ -61,7 +61,7 @@ nicht sicher als Zeichenkette erkennt, steht im Grenz-Hinweis.
 
 ## 4. Trigger
 
-**Start** (`open` → `next`): Thema A (slice-231…233) liegt in `done/`.
+**Start** (`open` → `next`): slice-243 liegt in `done/` — letzter Slice der Welle (#25: #23 zuletzt unter *Wichtig*).
 
 **Rückführungen — vorab benannt:**
 

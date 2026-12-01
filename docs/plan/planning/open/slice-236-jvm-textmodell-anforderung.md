@@ -66,7 +66,7 @@ Deklarationsindex) und der Grenz-Hinweis aus [ADR-0031](../../adr/0031-heuristik
 
 ## 4. Trigger
 
-**Start** (`open` → `next`): slice-235 liegt in `done/`.
+**Start** (`open` → `next`): slice-241 liegt in `done/`.
 
 **Rückführungen — vorab benannt:**
 
