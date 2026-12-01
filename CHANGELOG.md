@@ -8,6 +8,12 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 ### Added
 
+- **Listen je Schicht:** `forbidden_constructs` gilt jetzt an jeder Schicht — außerhalb von Ports
+  heißt der Befund `forbidden-construct`, an Ports bleibt es `port-impurity`. Neu ist
+  `allowed_imports: {<schicht>: [präfix…]}`: jeder Import einer Schicht auf ein fremdes Ziel (keine
+  eigene Schicht), den kein Eintrag trifft, ist ein Befund `import-unlisted` — etwa für ein Modul reiner
+  Datentypen. Präfixe treffen segmentgenau (`java.util` trifft nicht `java.utilities`), Regex-Einträge
+  den ganzen Import. Lastenheft 0.34.0 (AC-FA-RULE-014), Spezifikation 0.44.0. (#16)
 - **Zyklen zwischen Schichten:** mit `cycles: fail` meldet a-check jede Gruppe von Schichten, die
   einander über die Kanten des Codes gegenseitig erreichen, als einen Befund `cycle` — auch wenn
   jede einzelne Kante erlaubt ist. Die Meldung nennt einen kürzesten Zyklus mit je einer Fundstelle

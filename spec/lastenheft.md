@@ -1,6 +1,6 @@
 # Lastenheft — a-check
 
-**Version:** 0.33.0
+**Version:** 0.34.0
 
 **Status:** Draft
 
@@ -363,7 +363,7 @@ allen Sprachen die dokumentierte Grenze
 - **Negative:** Given ein Eintrag mit leerem/fehlendem `pattern` oder `adapter`, unbekanntem `match`-/`composition_root`-Wert oder einer als Regex nicht kompilierbaren `pattern`, when `a-check` lädt, then Exit-Code 2 (fail-closed, Muster der 0.14.0-Härtung von [AC-FA-RULE-003](#ac-fa-rule-003--tech-kapselung-regel-tech-leak)).
 - **Determinismus:** Given zwei `constructs`-Muster, die **dieselbe Zeile** derselben Datei treffen und beide außerhalb ihrer Zone liegen, when `a-check` läuft, then zwei Befunde in stabiler, byte-identisch reproduzierbarer Reihenfolge ([AC-QA-01](#ac-qa-01--determinismus)).
 
-**Out-of-Scope:** kein Parser — String-Literale bleiben Text-Heuristik ([AC-QA-02](#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)); keine RE2-fremden Features (Lookaround/Backreferences); keine Auto-Inferenz von Zonen; ein **Zonen-Verbot je Schicht** (`forbid_in`: Muster in bestimmten Schichten verboten, anderswo egal) — die Evidenz dafür deckt a-check bereits als Kante ab; eine fail-closed **Import-Allowlist** je Schicht (umgekehrte Beweislast auf Roh-Specifiern) — eigener, weiterhin gated Faden; eine eigene **Graph-Kante** für `constructs` ([AC-FA-CLI-002](#ac-fa-cli-002--architektur-graph-ausgabe) zeigt Nicht-Kanten-Semantik als Legende, nicht als Verbindung).
+**Out-of-Scope:** kein Parser — String-Literale bleiben Text-Heuristik ([AC-QA-02](#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)); keine RE2-fremden Features (Lookaround/Backreferences); keine Auto-Inferenz von Zonen; ein **Verbot je Schicht** (Muster in bestimmten Schichten verboten, anderswo egal) und eine fail-closed **Import-Allowlist** je Schicht — beide regelt [AC-FA-RULE-014](#ac-fa-rule-014); eine eigene **Graph-Kante** für `constructs` ([AC-FA-CLI-002](#ac-fa-cli-002--architektur-graph-ausgabe) zeigt Nicht-Kanten-Semantik als Legende, nicht als Verbindung).
 
 ### AC-FA-RULE-012 — Sollform je Datei (Regel `shapes`)
 
@@ -485,6 +485,62 @@ Granularität); ein Befund je Kante oder je elementarem Zyklus (eine Gruppe kann
 wird die Gruppe); Zyklen über Kanten, die a-check nicht beurteilt (repo-externe Ziele, Heuristik-Grenze,
 [AC-QA-02](#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)); eine Darstellung beobachteter Kanten in
 `--print-graph` (er zeigt die Konfiguration, nicht den Code).
+
+### AC-FA-RULE-014 — Listen je Schicht (Regeln `forbidden-construct`, `import-unlisted`)
+
+<a id="ac-fa-rule-014"></a>
+
+**Erweitert:** [AC-FA-RULE-004](#ac-fa-rule-004--port-disziplin-regel-port-impurity) um verbotene
+Konstrukte an **jeder** Schicht, nicht nur an Ports, und ergänzt eine **Allowlist** der Importe je
+Schicht. Anlass: ein Modul reiner Datentypen soll nur eine geschlossene Menge fremder Typen nutzen
+(Standardtypen, keine Infrastruktur), und eine einzelne Schicht soll ein Muster verbieten können, ohne
+dass `constructs` ([AC-FA-RULE-011](#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak)) alle
+übrigen Zonen aufzählen muss.
+
+**Beschreibung:** Zwei optionale Listen je Schicht.
+
+1. **`forbidden_constructs`** (Schicht → verbotene Text-Muster) wirkt an jeder Schicht. An einer
+   Schicht mit effektiver Rolle `port` heißt der Befund wie bisher `port-impurity`; an jeder anderen
+   Schicht `forbidden-construct`. Gematcht wird wie bisher (Teilstring auf der vorbereiteten Quelle).
+   Fail-closed bleiben: unbekannte Schicht, leeres Muster, leere Liste (Exit 2).
+2. **`allowed_imports`** (Schicht → erlaubte Präfixe) macht jeden Import einer Datei dieser Schicht,
+   dessen Ziel auf **keine** Schicht auflöst und den **kein** Eintrag trifft, zum Befund
+   `import-unlisted`. Importe in eine Schicht des eigenen Baums regelt weiter die Schicht-Richtung —
+   die Liste betrifft nur, was a-check als fremd sieht, also auch Koordinaten aus Build-Dateien
+   ([AC-FA-EXTRACT-002](#ac-fa-extract-002)). Ein Eintrag ist ein Präfix, das **segmentgenau**
+   trifft: der Import ist der Eintrag selbst oder beginnt mit ihm, gefolgt von `.`, `/` oder `:`
+   (`java.util` trifft `java.util.List`, nicht `java.utilities.X`); endet der Eintrag selbst auf einem
+   dieser Zeichen, genügt der Präfix. Ein Eintrag `{pattern: <RE2>, match: regex}` muss den ganzen
+   Import treffen. Eine Datei unter `composition_root` ist ausgenommen.
+
+**Akzeptanzkriterien:**
+
+- **Happy:** Given `forbidden_constructs: {app: ["java.sql."]}` an einer Schicht mit Rolle `app` und
+  eine Datei dort mit `java.sql.Connection`, when `a-check` läuft, then ein Befund
+  `forbidden-construct` und Exit-Code 1. Given `allowed_imports: {domain: ["java.util", "java.time"]}`
+  und in der Domäne ein Import `java.math.BigDecimal`, then ein Befund `import-unlisted`; ein Import
+  `java.util.UUID` bleibt befundfrei.
+- **Boundary:** *(eigene Schichten, Ports)* Given dieselbe Allowlist und ein Import der Domäne auf eine
+  andere Schicht des Baums, when `a-check` läuft, then **kein** `import-unlisted` (die Richtung
+  regelt [AC-FA-RULE-005](#ac-fa-rule-005--schicht-richtung-regel-wrong-direction)); given
+  `forbidden_constructs` an einer Port-Schicht, then heißt der Befund weiter `port-impurity`.
+- **Boundary (segmentgenau, Regex):** Given der Eintrag `java.util`, when die Domäne `java.utilities.X`
+  importiert, then ein Befund; given `{pattern: 'kotlinx\.serialization\..*', match: regex}`, then
+  trifft er `kotlinx.serialization.Serializable` und nicht `kotlinx.coroutines.Job`.
+- **Boundary (ohne Listen):** Given eine heute gültige Konfiguration, when `a-check` läuft, then ist
+  die Ausgabe byte-gleich — ein `forbidden_constructs`-Eintrag an einer Nicht-Port-Schicht war bisher
+  Exit 2, kann also in keiner gültigen Konfiguration stehen.
+- **Negative:** Given `allowed_imports` an einer unbekannten Schicht, mit leerer Liste, einem leeren
+  Eintrag, einem unbekannten `match`-Wert oder einer nicht kompilierbaren Regex, when `a-check` lädt,
+  then Exit-Code **2**; dasselbe für `forbidden_constructs` an einer unbekannten Schicht, mit leerem
+  Muster oder leerer Liste.
+- **Determinismus:** Given derselbe Baum, when `a-check` zweimal läuft, then ist die Ausgabe
+  byte-identisch ([AC-QA-01](#ac-qa-01--determinismus)).
+
+**Out-of-Scope:** eine Allowlist über Importe in eigene Schichten (das ist `edges`); implizite Importe
+einer Sprache (Kotlins `kotlin.*`, Javas `java.lang.*`) — sie stehen in keiner Import-Zeile; ein
+Regex-`match` für `forbidden_constructs` (die Liste bleibt Teilstring); ein Umbenennen von
+`port-impurity`.
 
 ### AC-FA-EXTRACT-001 — Sprach-Backends für die Import-Extraktion
 
@@ -743,6 +799,8 @@ Ein optionaler **`shapes`**-Block deklariert je Eintrag eine Datei-Menge mit ihr
 (`{files, dialect, mode}` mit `allow` und optionalem `unused: fail` bei `mode: allow-statements`
 bzw. `expect` bei `mode: exact`, [AC-FA-RULE-012](#ac-fa-rule-012)); fehlt er, entfallen die
 Befunde `shape-unlisted`, `shape-differs` und `shape-unused`.
+Ein optionaler **`allowed_imports`**-Block (Schicht → erlaubte Präfixe) und `forbidden_constructs`
+an jeder Schicht regelt [AC-FA-RULE-014](#ac-fa-rule-014).
 Ein optionaler Schlüssel **`cycles: fail`** schaltet die Zyklus-Regel ein
 ([AC-FA-RULE-013](#ac-fa-rule-013)).
 Ein optionaler **`build_edges`**-Block liest Projektkanten und Koordinaten aus Build-Dateien als
@@ -1066,3 +1124,4 @@ eine Zeile hier (Baseline-Regelwerk `grundlagen-source-precedence.md` §Spec-Str
 | 0.31.0 | 2026-11-05 | **CR „Port-Scope-Meldung je Schicht quittieren“** (GitHub-Issue #7) — neu **`AC-FA-CONF-002`**: ein `port`-Schicht-Objekt trägt optional `acknowledge: {port-scope: <Begründung>}`; die Meldung bleibt sichtbar, wird aber je quittierter Schicht **eine** Zeile mit Schichtname, Begründung, Zahl der Port-Globs und Ursache; eine **überflüssige** Quittierung wird gemeldet; Exit-Code und `port-locality` bleiben unverändert. Leere Begründung, fremder Schlüssel, fehlendes `role: port` und die Listen-Form sind Exit 2; ein älterer `a-check` lehnt den neuen Schlüssel ebenso ab (kein Warn-Level, keine Übergangsform). Nur die Port-Scope-Meldung; weitere Diagnosen ausdrücklich nicht zugesagt. `AC-FA-CONF-001` verweist auf den Schlüssel. |
 | 0.32.0 | 2026-12-01 | **CR „Kanten aus Build-Dateien“** (GitHub-Issue #15) — neu **`AC-FA-EXTRACT-002`**: ein optionaler `build_edges`-Block (Dialekt `gradle-kotlin`) liest in jedem `dependencies { … }` (nicht in `buildscript`) Projektkanten `project("…")` und Koordinaten (`"gruppe:artefakt[:version]"`, benannte Form, `kotlin("…")`), auch eingehüllt in `testFixtures`/`platform`/`enforcedPlatform`. Das Modulverzeichnis kommt aus `modules`, der Konvention `:a:b` → `a/b` oder dem eindeutigen letzten Pfadteil unter den Build-Dateien; eine Projektkante wird beurteilt wie ein Import der Build-Datei auf das Modulverzeichnis, auch für eine Build-Datei ohne Schicht; eine Koordinate nur gegen `tech`. `exclude` überspringt Build-Dateien. Nicht erkannte Formen und Kanten ohne Modulverzeichnis stehen in einem eigenen Build-Hinweis, dessen Abhilfe-Zeile die Plugin-Grenze nennt. `AC-FA-CONF-001` verweist auf den Block; **§5**: vier statt drei Ebenen, die angenommenen Gradle-Konventionen benannt. |
 | 0.33.0 | 2026-12-01 | **CR „Zyklen zwischen Schichten“** (GitHub-Issue #21) — neu **`AC-FA-RULE-013`**: mit `cycles: fail` ist jede Gruppe von Schichten, die einander über **beobachtete** Kanten (Importe, Build-Kanten) gegenseitig erreichen, **ein** Befund `cycle` — auch wenn jede Kante erlaubt ist; die Meldung nennt einen Zyklus mit je einer Fundstelle, bei größerer Gruppe alle Schichten. Kanten in einer Schicht, aus schichtlosen Dateien und aus `composition_root` zählen nicht. `--print-graph` nennt auf stderr einen Zyklus der konfigurierten Kanten. Ohne Schlüssel unverändert. `AC-FA-CONF-001` verweist auf den Schlüssel. |
+| 0.34.0 | 2026-12-01 | **CR „Listen je Schicht“** (GitHub-Issue #16) — neu **`AC-FA-RULE-014`**: `forbidden_constructs` wirkt an jeder Schicht (außerhalb `port` Befund `forbidden-construct`, an Ports weiter `port-impurity`); neuer Block `allowed_imports` (Schicht → segmentgenaue Präfixe oder volle RE2): jeder Import auf ein Ziel ohne Schicht, den kein Eintrag trifft, ist `import-unlisted`; Importe in eigene Schichten regelt weiter die Richtung, `composition_root` ist ausgenommen. Fail-closed für beide Listen. `AC-FA-RULE-011` Out-of-Scope verweist auf die neue Anforderung, `AC-FA-CONF-001` auf den Block. |
