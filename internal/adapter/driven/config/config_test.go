@@ -771,3 +771,29 @@ func TestAllowedImportsDecode(t *testing.T) {
 		}
 	}
 }
+
+// qualified_names (AC-FA-EXTRACT-003, ADR-0050): [kotlin] loads; every
+// fail-closed case is an error naming the key; absent is false.
+func TestQualifiedNames(t *testing.T) {
+	kt := strings.Replace(fcBase, `go: ["**/*.go"]`, `kotlin: ["**/*.kt"]`, 1)
+	m, err := New().Load(write(t, kt+"qualified_names: [kotlin]\n"))
+	if err != nil || !m.QualifiedNames {
+		t.Fatalf("qualified_names: [kotlin] laden: m=%v err=%v", m.QualifiedNames, err)
+	}
+	if m, err := New().Load(write(t, kt)); err != nil || m.QualifiedNames {
+		t.Fatalf("ohne Schlüssel: false erwartet, got %v %v", m.QualifiedNames, err)
+	}
+	for name, c := range map[string][2]string{
+		"java":         {kt + "qualified_names: [java]\n", `Sprache "java"`},
+		"leer":         {kt + "qualified_names: []\n", "nicht leere Liste"},
+		"skalar":       {kt + "qualified_names: kotlin\n", "nicht leere Liste"},
+		"objekt":       {kt + "qualified_names: {kotlin: true}\n", "nicht leere Liste"},
+		"kein kotlin":  {fcBase + "qualified_names: [kotlin]\n", "kotlin wird nicht gescannt"},
+		"verschachtelt": {kt + "qualified_names: [[kotlin]]\n", "nicht unterstützt"},
+	} {
+		_, err := New().Load(write(t, c[0]))
+		if err == nil || !strings.Contains(err.Error(), "qualified_names") || !strings.Contains(err.Error(), c[1]) {
+			t.Errorf("%s: Fehler mit %q erwartet, got %v", name, c[1], err)
+		}
+	}
+}

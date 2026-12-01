@@ -101,6 +101,7 @@ type yamlConfig struct {
 	BuildEdges      *yamlBuildEdges           `yaml:"build_edges"` // Kanten aus Build-Dateien (ADR-0046)
 	AllowedImports  map[string][]yaml.Node    `yaml:"allowed_imports"` // erlaubte fremde Importe je Schicht (ADR-0049)
 	Cycles          yaml.Node                 `yaml:"cycles"`      // Zyklen zwischen Schichten (ADR-0048); roh, damit leer und null von fehlend unterscheidbar sind
+	QualifiedNames  yaml.Node                 `yaml:"qualified_names"` // voll qualifizierte Namen als Kanten (ADR-0050); roh wie cycles
 }
 
 // Adapter implements port.ConfigPort.
@@ -190,11 +191,8 @@ func decodeOptionalBlocks(m *core.Model, yc yamlConfig, path string) error {
 	if aerr := decodeAllowedImports(m, yc.AllowedImports, path); aerr != nil {
 		return aerr
 	}
-	if yc.Cycles.Kind != 0 {
-		if yc.Cycles.Kind != yaml.ScalarNode || yc.Cycles.Tag != "!!str" || yc.Cycles.Value != "fail" {
-			return fmt.Errorf("%s: cycles: ungültiger Wert %q (fail)", path, yc.Cycles.Value)
-		}
-		m.Cycles = true
+	if serr := decodeSwitches(m, yc, path); serr != nil {
+		return serr
 	}
 	if yc.BuildEdges != nil {
 		be := yc.BuildEdges
@@ -205,6 +203,46 @@ func decodeOptionalBlocks(m *core.Model, yc yamlConfig, path string) error {
 		m.BuildEdges = b
 	}
 	return nil
+}
+
+// decodeSwitches reads the top-level switches cycles (ADR-0048) and
+// qualified_names (ADR-0050) — apart from decodeOptionalBlocks for the same
+// reason that one is apart from Load: the lint profile's branch ceiling.
+func decodeSwitches(m *core.Model, yc yamlConfig, path string) error {
+	if yc.Cycles.Kind != 0 {
+		if yc.Cycles.Kind != yaml.ScalarNode || yc.Cycles.Tag != "!!str" || yc.Cycles.Value != "fail" {
+			return fmt.Errorf("%s: cycles: ungültiger Wert %q (fail)", path, yc.Cycles.Value)
+		}
+		m.Cycles = true
+	}
+	qn, err := decodeQualifiedNames(yc.QualifiedNames, yc.Languages, path)
+	if err != nil {
+		return err
+	}
+	m.QualifiedNames = qn
+	return nil
+}
+
+// decodeQualifiedNames reads qualified_names (AC-FA-EXTRACT-003, ADR-0050): a
+// non-empty list from the closed set {kotlin}, and Kotlin must be scanned — a
+// switch that can never read a file is an error, not a silent no-op. An absent
+// key is false.
+func decodeQualifiedNames(n yaml.Node, langs map[string][]string, path string) (bool, error) {
+	if n.Kind == 0 {
+		return false, nil
+	}
+	if n.Kind != yaml.SequenceNode || len(n.Content) == 0 {
+		return false, fmt.Errorf("%s: qualified_names: erwartet eine nicht leere Liste von Sprachen (kotlin)", path)
+	}
+	for _, c := range n.Content {
+		if c.Kind != yaml.ScalarNode || c.Value != "kotlin" {
+			return false, fmt.Errorf("%s: qualified_names: Sprache %q nicht unterstützt (kotlin)", path, c.Value)
+		}
+	}
+	if _, ok := langs["kotlin"]; !ok {
+		return false, fmt.Errorf("%s: qualified_names: kotlin wird nicht gescannt (languages)", path)
+	}
+	return true, nil
 }
 
 // decodeShapes builds the shapes list (AC-FA-RULE-012): keys, values and regex

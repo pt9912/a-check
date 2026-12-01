@@ -6,6 +6,8 @@
 // types.
 package core
 
+import "sort"
+
 // Import is one extracted import or construct hit with its source line.
 type Import struct {
 	Symbol string
@@ -75,6 +77,11 @@ type FileImports struct {
 	// resolution so a top-level symbol whose file ≠ its name (extension function,
 	// second class in a file) resolves to the module that really declares it.
 	Declarations []string
+	// TextNotes are the places the Kotlin text model reads but cannot judge
+	// (ADR-0050 point 7): a name split over line breaks, a file the lexer
+	// cannot read. Diagnostic only, apart from Limits, whose notice speaks about
+	// import lines and stays tree-free.
+	TextNotes []Limit
 }
 
 // ResolutionConfig is how one language's import symbols resolve to layers
@@ -164,6 +171,45 @@ type Model struct {
 	Shapes          []Shape                     // per-file statement allowlists (AC-FA-RULE-012, ADR-0041)
 	BuildEdges      *BuildEdges                 // edges from build files (AC-FA-EXTRACT-002, ADR-0046); nil without the block
 	Cycles          bool                        // cycles: fail — the rule cycle is on (AC-FA-RULE-013, ADR-0048)
+	QualifiedNames  bool                        // qualified_names: [kotlin] — names without import are edges (AC-FA-EXTRACT-003, ADR-0050)
+}
+
+// TechMatches reports whether any tech pattern matches sym — the test a
+// qualified name passes besides the package_base prefix (ADR-0050 point 2).
+func (m Model) TechMatches(sym string) bool {
+	for _, t := range m.Techs {
+		if t.matches(sym) {
+			return true
+		}
+	}
+	return false
+}
+
+// TextModelNotes flattens the Kotlin text-model places of all files into the
+// notice order: path, line, form; byte-equal entries once (SPEC-CLI-001).
+func TextModelNotes(files []FileImports) []LimitNote {
+	var out []LimitNote
+	for _, f := range files {
+		for _, n := range f.TextNotes {
+			out = append(out, LimitNote{Path: f.Path, Line: n.Line, Form: n.Form})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Path != out[j].Path {
+			return out[i].Path < out[j].Path
+		}
+		if out[i].Line != out[j].Line {
+			return out[i].Line < out[j].Line
+		}
+		return out[i].Form < out[j].Form
+	})
+	var uniq []LimitNote
+	for i, n := range out {
+		if i == 0 || n != out[i-1] {
+			uniq = append(uniq, n)
+		}
+	}
+	return uniq
 }
 
 // Finding is one rule violation. Its fields define the TOTAL sort order

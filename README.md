@@ -38,7 +38,8 @@ by a single config file. Seven universal rules plus optional ones, each one requ
 Imports are extracted **text-heuristically** per language (C++/Go/Rust/Kotlin/Java/Python/C#/TypeScript)
 ([AC-FA-EXTRACT-001](spec/lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion)).
 Optionally, project dependencies in `build.gradle.kts` become edges too and run through the same
-rules ([AC-FA-EXTRACT-002](spec/lastenheft.md#ac-fa-extract-002)).
+rules ([AC-FA-EXTRACT-002](spec/lastenheft.md#ac-fa-extract-002)), and so do Kotlin names
+written out without an `import` ([AC-FA-EXTRACT-003](spec/lastenheft.md#ac-fa-extract-003)).
 Every finding names the file, line, rule and reason; exit codes: `0` clean, `1` findings,
 `2` usage/config error
 ([AC-FA-CLI-001](spec/lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes)).

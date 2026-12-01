@@ -225,13 +225,23 @@ func (a Adapter) fileImports(p, rel string, m core.Model) (core.FileImports, boo
 		return core.FileImports{}, false, err
 	}
 	src := prepSource(lang, string(data))
+	imports := a.importsFromSource(lang, src)
+	var notes []core.Limit
+	if lang == "kotlin" && m.QualifiedNames {
+		// imports first: dedupeSort keeps the first occurrence, so an imported
+		// symbol written out again stays the import (ADR-0050 point 2)
+		r := nameReader{pkgBase: m.Resolution["kotlin"].PackageBase, m: m}
+		names, n := r.qualifiedNames(string(data))
+		imports, notes = dedupeSort(append(imports, names...)), n
+	}
 	fi := core.FileImports{
 		Path:         rel,
 		Layer:        core.LayerOf(rel, m.Layers),
 		Language:     lang,
-		Imports:      filterIgnored(a.importsFromSource(lang, src), m.IgnoreSymbols),
+		Imports:      filterIgnored(imports, m.IgnoreSymbols),
 		Limits:       a.limitsFromSource(lang, src),
 		Declarations: a.declarationsFor(lang, src),
+		TextNotes:    notes,
 	}
 	if pats := m.Forbidden[fi.Layer]; len(pats) > 0 {
 		fi.ForbiddenHits = constructsFromSource(src, pats)

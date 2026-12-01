@@ -1,6 +1,6 @@
 # Benutzerhandbuch: a-check
 
-**Handbuch-Version:** 1.51 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-01 ·
+**Handbuch-Version:** 1.52 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-01 ·
 **Autor:** pt9912 (Maintainer)
 
 ---
@@ -585,7 +585,7 @@ bildet auf eine Liste von Datei-Globs ab, z. B. `cpp: ["**/*.h", "**/*.cpp"]`,
 `rust: ["**/*.rs"]`, `kotlin: ["**/*.kt"]`, `java: ["**/*.java"]`, `python: ["**/*.py"]`,
 `csharp: ["**/*.cs"]`, `typescript: ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"]`.
 **Optionalblöcke:** `adapter_sink`, `tech`, `composition_root`, `allow`,
-`forbidden_constructs`, `allowed_imports`, `constructs`, `shapes`, `build_edges`, `cycles`, `markers`, `resolution`, `exclude`. Fehlt ein Optionalblock, entfällt die
+`forbidden_constructs`, `allowed_imports`, `constructs`, `shapes`, `build_edges`, `cycles`, `qualified_names`, `markers`, `resolution`, `exclude`. Fehlt ein Optionalblock, entfällt die
 zugehörige Prüfung (kein stiller Standardwert) — fehlt z. B. `adapter_sink`,
 darf **kein** Adapter einen anderen importieren (strengere Auslegung). Das
 vollständige Schema steht in der [Spezifikation](../../spec/spezifikation.md).
@@ -871,6 +871,38 @@ Fundstelle; hat die Gruppe mehr Schichten, folgt `; Gruppe: …`. Kanten innerha
 aus Dateien ohne Schicht und aus `composition_root` zählen nicht. Unabhängig vom Schalter nennt
 `--print-graph` auf stderr einen Zyklus, den schon die **konfigurierten** Kanten bilden — der
 Hinweis ändert keinen Exit-Code.
+
+**Voll qualifizierte Namen in Kotlin (`qualified_names: [kotlin]`).** Kotlin erlaubt jeden Typ ohne
+`import`, wenn man ihn ausschreibt — `val repo: dev.example.adapters.persistence.JdbcOrderRepository?`
+in der Domäne geht an jeder Import-Regel vorbei. Mit dem Schalter liest a-check solche Namen als
+Kanten, die dieselben Regeln durchlaufen wie ein Import:
+
+```yaml
+qualified_names: [kotlin]
+```
+
+Ein Name zählt, wenn er mit dem `package_base` aus `resolution.kotlin` beginnt oder ein
+`tech`-Muster trifft (`java.sql.ResultSet`); `order.items.size` bleibt außen vor. Gelesen wird nur
+Code — nie Kommentare, KDoc-Referenzen `[dev.example.…]` oder Zeichenketten, auch nicht die
+`package`- und `import`-Zeilen. Die Kante reicht bis zum Typ (`dev.example.a.Repo.Companion.of()`
+→ `dev.example.a.Repo`), steht je Datei einmal an der ersten Zeile, und ist der Typ importiert,
+zählt nur der Import. Ohne `package_base` greift der Schalter nur über `tech`; scannt `languages`
+kein Kotlin, ist er ein Konfigurationsfehler (Exit-Code 2). Java ist ausgenommen.
+
+Ist ein Name über Zeilen verteilt (`dev.example.adapters.` am Zeilenende, oder Zeilen, die mit `.`
+weitergehen), zählt er nur, wenn schon der erste Teil den Typ trägt (`dev.example.Config` /
+`.builder()`). Sonst steht er in einem eigenen Hinweis, der den Exit-Code nicht ändert:
+
+```text
+Hinweis: 1 Stelle(n) des Kotlin-Textmodells bleiben unbeurteilt:
+  domain/…/Fqn.kt:5: voll qualifizierter Name über Zeilenumbruch
+  Abhilfe: Namen auf einer Zeile schreiben, Schnittstellen eindeutig benennen oder die Grenze bewusst hinnehmen.
+```
+
+Dort steht auch eine Datei, die sich nicht lesen lässt (`Datei für Namen und Supertypen nicht
+lesbar` — eine offene Zeichenkette oder ein offener Kommentar); ihre Importe werden weiter geprüft.
+Typen, die Kotlin implizit kennt (`kotlin.*`, `java.lang.*`) oder die nur inferiert sind, sieht
+a-check nicht. Wer ein Image pinnt, hebt den Pin vor dem Schlüssel.
 
 **Kanten aus Build-Dateien (`build_edges`).** In einem Gradle-Mehrmodulprojekt steht eine
 verbotene Kante oft zuerst in der Build-Datei — `implementation(project(":adapters:persistence"))`
@@ -1317,3 +1349,4 @@ und die [Spezifikation](../../spec/spezifikation.md); ein Überblick steht in de
 | 1.49 | 2026-12-01 | §4 neuer Absatz **„Kanten aus Build-Dateien (`build_edges`)“**: Projektkanten und Koordinaten aus `dependencies { … }` einer `build.gradle.kts` werden beurteilt wie Importe der Build-Datei; Modulverzeichnis aus `modules`, sonst `:a:b` → `a/b` oder der eindeutige Verzeichnisname; die Wurzel gehört in `composition_root`, Testabhängigkeiten zählen (`ignore_configurations`); der Build-Hinweis nennt, was nicht gelesen werden kann, und die Plugin-Grenze; Pin vor der Konfiguration heben. Optionalblock-Liste um `build_edges` ergänzt. |
 | 1.50 | 2026-12-01 | §4 neuer Absatz **„Zyklen zwischen Schichten (`cycles: fail`)“**: ein Befund `cycle` je Gruppe gegenseitig erreichbarer Schichten über die beobachteten Kanten (Importe, Build-Kanten), kanonischer Zyklus mit Fundstellen; `--print-graph` nennt Zyklen der konfigurierten Kanten auf stderr. Optionalblock-Liste um `cycles` ergänzt. |
 | 1.51 | 2026-12-01 | §4 **„Verbotene Konstrukte je Schicht“** neu gefasst: `forbidden_constructs` wirkt an jeder Rolle (außerhalb `port` Befund `forbidden-construct`); neuer Absatz **„Erlaubte fremde Importe je Schicht (`allowed_imports`)“** mit genauen Einträgen, Präfix nur mit Trenner, Regex, Symbolform je Sprache. §3.4-Tabelle und Glossar um `forbidden-construct` und `import-unlisted` ergänzt. |
+| 1.52 | 2026-12-01 | §4 neuer Absatz **„Voll qualifizierte Namen in Kotlin (`qualified_names: [kotlin]`)“**: ausgeschriebene Namen ohne `import` werden Kanten wie Importe, wenn sie mit `package_base` beginnen oder ein `tech`-Muster treffen; nur Code, Symbol bis zum Typ, einmal je Datei, Import geht vor; über Zeilen verteilte Namen und nicht lesbare Dateien im neuen Hinweis des Kotlin-Textmodells. Optionalblock-Liste um `qualified_names` ergänzt. |

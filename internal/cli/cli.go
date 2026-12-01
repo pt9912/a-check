@@ -128,6 +128,7 @@ func Run(args []string, out, errw io.Writer) int {
 	code := report.New(out, errw).Report(res.findings)
 	writeCoverageNotice(errw, core.UncoveredFiles(m, append(append([]core.FileImports{}, res.files...), res.buildFiles...)))
 	writeLimitNotice(errw, core.HeuristicLimits(m, res.files))
+	writeTextModelNotice(errw, core.TextModelNotes(res.files))
 	writeBuildNotice(errw, res.buildNotes)
 	writeResolutionNotice(errw, core.LayerResolutions(m, res.files))
 	writePortScopeNotice(errw, core.InertPortScopes(m), m)
@@ -322,6 +323,25 @@ func writeLimitNotice(errw io.Writer, limits []core.LimitNote) {
 		_, _ = fmt.Fprintf(errw, "  %s:%d: %s\n", l.Path, l.Line, l.Form)
 	}
 	_, _ = fmt.Fprintln(errw, "  Abhilfe: Schreibweise ändern, resolution-Modus anpassen oder die Grenze bewusst hinnehmen.")
+}
+
+// writeTextModelNotice reports the places the Kotlin text model read but could
+// not judge — advisory, on stderr, after the limit notice and before the build
+// notice, exit code untouched (ADR-0050 point 7, SPEC-CLI-001). Apart from the
+// limit notice, whose head speaks about import lines.
+func writeTextModelNotice(errw io.Writer, notes []core.LimitNote) {
+	if len(notes) == 0 {
+		return
+	}
+	_, _ = fmt.Fprintf(errw, "Hinweis: %d Stelle(n) des Kotlin-Textmodells bleiben unbeurteilt:\n", len(notes))
+	for i, n := range notes {
+		if i == noticeLimit {
+			_, _ = fmt.Fprintf(errw, "  … und %d weitere\n", len(notes)-noticeLimit)
+			break
+		}
+		_, _ = fmt.Fprintf(errw, "  %s:%d: %s\n", n.Path, n.Line, n.Form)
+	}
+	_, _ = fmt.Fprintln(errw, "  Abhilfe: Namen auf einer Zeile schreiben, Schnittstellen eindeutig benennen oder die Grenze bewusst hinnehmen.")
 }
 
 // writeBuildNotice reports the build-file statements that were read but could
