@@ -65,7 +65,10 @@ nur `verify` (`doc-structure`).
    Benutzerhandbuch, ADR-Index, CHANGELOG). **Eine neue Regel steht in vier Katalogen**, und kein
    Gate vergleicht sie: die Regel-Tabelle in [SPEC-RULE-001](../../spec/spezifikation.md#spec-rule-001--regel-auswertung), die Regel-Tabelle in Handbuch §3.4, der
    Glossar-Eintrag, der auf sie zeigt, und die Regel-Liste beider READMEs samt ihrer Zahl
-   (`BEO-USER/readme-hinkt-der-vertragsaenderung-nach`, `seit slice-239`).
+   (`BEO-USER/readme-hinkt-der-vertragsaenderung-nach`, `seit slice-239`). **Ändert sich die Wirkung
+   eines Konfigurations-Schlüssels**, genügen die Kataloge nicht: jede Erwähnung des Schlüssels wird
+   gesucht (`grep -rn '<schlüssel>' docs spec internal README*`) und gegen das neue Verhalten gelesen —
+   Glossar, Fehlertexte und Code-Kommentare eingeschlossen (`seit slice-241`).
 8. Closure-Notiz schreiben — genau eine, ausgefüllt, mit mindestens einem von drei Inhalten.
    **Hat der Slice eine `AC-*`-Anforderung angelegt, steht ihre Kennung hier** (im Plan konnte
    sie nicht stehen — sie existierte noch nicht; `make doc-complete` prüft es).
