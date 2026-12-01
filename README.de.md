@@ -14,7 +14,7 @@ Quellen, dupliziert sie nicht (siehe [`harness/README.md`](harness/README.md#sou
 
 **a-check** erzwingt die hexagonale Schicht-Architektur eines Repositories
 **sprachübergreifend**, gesteuert über eine Konfigurationsdatei. Sieben
-universelle Regeln, je eine Anforderung im [Lastenheft](spec/lastenheft.md):
+universelle Regeln und optionale weitere, je eine Anforderung im [Lastenheft](spec/lastenheft.md):
 
 - `core-impurity` — der Kern (Domäne, innerste Schicht) importiert weder Port, Adapter noch Framework/Tech
   ([AC-FA-RULE-001](spec/lastenheft.md#ac-fa-rule-001--kern-reinheit-regel-core-impurity))

@@ -2,6 +2,7 @@ package core
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -80,6 +81,21 @@ func TestCycle_IgnoredEdges(t *testing.T) {
 	got := CycleFindings(m, files, builds)
 	if len(got) != 1 || got[0].Path != "app/build.gradle.kts" || got[0].Line != 4 {
 		t.Fatalf("Build-Kante schließt den Zyklus: got %+v", got)
+	}
+}
+
+// TestCycle_TieBreak — two equally short cycles through the smallest layer: the
+// successors in name order decide (b before c), whatever the import order.
+func TestCycle_TieBreak(t *testing.T) {
+	m := cycleModel("a", "b", "c")
+	files := []FileImports{
+		{Path: "a/x", Layer: "a", Imports: []Import{imp("c/y", 1), imp("b/y", 2)}},
+		{Path: "b/x", Layer: "b", Imports: []Import{imp("a/y", 1)}},
+		{Path: "c/x", Layer: "c", Imports: []Import{imp("a/y", 1)}},
+	}
+	got := CycleFindings(m, files, nil)
+	if len(got) != 1 || !strings.HasPrefix(got[0].Msg, "Zyklus a -> b -> a ") {
+		t.Fatalf("Gleichstand: a -> b -> a erwartet, got %+v", got)
 	}
 }
 

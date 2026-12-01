@@ -359,6 +359,7 @@ Jeder Befund nennt die Regel. Die Regeln und ihre Behebung:
 | `shape-differs` | Eine per `shapes` mit `mode: exact` geprüfte Datei weicht von ihrer Sollform-Datei ab; gemeldet wird die **erste** abweichende, zusätzliche oder fehlende Anweisung. | Die Datei an die Sollform angleichen — oder, wenn die Änderung gewollt ist, die Sollform-Datei mitziehen. |
 | `shape-unused` | Ein `allow`-Eintrag eines `shapes`-Eintrags mit `unused: fail` trifft in keiner Datei; der Befund zeigt auf seine Zeile in der `.a-check.yml`. | Den Eintrag streichen — er erlaubt etwas, das nicht mehr vorkommt. |
 | `wrong-direction` | Ein Import läuft entgegen einer erlaubten Schicht-Kante. | Die Kante in `edges` aufnehmen (falls legitim) oder den Import umdrehen. |
+| `cycle` | Nur mit `cycles: fail` (Abschnitt 4): eine Gruppe von Schichten erreicht einander über die Kanten des Codes gegenseitig — auch wenn jede Kante erlaubt ist. Die Meldung nennt einen kürzesten Zyklus mit je einer Fundstelle. | Eine Richtung auflösen: die Rückkante über einen Port oder eine gemeinsame tiefere Schicht führen; danach die nicht mehr gebrauchte Kante aus `edges` streichen. |
 
 > **Vertical-Slice-Regeln (`lateral-slice`/`port-locality`) — Config-Disziplin.** Beide leiten
 > Slice- und Port-Scope aus den `layers`-Globs ab und setzen voraus, dass die betroffenen
@@ -410,7 +411,9 @@ Stellschraube (präzisere Regex bzw. weitere Zone).
 **Ergebnis:** Ein Mermaid-`flowchart` der **deklarierten** Architektur: ein Knoten
 je Schicht (nach effektiver Rolle eingefärbt), eine Kante je `edges`-Eintrag, eine
 gestrichelte Kante je `allow`-Eintrag; `composition_root` und `adapter_sink`
-erscheinen als isolierte Notizknoten. Beispiel-Ausgabe (Auszug, a-checks eigene
+erscheinen als isolierte Notizknoten. Bilden die konfigurierten Kanten einen Zyklus, steht
+zusätzlich auf stderr ein Hinweis mit diesem Zyklus — stdout bleibt der Graph. Beispiel-Ausgabe
+(Auszug, a-checks eigene
 `.a-check.yml`):
 
 ```mermaid
@@ -833,7 +836,7 @@ erreichen, als **einen** Befund:
 app/…/Pricing.kt:3: cycle: Zyklus app -> billing -> app (app -> billing: app/…/Pricing.kt:3; billing -> app: billing/…/Invoice.kt:3)
 ```
 
-Genannt wird ein kürzester Zyklus ab der alphabetisch ersten Schicht, je Kante mit einer
+Genannt wird ein kürzester Zyklus ab der nach Name (Byte-Reihenfolge) ersten Schicht, je Kante mit einer
 Fundstelle; hat die Gruppe mehr Schichten, folgt `; Gruppe: …`. Kanten innerhalb einer Schicht,
 aus Dateien ohne Schicht und aus `composition_root` zählen nicht. Unabhängig vom Schalter nennt
 `--print-graph` auf stderr einen Zyklus, den schon die **konfigurierten** Kanten bilden — der
@@ -1213,7 +1216,7 @@ siehe „Dateien vom Scan ausnehmen" in Abschnitt 4.
 - **Sub-Einheit:** ein Unterverzeichnis innerhalb einer Adapter-Schicht — `lateral-adapter` trennt Sub-Einheiten, nie Dateinamen; Dateien direkt im Schicht-Root bilden eine gemeinsame Root-Einheit (eigene `.cpp`/`.h`-Paare melden nicht). Endungslose Importe (z. B. TypeScript `./b` oder Go-Paket-Pfade) gelten als eigene Einheit.
 - **`forbidden_constructs`:** je Schicht konfigurierte verbotene Text-Muster (für `port-impurity`). Nur für Schichten mit der Rolle `port`; ein Eintrag, der nie melden könnte (unbekannte Schicht, andere Rolle, leeres Muster, leere Liste), bricht mit Exit-Code 2 statt still zu wirken.
 - **Befund:** eine gemeldete Regelverletzung (Datei, Zeile, Regel, Meldung).
-- **`core-impurity` / `app-impurity` / `lateral-adapter` / `lateral-slice` / `tech-leak` / `port-impurity` / `port-direction-mismatch` / `port-locality` / `construct-leak` / `shape-unlisted` / `shape-differs` / `shape-unused` / `wrong-direction`:** die geprüften Regeln — welche genau, sagt die Tabelle in Abschnitt 3.4.
+- **`core-impurity` / `app-impurity` / `lateral-adapter` / `lateral-slice` / `tech-leak` / `port-impurity` / `port-direction-mismatch` / `port-locality` / `construct-leak` / `shape-unlisted` / `shape-differs` / `shape-unused` / `wrong-direction` / `cycle`:** die geprüften Regeln — welche genau, sagt die Tabelle in Abschnitt 3.4.
 - **Zone (`constructs`):** das Pfad-Fragment (oder die Liste), in dem ein Roh-Text-Muster allein vorkommen darf; alles außerhalb ist `construct-leak`. Anders als eine **Schicht** ist eine Zone nicht an `layers` gebunden — sie gilt scan-weit.
 - **Sollform (`shapes`):** die ausdrücklich erlaubte Anweisungsfolge einer benannten Datei — als Liste erlaubter Anweisungen (`mode: allow-statements`; was nach Normalisierung nicht darauf steht, ist `shape-unlisted`) oder als Sollform-Datei, der die Datei gleichen muss (`mode: exact`; die erste Abweichung ist `shape-differs`).
 - **Use-Case-Slice:** eine über ein eigenes `app`-Glob abgegrenzte Vertical Slice; `lateral-slice` isoliert sie gegeneinander (Verträge laufen über Ports). **Port-Scope:** das Verzeichnis, das den Port-Ordner besitzt (use-case-lokal ⊂ business-area ⊂ app-weit); `port-locality` erzwingt ihn.

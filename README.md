@@ -13,7 +13,7 @@ does not duplicate them. See [`harness/README.md`](harness/README.md#source-prec
 ## What is a-check?
 
 **a-check** enforces a repository's hexagonal layered architecture **across languages**, driven
-by a single config file. Seven universal rules, each one requirement in the
+by a single config file. Seven universal rules plus optional ones, each one requirement in the
 [requirements spec](spec/lastenheft.md):
 
 - `core-impurity` — the core (domain, innermost layer) imports neither a port, an adapter, nor a framework/tech

@@ -60,8 +60,10 @@ func TestCycles_Issue21(t *testing.T) {
 	if code, out, _ := runCycles(t, cycleCfg, cycleTree(true)); code != 0 || out != "" {
 		t.Fatalf("ohne cycles: exit %d, out %q", code, out)
 	}
-	if code, _, errs := runCycles(t, cycleCfg+"cycles: warn\n", cycleTree(true)); code != 2 || !strings.Contains(errs, "cycles: ungültiger Wert") {
-		t.Fatalf("cycles: warn: exit %d, stderr %q", code, errs)
+	for _, v := range []string{"warn", `""`, "", "~", "[fail]"} {
+		if code, _, errs := runCycles(t, cycleCfg+"cycles: "+v+"\n", cycleTree(true)); code != 2 || !strings.Contains(errs, "cycles: ungültiger Wert") {
+			t.Fatalf("cycles: %s: exit %d, stderr %q", v, code, errs)
+		}
 	}
 }
 
@@ -69,11 +71,28 @@ func TestCycles_Issue21(t *testing.T) {
 // edges on stderr; stdout is the graph, exit 0.
 func TestCycles_PrintGraphNotice(t *testing.T) {
 	code, out, errs := runCycles(t, cycleCfg, cycleTree(true), "--print-graph")
-	if code != 0 || !strings.HasPrefix(out, "flowchart TB\n") || errs != "Hinweis: die konfigurierten Kanten bilden einen Zyklus: app -> billing -> app\n" {
+	if code != 0 || errs != "Hinweis: die konfigurierten Kanten bilden einen Zyklus: app -> billing -> app\n" {
 		t.Fatalf("exit %d, stderr %q", code, errs)
+	}
+	// stdout is exactly the graph the same config renders — the notice adds nothing there
+	if strings.Contains(out, "Hinweis") || !strings.HasPrefix(out, "flowchart TB\n") || !strings.Contains(out, "-->") {
+		t.Fatalf("stdout ist nicht der reine Graph: %q", out)
 	}
 	acyclic := strings.Replace(cycleCfg, "  - {from: billing, to: app}\n", "", 1)
 	if _, _, errs := runCycles(t, acyclic, cycleTree(false), "--print-graph"); errs != "" {
 		t.Fatalf("azyklisch: stderr leer erwartet, got %q", errs)
+	}
+}
+
+// TestCycles_BuildEdgeClosesCycle — the scan hands the build edges to the rule:
+// the back edge billing → app exists only in billing/build.gradle.kts.
+func TestCycles_BuildEdgeClosesCycle(t *testing.T) {
+	tree := cycleTree(false)
+	tree["app/build.gradle.kts"] = "plugins { }\n"
+	tree["billing/build.gradle.kts"] = "dependencies {\n    implementation(project(\":app\"))\n}\n"
+	cfgText := cycleCfg + "cycles: fail\nbuild_edges:\n  dialect: gradle-kotlin\n  files: [\"**/build.gradle.kts\"]\n"
+	code, out, errs := runCycles(t, cfgText, tree)
+	if code != 1 || !strings.Contains(out, "cycle: Zyklus app -> billing -> app (app -> billing: app/src/main/kotlin/dev/example/app/Pricing.kt:3; billing -> app: billing/build.gradle.kts:2)") {
+		t.Fatalf("Build-Kante schließt den Zyklus: exit %d\nout %q\nstderr %q", code, out, errs)
 	}
 }
