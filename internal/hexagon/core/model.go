@@ -155,7 +155,8 @@ type Model struct {
 	Techs           []Tech
 	Constructs      []Construct                 // raw-text zone monopolies (AC-FA-RULE-011)
 	CompositionRoot []string                    // globs, exempt from layering (+ tech-/construct-leak per entry, AC-FA-RULE-003/011)
-	Forbidden       map[string][]string         // layer name -> forbidden text patterns
+	Forbidden       map[string][]string         // layer name -> forbidden text patterns, at every role (AC-FA-RULE-014)
+	AllowedImports  map[string][]AllowEntry     // layer name -> allowed foreign imports (AC-FA-RULE-014, ADR-0049)
 	IgnoreSymbols   []string                    // heuristic-boundary allowlist (markers)
 	Resolution      map[string]ResolutionConfig // language -> import resolution (ADR-0016)
 	Exclude         []string                    // file globs removed from the scan before extraction (ADR-0018)

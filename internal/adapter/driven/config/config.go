@@ -99,6 +99,7 @@ type yamlConfig struct {
 	Exclude         []string                  `yaml:"exclude"` // Scan-Scope (ADR-0018)
 	Shapes          []yamlShape               `yaml:"shapes"`  // Sollform je Datei (ADR-0041)
 	BuildEdges      *yamlBuildEdges           `yaml:"build_edges"` // Kanten aus Build-Dateien (ADR-0046)
+	AllowedImports  map[string][]yaml.Node    `yaml:"allowed_imports"` // erlaubte fremde Importe je Schicht (ADR-0049)
 	Cycles          yaml.Node                 `yaml:"cycles"`      // Zyklen zwischen Schichten (ADR-0048); roh, damit leer und null von fehlend unterscheidbar sind
 }
 
@@ -186,6 +187,9 @@ func decodeOptionalBlocks(m *core.Model, yc yamlConfig, path string) error {
 		return serr
 	}
 	m.Shapes = shapes
+	if aerr := decodeAllowedImports(m, yc.AllowedImports, path); aerr != nil {
+		return aerr
+	}
 	if yc.Cycles.Kind != 0 {
 		if yc.Cycles.Kind != yaml.ScalarNode || yc.Cycles.Tag != "!!str" || yc.Cycles.Value != "fail" {
 			return fmt.Errorf("%s: cycles: ungültiger Wert %q (fail)", path, yc.Cycles.Value)
@@ -285,10 +289,9 @@ const forbiddenHint = "; das zonen-gebundene Gegenstueck ist constructs (nicht d
 // false-green class that languages, tech.adapter and constructs have long
 // rejected loudly.
 //
-// The role binding is NOT an oversight to be widened here: AC-FA-RULE-004 is
-// literally "Port-Disziplin" and names construct-freedom as a PORT property, so
-// evaluating only role port FULFILLS the contract. Widening it would be a
-// Lastenheft change (MR-001), not a validation.
+// Every role is evaluated (AC-FA-RULE-014, ADR-0049): the finding is
+// port-impurity at role port and forbidden-construct elsewhere, so the role is
+// no load-time condition.
 //
 // Layer keys are checked in sorted order so a config with two errors always
 // reports the same one first (SPEC-DET-001).
@@ -299,12 +302,8 @@ func validateForbidden(fc map[string][]string, layers []core.Layer, path string)
 	}
 	sort.Strings(names)
 	for _, name := range names {
-		l, ok := layerNamed(name, layers)
-		if !ok {
+		if _, ok := layerNamed(name, layers); !ok {
 			return fmt.Errorf("%s: forbidden_constructs[%q]: unbekannte Schicht — kein Eintrag in layers%s", path, name, forbiddenHint)
-		}
-		if role := core.EffectiveRole(l); role != "port" {
-			return fmt.Errorf("%s: forbidden_constructs[%q]: Schicht hat die Rolle %q, ausgewertet wird nur %q (Port-Disziplin) — der Eintrag wuerde nie melden%s", path, name, roleLabel(role), "port", forbiddenHint)
 		}
 		if len(fc[name]) == 0 {
 			return fmt.Errorf("%s: forbidden_constructs[%q]: leere Musterliste unzulaessig (sie wuerde nie melden)", path, name)
@@ -712,4 +711,61 @@ func sortedKeys[V any](m map[string]V) []string {
 	}
 	sort.Strings(ks)
 	return ks
+}
+
+// decodeAllowedImports reads the allowed_imports block (AC-FA-RULE-014): a
+// scalar is a string entry, a mapping is {pattern, match: regex} with no other
+// key and match mandatory; values and layers are checked in
+// core.NewAllowedImports.
+func decodeAllowedImports(m *core.Model, raw map[string][]yaml.Node, path string) error {
+	if raw == nil {
+		return nil
+	}
+	specs := make(map[string][]core.AllowSpec, len(raw))
+	for _, name := range sortedKeys(raw) {
+		specs[name] = []core.AllowSpec{}
+		for _, n := range raw[name] {
+			sp, err := decodeAllowSpec(n)
+			if err != nil {
+				return fmt.Errorf("%s: allowed_imports[%q]: %w", path, name, err)
+			}
+			specs[name] = append(specs[name], sp)
+		}
+	}
+	allowed, err := core.NewAllowedImports(specs, m.Layers)
+	if err != nil {
+		return fmt.Errorf("%s: %w", path, err)
+	}
+	m.AllowedImports = allowed
+	return nil
+}
+
+// decodeAllowSpec decodes one entry: a string, or {pattern, match: regex}.
+func decodeAllowSpec(n yaml.Node) (core.AllowSpec, error) {
+	switch n.Kind {
+	case yaml.ScalarNode:
+		if n.Tag != "!!str" {
+			return core.AllowSpec{}, fmt.Errorf("der Eintrag %q ist kein String", n.Value)
+		}
+		return core.AllowSpec{Pattern: n.Value}, nil
+	case yaml.MappingNode:
+		var pattern, match string
+		for i := 0; i+1 < len(n.Content); i += 2 {
+			k, v := n.Content[i].Value, n.Content[i+1].Value
+			switch k {
+			case "pattern":
+				pattern = v
+			case "match":
+				match = v
+			default:
+				return core.AllowSpec{}, fmt.Errorf("unbekannter Schlüssel %q im Eintrag (pattern, match)", k)
+			}
+		}
+		if match != "regex" {
+			return core.AllowSpec{}, fmt.Errorf("der Eintrag %q: match muss regex sein (ein String-Eintrag braucht kein Objekt)", pattern)
+		}
+		return core.AllowSpec{Pattern: pattern, Regex: true}, nil
+	default:
+		return core.AllowSpec{}, fmt.Errorf("der Eintrag muss ein String oder {pattern, match: regex} sein")
+	}
 }

@@ -31,11 +31,7 @@ func Evaluate(m Model, files []FileImports) ([]Finding, error) {
 				fs = append(fs, find)
 			}
 		}
-		if roleOf(f.Layer, m) == "port" {
-			for _, c := range f.ForbiddenHits {
-				fs = append(fs, Finding{Path: f.Path, Line: c.Line, Rule: "port-impurity", Msg: "verbotenes Konstrukt: " + c.Symbol})
-			}
-		}
+		fs = append(fs, layerListFindings(m, f, idx)...)
 		fs = append(fs, constructFindings(m, f, false)...)
 	}
 	sortFindings(fs)

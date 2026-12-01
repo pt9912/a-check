@@ -629,27 +629,15 @@ func TestForbiddenOnPortLayerLoads(t *testing.T) { // ADR-0033 Fall A: unveraend
 	}
 }
 
-func TestForbiddenRejectsNonPortRole(t *testing.T) { // ADR-0033 Fall B (CR-4)
-	_, err := New().Load(write(t, fcBase+"forbidden_constructs:\n  core: [\"impl \"]\n"))
-	if err == nil {
-		t.Fatal("Eintrag auf role=domain muss fail-closed brechen, war still")
+// forbidden_constructs laedt an jeder Rolle, auch an einer Schicht ohne Rolle
+// (AC-FA-RULE-014, ADR-0049 — loest Punkt 2 von ADR-0033 ab).
+func TestForbiddenLoadsAtEveryRole(t *testing.T) {
+	m, err := New().Load(write(t, fcBase+"forbidden_constructs:\n  core: [\"impl \"]\n  helpers: [\"x\"]\n"))
+	if err != nil {
+		t.Fatalf("Eintraege an domain und ohne Rolle muessen laden: %v", err)
 	}
-	for _, want := range []string{`"core"`, `"domain"`, "nie melden", "constructs"} {
-		if !strings.Contains(err.Error(), want) {
-			t.Fatalf("Meldung nennt %q nicht: %v", want, err)
-		}
-	}
-}
-
-// Eine Schicht ohne ableitbare Rolle darf nicht als leeres Anfuehrungspaar
-// erscheinen — das laese sich wie ein Fehler des Werkzeugs, nicht der Config.
-func TestForbiddenRejectsRolelessLayerReadably(t *testing.T) { // ADR-0033
-	_, err := New().Load(write(t, fcBase+"forbidden_constructs:\n  helpers: [\"impl \"]\n"))
-	if err == nil {
-		t.Fatal("Schicht ohne Rolle muss brechen")
-	}
-	if !strings.Contains(err.Error(), "weder role:") {
-		t.Fatalf("fehlende Rolle muss lesbar benannt werden: %v", err)
+	if len(m.Forbidden["core"]) != 1 || len(m.Forbidden["helpers"]) != 1 {
+		t.Fatalf("Muster nicht dekodiert: %+v", m.Forbidden)
 	}
 }
 
@@ -689,7 +677,7 @@ func TestForbiddenErrorIsDeterministic(t *testing.T) { // AC-QA-01
 	// EINE Datei, mehrfach geladen: ein zweites write() haette ein anderes
 	// TempDir und damit einen anderen Pfad im Fehlertext — der Test haette die
 	// Map-Reihenfolge nie geprueft, sondern seine eigene Fixture.
-	p := write(t, fcBase+"forbidden_constructs:\n  core: [\"a\"]\n  zzz: [\"b\"]\n")
+	p := write(t, fcBase+"forbidden_constructs:\n  core: [\"\"]\n  zzz: [\"b\"]\n")
 	first := ""
 	for i := 0; i < 8; i++ {
 		_, err := New().Load(p)
@@ -747,6 +735,34 @@ func TestShapesDecodeFailClosed(t *testing.T) { // AC-FA-RULE-012 negative: Exit
 	for name, body := range cases {
 		if _, err := New().Load(write(t, body)); err == nil {
 			t.Errorf("%s: Exit-2-Fehler erwartet", name)
+		}
+	}
+}
+
+// allowed_imports: Strings und {pattern, match: regex} laden; jeder fail-closed-
+// Fall ist Exit 2 mit Schicht in der Meldung (AC-FA-RULE-014 Negative).
+func TestAllowedImportsDecode(t *testing.T) {
+	m, err := New().Load(write(t, fcBase+"allowed_imports:\n  core: [\"strings\", \"java.util.\", {pattern: 'kotlinx\\.serialization\\..*', match: regex}]\n"))
+	if err != nil {
+		t.Fatalf("gueltiger Block muss laden: %v", err)
+	}
+	if got := m.AllowedImports["core"]; len(got) != 3 || !got[2].Matches("kotlinx.serialization.Serializable") || got[2].Matches("kotlinx.coroutines.Job") {
+		t.Fatalf("Eintraege nicht wie erwartet: %+v", got)
+	}
+	for name, c := range map[string][2]string{
+		"Schicht":    {"  zzz: [\"x\"]\n", "unbekannte Schicht"},
+		"leer":       {"  core: []\n", "leere Liste"},
+		"Eintrag":    {"  core: [\"\"]\n", "leerer Eintrag"},
+		"ohne match": {"  core: [{pattern: x}]\n", "match muss regex sein"},
+		"match":      {"  core: [{pattern: x, match: substring}]\n", "match muss regex sein"},
+		"Schluessel": {"  core: [{pattern: x, match: regex, zone: y}]\n", "unbekannter Schlüssel"},
+		"Regex":      {"  core: [{pattern: 'a(', match: regex}]\n", "Regex"},
+		"umhuellt":   {"  core: [{pattern: '\\Qa', match: regex}]\n", "umhüllt"},
+		"Zahl":       {"  core: [42]\n", "kein String"},
+	} {
+		_, err := New().Load(write(t, fcBase+"allowed_imports:\n"+c[0]))
+		if err == nil || !strings.Contains(err.Error(), c[1]) {
+			t.Errorf("%s: Fehler mit %q erwartet, got %v", name, c[1], err)
 		}
 	}
 }
