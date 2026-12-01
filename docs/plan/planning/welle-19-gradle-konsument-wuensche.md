@@ -93,7 +93,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 | Slice | Titel | Bezug |
 |---|---|---|
-| [slice-246](open/slice-246-build-kanten-anforderung.md) | Build-Kanten: Anforderung und ADR | #15 |
+| [slice-246](next/slice-246-build-kanten-anforderung.md) | Build-Kanten: Anforderung und ADR | #15 |
 | [slice-247](open/slice-247-build-kanten.md) | Umsetzung: `build_edges` für `gradle-kotlin` | #15 |
 | [slice-239](open/slice-239-zyklen-zwischen-schichten.md) | Zyklen zwischen Schichten als Regel (Opt-in) | #21 |
 | [slice-240](open/slice-240-import-listen-je-schicht-anforderung.md) | Allow-/Blacklist je Schicht: Anforderung und Folge-ADR | #16 |
