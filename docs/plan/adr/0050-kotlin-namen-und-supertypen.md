@@ -34,8 +34,9 @@ bricht bei einer unvollständigen Datei mit einem Fehler ab. Die Grenz-Diagnose 
 (`writeLimitNotice`) spricht in Kopf- und Abhilfe-Zeile über *Import-Zeilen* und bleibt baumfrei
 ([ADR-0035](0035-grenz-diagnose-gegen-globs.md)).
 
-**Gemessen** (2026-12-01; drei Zähler — dieser Lauf 452, die zwei des Delta-Reviews 463 und 468, sie
-unterscheiden sich in der Behandlung von Zeilenanfängen): voll qualifizierte Namen mit dem eigenen
+**Gemessen** (2026-12-01; drei Zeilen-Zähler über `grep`, die sich darin unterscheiden, wie sie
+Kommentar und Zeichenkette erkennen — 452 mit Kommentar nur am Zeilenanfang, 463 und 468 in den zwei
+Zählern des Delta-Reviews, die sich in Zeichenketten unterscheiden): voll qualifizierte Namen mit dem eigenen
 Präfix stehen bei d-migrate in `src/main` auf rund 460 Zeilen außerhalb von `import`/`package`, davon rund 200 in
 Kommentaren (KDoc-Referenzen `[dev.dmigrate.…]`) und rund 250 im Code (Parameter- und Feldtypen wie
 `options: dev.dmigrate.driver.data.ImportOptions = …`, Typargumente `List<dev.dmigrate.…>`). Der
@@ -62,35 +63,44 @@ zeigt die Gegenprobe der Umsetzung. Supertyp-Listen in d-migrate und belief-agen
 3. **Bruchstück am Umbruch.** Ein Name **ohne** Typ-Segment, auf den `.` und ein Zeilenumbruch folgen
    oder dem eine Zeile folgt, die mit `.` beginnt, ist ein Bruchstück: er zählt **nicht** — sonst
    träfe sein Paket-Präfix als Kante —, und wenn die Verbindung beider Teile mit `<package_base>.`
-   beginnt **oder** ein `tech`-Muster trifft, steht er im Hinweis (Punkt 7). Ein Name **mit** Typ-Segment vor einem Umbruch
+   beginnt **oder** ein `tech`-Muster trifft — der Rest ist die Folge Bezeichner (`.` Bezeichner)*
+   hinter dem Umbruch, auch ein einzelnes Segment —, steht er im Hinweis (Punkt 7). Ein Name **mit** Typ-Segment vor einem Umbruch
    (`dev.example.Config` und `.builder()` in der nächsten Zeile) zählt wie jeder andere: der Typ ist
    vollständig, was folgt, ist ein Aufruf.
 4. **Supertypen und Art.** Eine Deklaration ist ein Code-Token `class`, `object` oder `interface`, dem
    kein `::` vorausgeht, mit einem folgenden Bezeichner (der Name); ein `object` ohne folgenden
    Bezeichner ist anonym (`object : X`) oder — nach `companion` — das `Companion`. **Kopf:** nach dem
    Namen werden übergangen: Typparameter `<…>` (balanciert über `<`/`>`, ein `>` direkt nach `-` zählt
-   nicht), Modifizierer, Annotationen `@Name` samt `(…)`, `constructor`, eine Parameterliste `(…)`
-   (balanciert über `(`/`)`, ihr Inhalt zählt nicht). Folgt dann `:`, beginnt die **Supertyp-Liste**.
-   **Liste:** die Ebene zählen nur `(`/`[`/`{`; die Liste endet an `{` oder am Bezeichner `where` auf
-   Ebene 0, oder an einem Zeilenumbruch auf Ebene 0, vor dem kein `,` steht und nach dem kein `,`
-   folgt. **Eintrag:** Kommata auf Ebene 0 trennen. Ein Eintrag beginnt nach optionalen Annotationen
-   mit seinem **Typnamen** — Bezeichner (`.` Bezeichner)* —; folgt direkt `<`, werden die Typargumente
-   bis zum passenden `>` übergangen (Kommata darin trennen nicht, `->` zählt nicht), und alles Weitere
-   bis zum nächsten Komma auf Ebene 0 (Konstruktor-Argumente, `by …`) gehört zum Eintrag, ohne zu
-   zählen. Ein Vergleich `a > b` steht damit immer in `(…)` oder `{…}` und berührt die Liste nicht.
-   Ein Eintrag, der mit `(` beginnt (Funktionstyp), hat keinen Typnamen. Jede `interface`-Deklaration
-   (auch nach `fun`, `sealed`, `expect`) kommt mit ihrem **vollen Namen** — Paket der Datei,
-   umschließende Deklarationen (ein `Companion` heißt so), Name — samt Datei in den
-   Schnittstellen-Index.
+   nicht), Modifizierer, Annotationen `@a.b.Name` (auch `@Ziel:Name`) samt `(…)`, `constructor`, eine
+   Parameterliste `(…)` (balanciert über `(`/`)`, ihr Inhalt zählt nicht). Folgt dann `:`, beginnt die
+   **Supertyp-Liste**. **Liste:** die Ebene zählen nur `(`/`[`/`{`; die Liste endet an `{` oder am
+   Bezeichner `where` auf Ebene 0, oder an einem Zeilenumbruch auf Ebene 0 **nach dem ersten
+   Eintrag**, vor dem kein `,` steht und nach dem kein `,` folgt — ktlint bricht lange Köpfe nach `:`
+   um (d-migrate: 44 Köpfe), und dieser Umbruch beendet nichts. **Eintrag:** Kommata auf Ebene 0
+   trennen. Ein Eintrag beginnt nach optionalen Annotationen mit seinem **Typnamen** — Bezeichner
+   (`.` Bezeichner)* —; ist das nächste Code-Token `<`, werden die Typargumente bis zum passenden `>`
+   übergangen (Kommata und Umbrüche darin zählen nicht, `->` zählt nicht), und alles Weitere bis zum
+   nächsten Komma auf Ebene 0 (Konstruktor-Argumente, `by …`) gehört zum Eintrag, ohne zu zählen. Ein
+   Vergleich `a > b` steht damit immer in `(…)` oder `{…}` und berührt die Liste nicht. Ein Eintrag,
+   der mit `(` beginnt (Funktionstyp), hat keinen Typnamen. Jede **benannte** Deklaration kommt mit
+   ihrem **vollen Namen** — Paket der Datei, umschließende Deklarationen (deren Rumpf `{…}` sie
+   enthält; ein unbenanntes `companion object` heißt `Companion`), Name —, ihrer **Art**
+   (`interface`, auch nach `fun`, `sealed`, `expect`; sonst Klasse) und ihrer Datei in den
+   **Typ-Index**.
 5. **Auflösung eines Supertyps** — Kotlins Reihenfolge, die erste Stufe gewinnt: (1) ein Name mit
    Punkt, wie er dasteht; (2) je umschließende Deklaration der implementierenden Klasse, von innen
    nach außen, deren voller Name + `.` + Name; (3) ein Import, dessen **lokaler Name** (der Alias, wenn
    es einen gibt, sonst das letzte Segment) dem ersten Segment des Namens gleicht — Import + Rest des
    Namens; (4) Paket der Datei + Name; (5) je Stern-Import `a.b.*` in Paketname-Reihenfolge `a.b.` +
-   Name. Eine Stufe trifft, wenn der volle Name im Index steht. Trifft keine, wird der Supertyp nicht
-   beurteilt — jeder fremde (`Exception`, `Comparable`) wäre sonst Rauschen. Steht ein voller Name im
-   Index für Dateien in **verschiedenen** Schichten (eine Datei ohne Schicht zählt als eigene), ist er
-   mehrdeutig: nicht beurteilt, und der Hinweis nennt ihn.
+   Name. Stufe (1) und (3) **entscheiden**, sobald sie greifen, auch für einen Typ außerhalb des
+   Index — `import java.time.Clock` verdeckt wie in Kotlin ein `Clock` aus einem Stern-Import; die
+   Stufen (2), (4) und (5) treffen, wenn der volle Name im Typ-Index steht, gleich welcher Art. Ein
+   Index nur aus Schnittstellen könnte das nicht: eine Klasse oder ein fremder Typ auf höherer Stufe
+   würde übersprungen und eine Schnittstelle tieferer Stufe fälschlich getroffen. Beurteilt wird nur
+   ein Treffer der Art `interface`; jeder fremde Supertyp (`Exception`, `Comparable`) wäre sonst
+   Rauschen. Haben die Index-Einträge eines vollen Namens nicht alle dieselbe Schicht (keine Schicht
+   ist ein eigener Wert; `expect`/`actual` über Module), ist er mehrdeutig: nicht beurteilt, und der
+   Hinweis nennt ihn.
 6. **Regel `implements`**, opt-in über `implements: [{iface_layer, impl_layer}]`; ein Wert trifft die
    Schicht dieses Namens, sonst jede Schicht dieser effektiven Rolle, und ein Wert, der weder Schicht
    noch die Rolle einer Schicht ist, ist Exit 2 (er könnte nie treffen). Für jede Deklaration aus
@@ -124,6 +134,12 @@ zeigt die Gegenprobe der Umsetzung. Supertyp-Listen in d-migrate und belief-agen
   bleibt die Extraktion wie heute.
 - **Großschreibung ist eine Annahme.** Ein Paket mit Großbuchstaben oder ein klein geschriebener Typ
   verschiebt das Symbol; die Auflösung findet dann keine Datei oder ein Paket-Verzeichnis.
+- **Benannte Grenzen der Supertyp-Grammatik** — Formen, in denen sie falsch trennt oder früh endet,
+  in d-migrate, belief-agent und open-iam je 0-mal gemessen: ein Komma in `<…>`, das nicht direkt
+  dem Typnamen des Eintrags folgt (`(A) -> Map<K, V>`, `by create<A, B>()`), erzeugt einen
+  Schein-Eintrag; ein `{` in einem `by`-Ausdruck (`by Clock { … }`, `by object : X { … }`) beendet die
+  Liste. Ein Schein-Eintrag wird nur dann ein Befund, wenn er auf eine Schnittstelle des Index
+  auflöst; die Gegenprobe der Umsetzung misst das.
 - **Ein Symbol und ein Import vergleichen sich wörtlich.** Importiert eine Datei `a.b.Repo.Companion`
   und schreibt `a.b.Repo.Companion.of` aus, sind das zwei Symbole (`a.b.Repo.Companion` und `a.b.Repo`).
 
@@ -151,3 +167,4 @@ Gegenprobe an Kopien von d-migrate und belief-agent.
 | 2026-12-01 | Proposed | slice-236 |
 | 2026-12-01 | Nach dem Review überarbeitet (Messung korrigiert, `<…>` als Klammer, `import`-Zeile statt -Anweisung, Bruchstück am Umbruch, Alias, verschachtelte Schnittstellen, eigener Hinweis-Block, Exit 2 für wirkungslose Konfiguration) | Review-Report `2026-12-01-slice-236-jvm-textmodell-anforderung` |
 | 2026-12-01 | Nach dem Delta-Review: Ebene nur über `(`/`[`/`{`, Typargumente nur nach einem Typnamen, Listen-Ende ohne Anweisungsgrenze, Auflösung in Kotlins Reihenfolge mit umschließenden Deklarationen, `Companion`, Bruchstück auch über `tech`, weiches `import` | Review-Report `2026-12-01-slice-236-jvm-textmodell-delta` |
+| 2026-12-01 | Nach dem zweiten Delta-Review: Umbruch nach `:` beendet nichts, Typ-Index aller benannten Deklarationen mit Art, ausgeschriebener Name und Import entscheiden auch für fremde Typen, Rest des Bruchstücks, umschließende Deklaration über den Rumpf, qualifizierte Annotationen, benannte Grammatik-Grenzen | Review-Report `2026-12-01-slice-236-jvm-textmodell-delta2` |
