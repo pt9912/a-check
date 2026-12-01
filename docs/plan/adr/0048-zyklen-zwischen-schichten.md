@@ -1,6 +1,6 @@
 # ADR-0048 — Zyklen zwischen Schichten: ein Befund je stark zusammenhängender Gruppe beobachteter Kanten, opt-in über `cycles: fail`
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Datum:** 2026-12-01
 - **Autor:** Claude im Auftrag von pt9912 (Maintainer-Wort 2026-12-01: Welle ohne Abnahme-Halt, Entscheidungen mit Begründung)
 - **Bezug:** [AC-FA-RULE-013](../../../spec/lastenheft.md#ac-fa-rule-013),
@@ -95,3 +95,4 @@ Exit 0); je Zusage eine Mutations-Probe auf den Befund.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-01 | Proposed | slice-239 |
+| 2026-12-01 | Accepted — mit dem Commit, der den Review schließt | slice-239 (Closure) |

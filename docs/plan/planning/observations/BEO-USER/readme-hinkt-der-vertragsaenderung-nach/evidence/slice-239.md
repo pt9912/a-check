@@ -1,0 +1,2 @@
+**Vorgang:** slice-239
+**Fund:** Die neue Regel `cycle` stand im neuen Handbuch-Absatz, aber nicht in der Regel-Tabelle von Handbuch §3.4, nicht im Glossar-Eintrag, der diese Tabelle als vollständig ausweist, nicht in der Regel-Tabelle von [SPEC-RULE-001](../../../../../../../spec/spezifikation.md#spec-rule-001--regel-auswertung), und die READMEs zählten weiter „sieben“ Regeln. Der Review fand es als HIGH.
