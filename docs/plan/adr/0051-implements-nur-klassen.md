@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Datum:** 2026-12-01
-- **Supersedes:** [ADR-0050](0050-kotlin-namen-und-supertypen.md) — nur Punkt 6, die Wendung „für jede Deklaration aus Punkt 4"; alle übrigen Punkte gelten weiter
+- **Supersedes:** [ADR-0050](0050-kotlin-namen-und-supertypen.md) — in Punkt 6 die Wendung „für jede Deklaration aus Punkt 4", dazu für Punkt 5 und 7 der Ort der Fundstelle `Schnittstelle mehrdeutig` (nur an beurteilten Deklarationen); alle übrigen Punkte gelten weiter
 - **Autor:** Claude im Auftrag von pt9912 (Maintainer-Wort 2026-12-01: Welle ohne Abnahme-Halt, Entscheidungen mit Begründung)
 - **Bezug:** [AC-FA-RULE-015](../../../spec/lastenheft.md#ac-fa-rule-015), [ADR-0050](0050-kotlin-namen-und-supertypen.md)
 - **Schärft:** [SPEC-RULE-001](../../../spec/spezifikation.md#spec-rule-001--regel-auswertung) (Absatz „Schnittstellen-Herkunft").
@@ -33,18 +33,25 @@ das Lastenheft nicht schärfen. Die ADR ist `Accepted` und wird nicht überschri
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Lastenheft ändern, Schnittstellen melden | eine Regel für jede Vererbung | eine Schnittstelle, die einen Port erweitert, ist keine Implementierung; der Konsument aus #19 fragt nach Klassen |
-| **B — ADR auf das Lastenheft eingrenzen (gewählt)** | Rangfolge gewahrt; die vier Fälle in d-migrate sind keine Implementierung | — |
+| A — nichts tun: Code folgt dem Wortlaut von ADR-0050 Punkt 6 | kein Aufwand | widerspricht dem Out-of-Scope des Lastenhefts, das vor der ADR rangiert; meldet Schnittstellen als „implementiert" |
+| B — Lastenheft ändern, Schnittstellen melden | eine Regel für jede Vererbung; meldet wenigstens die Zwischen-Schnittstelle | eine Schnittstelle, die einen Port erweitert, ist keine Implementierung; der Konsument aus #19 fragt nach Klassen |
+| **C — ADR auf das Lastenheft eingrenzen (gewählt)** | Rangfolge gewahrt; die vier Fälle in d-migrate sind keine Implementierung | eine Klasse, die eine `iface_layer`-Schnittstelle nur über eine Zwischen-Schnittstelle erreicht, bleibt ohne Befund und Hinweis (Konsequenzen) |
 
 ## Konsequenzen
 
 - Gegenüber dem ersten Umsetzungs-Stand fallen in d-migrate vier Befunde weg; belief-agent und
   open-iam unverändert.
+- **Aufgegeben: transitive Herkunft.** Supertypen werden nicht über Zwischen-Schnittstellen verfolgt.
+  `interface PPort : Clock` (in einer Adapter-Schicht) und `class X : PPort` ergeben weder Befund noch
+  Hinweis, auch wenn `Clock` aus `iface_layer` stammt; vorher meldete wenigstens `PPort`. Die Grenze
+  steht in Spezifikation und Handbuch; eine transitive Auflösung wäre eine Erweiterung des Lastenhefts.
 
 ## Fitness Function (falls maschinell prüfbar)
 
 `make test` — `TestImplements_ContractConditions` (Schnittstelle erweitert Schnittstelle: kein Befund;
-Mehrdeutigkeit nur, wo die Regel beurteilt); Mutation R10 und R09.
+Mehrdeutigkeit nur, wo die Regel beurteilt) und `TestImplements_AnyEntryJudges` (ein beliebiger
+Eintrag macht die Datei beurteilt); beide Bedingungen sind durch eine Mutation am benannten Test
+belegt (Closure-Notiz des umsetzenden Slice).
 
 ## Re-Evaluierungs-Trigger
 

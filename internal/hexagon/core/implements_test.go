@@ -187,4 +187,9 @@ func TestImplements_AnyEntryJudges(t *testing.T) {
 	if len(got) != 1 {
 		t.Fatalf("zweiter Eintrag trifft: ein Befund erwartet, got %+v", got)
 	}
+	first := implModel(appToAdapter(), ImplementsEntry{IfaceLayer: "app", ImplLayer: "domain"})
+	got, _ = ImplementsFindings(first, []FileImports{iface("app/Clock.kt", "app", "dev.app", "Clock"), impl("persistence/I.kt", "persistence", sc, "Clock")})
+	if len(got) != 1 {
+		t.Fatalf("erster Eintrag trifft, letzter nicht: ein Befund erwartet, got %+v", got)
+	}
 }

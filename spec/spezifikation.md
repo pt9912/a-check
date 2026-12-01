@@ -669,7 +669,8 @@ ist ein eigener Wert), wird er nicht beurteilt und ist eine Fundstelle `Schnitts
 (<voller Name>)` an der Zeile der Deklaration. Beurteilt werden nur Deklarationen der Art Klasse
 (`class`, `object`, `enum class`) — eine Schnittstelle, die eine andere erweitert, nicht — in einer
 Datei (nicht unter `composition_root`), deren Schicht `impl_layer` eines Eintrags trifft; nur für
-sie entsteht auch die Fundstelle der Mehrdeutigkeit. Für eine solche Deklaration, deren
+sie entsteht auch die Fundstelle der Mehrdeutigkeit. Supertypen werden nicht transitiv verfolgt:
+eine Klasse, die eine Schnittstelle nur über eine Zwischen-Schnittstelle erreicht, ist kein Befund. Für eine solche Deklaration, deren
 Schicht `impl_layer` trifft, und einen aufgelösten Supertyp, dessen Datei in einer Schicht liegt, die
 `iface_layer` desselben Eintrags trifft (ein Wert trifft eine Schicht über ihren Namen, sonst über
 ihre effektive Rolle), entsteht ein Befund an der Zeile der Deklaration mit der Meldung
