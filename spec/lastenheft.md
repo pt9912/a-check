@@ -1,6 +1,6 @@
 # Lastenheft — a-check
 
-**Version:** 0.32.0
+**Version:** 0.31.0
 
 **Status:** Draft
 
@@ -332,8 +332,7 @@ anderer Befund.
 
 **Beschreibung:** Ein optionaler `constructs`-Block deklariert Roh-Text-Muster, die **nur** in
 der/den ihnen zugeordneten **Zone(n)** vorkommen dürfen; jedes Vorkommen außerhalb ist ein Befund
-`construct-leak` (Datei, Zeile, Muster, erlaubte Zone[n] und — bei `match: regex` — der
-**getroffene Text**) und Exit-Code 1. Damit werden
+`construct-leak` (Datei, Zeile, Muster, erlaubte Zone[n]) und Exit-Code 1. Damit werden
 Konstrukte prüfbar, die **keine Import-Zeile** sind und die die Import-Extraktion darum
 grundsätzlich nicht sieht — etwa ein Funktionsaufruf (`dlopen(`), der über einen transitiven
 Header oder einen lokalen Prototyp ohne eigenen Include auskommt. Die Zone wird wie bei
@@ -361,7 +360,6 @@ allen Sprachen die dokumentierte Grenze
 - **Boundary (schichtlose Datei):** Given eine Datei, die einem `languages`-Glob, aber **keinem** `layers`-Glob entspricht, when sie das Muster außerhalb der Zone enthält, then ein Befund — die Roh-Text-Prüfung ist scan-weit, nicht layer-gebunden.
 - **Boundary (Composition Root):** Given das Muster in der deklarierten Composition Root, when der Eintrag `composition_root: forbid` trägt, then ein Befund; mit dem Default `allow` **kein** Befund.
 - **Boundary (Kommentar):** Given ein Treffer, der ausschließlich in einem Kommentar einer **C-Syntax-Sprache** (`//`, `/* */`) steht, when `a-check` läuft, then **kein** Befund (deklarierte Divergenz zur `grep`-Referenz); Given denselben Treffer in einem **Python-`#`-Kommentar**, then ein Befund — Python wird nicht C-gestrippt, die Grenze wird ausgewiesen ([AC-QA-02](#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)).
-- **Boundary (Treffer):** Given ein Eintrag mit `match: regex` (Muster `java\.sql\.[A-Za-z]+`), when eine Zeile außerhalb der Zone `fun read(rs: java.sql.ResultSet)` enthält, then nennt der Befund neben dem Muster den getroffenen Text `java.sql.ResultSet` — den **ersten** (am weitesten links stehenden) Treffer der Zeile; ein Eintrag mit `match: substring` nennt keinen eigenen Treffer, weil er dem Muster gleicht.
 - **Negative:** Given ein Eintrag mit leerem/fehlendem `pattern` oder `adapter`, unbekanntem `match`-/`composition_root`-Wert oder einer als Regex nicht kompilierbaren `pattern`, when `a-check` lädt, then Exit-Code 2 (fail-closed, Muster der 0.14.0-Härtung von [AC-FA-RULE-003](#ac-fa-rule-003--tech-kapselung-regel-tech-leak)).
 - **Determinismus:** Given zwei `constructs`-Muster, die **dieselbe Zeile** derselben Datei treffen und beide außerhalb ihrer Zone liegen, when `a-check` läuft, then zwei Befunde in stabiler, byte-identisch reproduzierbarer Reihenfolge ([AC-QA-01](#ac-qa-01--determinismus)).
 
@@ -505,8 +503,7 @@ Config (Sprache + Datei-Globs) gewählt.
 **Beschreibung:** `a-check [pfad]` prüft das Repo unter `pfad` (Default `/src`
 im Container) gegen die `.a-check.yml`. Exit-Codes: `0` kein Befund, `1`
 mindestens ein Befund, `2` Nutzungs-/Konfigurationsfehler. Befunde auf stdout,
-Zusammenfassung auf stderr (analog `d-check`) — so im Default-Format `text`; die maschinenlesbaren
-Formate regelt [AC-FA-CLI-004](#ac-fa-cli-004).
+Zusammenfassung auf stderr (analog `d-check`).
 
 **Akzeptanzkriterien:**
 
@@ -612,8 +609,6 @@ Ein optionaler **`shapes`**-Block deklariert je Eintrag eine Datei-Menge mit ihr
 (`{files, dialect, mode}` mit `allow` und optionalem `unused: fail` bei `mode: allow-statements`
 bzw. `expect` bei `mode: exact`, [AC-FA-RULE-012](#ac-fa-rule-012)); fehlt er, entfallen die
 Befunde `shape-unlisted`, `shape-differs` und `shape-unused`.
-Ein optionaler **`rule_ids`**-Block und ein optionales `id`-Feld an `tech`-, `constructs`- und
-`shapes`-Einträgen ordnen Befunden eigene Kennungen zu ([AC-FA-CONF-003](#ac-fa-conf-003)).
 Ein optionaler `resolution`-Block deklariert **je Sprache**, wie Import-Symbole auf Schichten
 aufgelöst werden — Map Sprache → `{mode, roots, package_base}`, `mode ∈ {path (Default),
 fixed-root, relative}` (`namespace` reserviert); fehlt er (oder eine Sprache darin), gilt
@@ -817,114 +812,6 @@ der den Schlüssel nicht kennt, lehnt ihn wie jeden unbekannten Schlüssel ab
 nicht gegen einen später **hinzukommenden** Port-Glob derselben Schicht — sie gilt für alle Globs der
 Schicht, und die Zeile nennt nur ihre Zahl.
 
-### AC-FA-CONF-003 — Regel-IDs und Schichten je Befund
-
-<a id="ac-fa-conf-003"></a>
-
-**Verfeinert:** [AC-FA-CONF-001](#ac-fa-conf-001--konfigurationsdatei-a-checkyml) um einen Block
-`rule_ids` und ein optionales Feld `id` an den Einträgen von `tech`, `constructs` und `shapes`, und
-[AC-FA-CLI-001](#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes) um die Angaben, die eine
-Befundzeile dann trägt. Anlass: ein Projekt führt eigene Architekturregeln mit eigenen Kennungen
-und will jeden Befund einer davon zuordnen; ein fester Regelname wie `wrong-direction` steht für
-mehrere fachliche Regeln, je nachdem, zwischen welchen Schichten die Kante liegt, und nicht jede
-Meldung nennt beide Schichten.
-
-**Beschreibung:** Jeder Befund trägt eine **Quellschicht** (die Schicht der Datei, in der er steht)
-und eine **Zielschicht** (die Schicht, auf die die beurteilte Kante zeigt). Ist eine der beiden
-nicht bestimmt — die Datei liegt in keiner Schicht, die Regel beurteilt keine Kante (`construct-leak`,
-`shape-*`), das Ziel ist repo-extern —, bleibt sie **leer**; a-check leitet keinen Namen ab, den die
-Regel nicht kennt. Der Block `rule_ids` ist eine Liste von Einträgen
-`{from: <schicht|rolle>, to: <schicht|rolle>, rule: <regelname>, id: <kennung>}`; jeder Eintrag
-nennt `id` und mindestens eines von `from`, `to`, `rule`. Ein Befund erhält die `id` des **ersten**
-Eintrags in Deklarationsreihenfolge, dessen genannte Felder alle passen: `from`/`to` passen auf den
-**Namen** der Quell- bzw. Zielschicht oder, wenn keine Schicht so heißt, auf ihre **effektive
-Rolle** ([AC-FA-RULE-006](#ac-fa-rule-006--schicht-rollen-generische-regel-anwendung)); eine leere
-Schicht passt auf keinen Wert. Ein `id` am `tech`-, `constructs`- oder `shapes`-Eintrag gilt für die
-Befunde, die **dieser** Eintrag erzeugt, und geht `rule_ids` vor. Deklariert die Konfiguration
-**mindestens eine** Kennung, trägt **jede** Befundzeile im Klartext ein Anhängsel mit Kennung,
-Quell- und Zielschicht, bei allen Regeln in derselben Form; ohne eine Kennung bleibt der Klartext
-unverändert. Im maschinenlesbaren Bericht ([AC-FA-CLI-004](#ac-fa-cli-004)) stehen die drei Angaben
-immer.
-
-**Akzeptanzkriterien:**
-
-- **Happy:** Given `rule_ids: [{from: adapter, to: adapter, id: R-03}]` und ein Adapter, der einen
-  anderen Adapter importiert, when `a-check` läuft, then trägt der Befund `lateral-adapter` die
-  Kennung `R-03` mit Quell- und Zielschicht, und jede andere Befundzeile desselben Laufs trägt das
-  Anhängsel ebenfalls (Kennung leer, wo kein Eintrag passt).
-- **Boundary (Vorrang):** Given zwei passende Einträge in `rule_ids` und ein `tech`-Eintrag mit
-  `id: T-01`, when ein `tech-leak` entsteht, then trägt er `T-01`; when ein anderer Befund auf beide
-  `rule_ids`-Einträge passt, then trägt er die Kennung des **zuerst** deklarierten. Given eine Schicht
-  ohne Namensgleichheit zu einer Rolle, when `from: app` steht, then passt der Eintrag auf jede
-  Schicht mit effektiver Rolle `app`; heißt eine Schicht `app`, then nur auf sie.
-- **Boundary (ohne Kennung):** Given eine Konfiguration ohne `rule_ids` und ohne `id`-Feld, when
-  `a-check` läuft, then sind stdout, stderr und Exit-Code byte-gleich zu einer Version ohne diese
-  Anforderung — bis auf die Treffer-Angabe aus
-  [AC-FA-RULE-011](#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak).
-- **Negative:** Given ein `rule_ids`-Eintrag ohne `id`, mit leerer oder nicht der Form
-  `[A-Za-z0-9][A-Za-z0-9._:/-]*` entsprechender `id`, ohne jedes der Felder `from`/`to`/`rule`, mit
-  einem `from`/`to`, das weder Schicht noch Rolle ist, mit einem unbekannten Regelnamen oder einem
-  unbekannten Schlüssel, oder ein `id`-Feld an `tech`/`constructs`/`shapes` in derselben falschen
-  Form, when `a-check` lädt, then Exit-Code **2** mit einer Meldung, die Eintrag und Fehler nennt.
-- **Determinismus:** Given dieselbe Konfiguration und derselbe Baum, when `a-check` zweimal läuft,
-  then ist die Ausgabe byte-identisch ([AC-QA-01](#ac-qa-01--determinismus)).
-
-**Out-of-Scope:** Kennungen für Hinweise (Abdeckung, Grenze, Auflösung, Port-Scope) — sie sind keine
-Befunde; eine Kennung je Import-Muster an `forbidden_constructs` (deren Form ist eine Liste von
-Mustern ohne Eintrags-Objekt; `rule_ids` mit `rule: port-impurity` deckt sie); ein Umbenennen der
-festen Regelnamen — die Kennung tritt **neben** den Regelnamen, nie an seine Stelle; eine Prüfung,
-dass jeder Befund eine Kennung bekommt (eine fehlende bleibt leer, sie ist kein Fehler).
-
-### AC-FA-CLI-004 — Maschinenlesbarer Bericht (`--format`)
-
-<a id="ac-fa-cli-004"></a>
-
-**Verfeinert:** [AC-FA-CLI-001](#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes) um eine
-Ausgabe-Wahl. Anlass: a-check läuft als Gate in CI, und dort werden Befunde als Testbericht, in einem
-Dashboard oder als Release-Artefakt ausgewertet; der Klartext `pfad:zeile: regel: meldung` ist dafür
-kein Vertrag — sein Wortlaut darf sich ändern.
-
-**Beschreibung:** Die Option `--format text|json|junit` wählt die Form des Berichts eines Scans;
-Default ist `text` (heutiger Klartext). `json` und `junit` schreiben **ein** Dokument auf stdout;
-stderr bleibt in diesen Formaten bis auf Fehlermeldungen (Exit 2) leer — alles, was `text` auf
-stderr zeigt, steht im Dokument. Das Dokument trägt je Befund die Felder **Regel, Kennung, Datei,
-Zeile, Quellschicht, Zielschicht, Symbol, Muster, Treffer, Meldung** (ein nicht bestimmter Wert ist
-der leere String, nie ein ausgelassenes Feld), dazu die **Prüfmenge** des Laufs (gescannte Dateien,
-Schichten, extrahierte Import-Symbole, auf eine Schicht aufgelöste Kanten) und die **Hinweise**
-(Abdeckung, Heuristik-Grenze, Auflösung, Port-Scope) als eigene, strukturierte Einträge — vollständig,
-ohne die Kürzung der Klartext-Hinweise. JSON trägt eine Schema-Kennung; ein Feld kommt hinzu, ohne
-dass sie wechselt, ein entferntes oder umbenanntes Feld wechselt sie. In `junit` ist jeder Befund ein
-Testfall mit `failure`, benannt nach Regel und Fundstelle; ein Lauf ohne Befund ist ein bestandener
-Testfall. Der Exit-Code ist in allen Formaten derselbe (0/1/2), und a-check schreibt weiterhin nichts
-ins geprüfte Repo.
-
-**Akzeptanzkriterien:**
-
-- **Happy:** Given ein Baum mit einem `app-impurity`-Befund, when `a-check --format json` läuft, then
-  steht auf stdout ein gültiges JSON-Dokument mit einem Befund, dessen Felder Regel, Datei, Zeile,
-  Quellschicht `app`, Zielschicht, Symbol und Meldung tragen, mit der Prüfmenge und den Hinweisen;
-  stderr ist leer; Exit-Code 1. When `a-check --format junit` läuft, then steht dort ein
-  JUnit-Dokument mit genau einem `failure`.
-- **Boundary (ohne Befund):** Given ein konformer Baum mit ungedeckten Dateien, when `--format json`,
-  then enthält das Dokument eine leere Befund-Liste und **alle** ungedeckten Dateien als Hinweis,
-  auch über die Kürzung des Klartexts hinaus; Exit-Code 0. When `--format junit`, then ein
-  bestandener Testfall und kein `failure`.
-- **Boundary (Default):** Given kein `--format` oder `--format text`, when `a-check` läuft, then ist
-  die Ausgabe die heutige Klartext-Ausgabe ([AC-FA-CLI-001](#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes)).
-- **Negative:** Given `--format xml` (unbekannter Wert), when `a-check` läuft, then Exit-Code **2**;
-  given `--format` zusammen mit `--print-config`, `--print-mk` oder `--print-graph`, then ebenfalls
-  Exit-Code **2** — diese Modi kennen keinen Bericht. Given eine ungültige Konfiguration bei
-  `--format json`, then Exit-Code 2, die Meldung auf stderr, stdout leer.
-- **Determinismus:** Given derselbe Baum, when `a-check --format json` (bzw. `junit`) zweimal läuft,
-  then ist die Ausgabe byte-identisch ([AC-QA-01](#ac-qa-01--determinismus)).
-
-**Out-of-Scope:** weitere Formate (SARIF, Checkstyle) — sie kommen mit ihrem Konsumenten; eine
-Ausgabe in eine Datei (`--output`) — stdout genügt jeder CI, und a-check schreibt nie in den
-geprüften Baum ([AC-QA-02](#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)); ein
-JSON-Schema-Dokument als eigenes Artefakt (die Spezifikation beschreibt die Felder); ein Format für
-`--print-graph` (das hat seinen eigenen Vertrag,
-[AC-FA-CLI-002](#ac-fa-cli-002--architektur-graph-ausgabe)).
-
 ## 4. Nichtfunktionale Anforderungen
 
 ### AC-QA-01 — Determinismus
@@ -1035,4 +922,3 @@ eine Zeile hier (Baseline-Regelwerk `grundlagen-source-precedence.md` §Spec-Str
 | 0.29.0 | 2026-10-07 | `AC-FA-RULE-012` um zwei **benannte** Dialekte erweitert: **`gomod`** (Anweisung = Direktive; ein Block `verb ( … )` ist eine Anweisung, seine Zeilen darin getrennt) und **`json`** (Anweisung = Mitglied des Wurzel-Objekts; Wurzel kein Objekt ⇒ Exit 2). Die Lexik ist fest im Werkzeug und aus der Grammatik der Formate abgeleitet, **nicht** vom Konsumenten konfigurierbar — das Out-of-Scope nennt die konfigurierbare Lexik jetzt ausdrücklich, statt „generischer Dialekt“. Die Meldung jedes `shape-*`-Befunds ist einzeilig und umkehrbar (Backslash, Zeilenende, Wagenrücklauf maskiert). Zwei neue Akzeptanzkriterien (Boundary `gomod`, Boundary `json`). Anlass: Maintainer-Anweisung; gemessen an den `go.mod`- und `package.json`-Dateien realer a-check-Konsumenten. |
 | 0.30.0 | 2026-10-07 | **Multi-Arch-Image:** `AC-FA-DIST-001` verteilt das Bild für **`linux/amd64` und `linux/arm64`**; der veröffentlichte Digest ist der des **Image-Index** (ein Pin, beide Plattformen), und veröffentlicht wird das auf jeder Plattform getestete Bild. Zwei neue Akzeptanzkriterien (Boundary Plattformen, Negative Plattform-Test); Out-of-Scope um weitere Plattformen, native Binaries und Attestierungen geschärft. `AC-FA-DIST-002`: der Spiegel kopiert den Index unverändert, die Gleichheits-Größe ist der **Index-Digest** statt des Config-Digests — er deckt alle Plattformen, und der GHCR-Digest löst damit auch auf dem Spiegel auf. Anlass: Maintainer-Anweisung (macOS mit Apple Silicon); gemessen an lokalen Builds und zwei lokalen Registries. |
 | 0.31.0 | 2026-11-05 | **CR „Port-Scope-Meldung je Schicht quittieren“** (GitHub-Issue #7) — neu **`AC-FA-CONF-002`**: ein `port`-Schicht-Objekt trägt optional `acknowledge: {port-scope: <Begründung>}`; die Meldung bleibt sichtbar, wird aber je quittierter Schicht **eine** Zeile mit Schichtname, Begründung, Zahl der Port-Globs und Ursache; eine **überflüssige** Quittierung wird gemeldet; Exit-Code und `port-locality` bleiben unverändert. Leere Begründung, fremder Schlüssel, fehlendes `role: port` und die Listen-Form sind Exit 2; ein älterer `a-check` lehnt den neuen Schlüssel ebenso ab (kein Warn-Level, keine Übergangsform). Nur die Port-Scope-Meldung; weitere Diagnosen ausdrücklich nicht zugesagt. `AC-FA-CONF-001` verweist auf den Schlüssel. |
-| 0.32.0 | 2026-12-01 | **CR „Befund als Datensatz“** (GitHub-Issues #22, #18, #17) — `AC-FA-RULE-011`: ein `construct-leak` mit `match: regex` nennt den **getroffenen Text** (erster Treffer der Zeile) neben dem Muster. Neu **`AC-FA-CONF-003`**: jeder Befund trägt Quell- und Zielschicht (leer, wo nicht bestimmt); `rule_ids` ordnet Befunden eigene Kennungen zu (erster passender Eintrag, Schicht vor Rolle), ein `id` an `tech`/`constructs`/`shapes` geht vor; mit mindestens einer Kennung trägt jede Klartext-Zeile ein Anhängsel, ohne bleibt der Klartext gleich. Neu **`AC-FA-CLI-004`**: `--format text\|json\|junit`; JSON und JUnit auf stdout mit Befund-Feldern, Prüfmenge und vollständigen Hinweisen, stderr leer, Exit-Code unverändert; `--format` mit einem `--print-*`-Modus ist Exit 2. `AC-FA-CLI-001` verweist auf das Format. |
