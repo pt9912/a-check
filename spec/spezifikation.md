@@ -72,7 +72,7 @@ shapes:                         # Sollform je Datei: nur gelistete Anweisungen e
 build_edges:                    # Kanten aus Build-Dateien (optional)
   dialect: gradle-kotlin
   files: ["**/build.gradle.kts"]
-  modules: {":app": "application"}   # nur, wo der Projektpfad nicht :a:b -> a/b folgt
+  modules: {":app": "application"}   # nur, wo die dreistufige Modulauflösung nicht trägt
   ignore_configurations: [kover]
 resolution:                     # Symbol→Layer-Auflösung je Sprache (optional)
   go:     {mode: path}                          # Default (== weggelassen)
@@ -341,7 +341,8 @@ Build-Fundstellen. Dialekt **`gradle-kotlin`**:
    von `{` (Leerraum und Kommentare dazwischen zählen nicht; ein vorangestellter Empfänger wie in
    `commonMain.dependencies {` ändert nichts). Gesucht wird auf **jeder** Tiefe, auch innerhalb
    anderer Blöcke (`kotlin { sourceSets { … } }`), **außer** innerhalb eines Blocks, dessen
-   einleitender Bezeichner `buildscript` ist — dort steht der Klassenpfad des Build-Skripts. Gelesen
+   einleitender Bezeichner `buildscript` (Klassenpfad des Build-Skripts), `subprojects` oder
+   `allprojects` (Abhängigkeiten **anderer** Projekte, die diese Datei nur einträgt) ist. Gelesen
    werden die **Anweisungen auf der obersten Ebene** des Blocks, getrennt wie in der Zerlegung des
    Dialekts `kotlin`; eine Anweisung, die selbst ein `dependencies`-Block ist, ist ein eigener Block
    und keine Fundstelle. Die **Zeile** einer Anweisung ist die Zeile ihres ersten Codezeichens.
@@ -656,7 +657,8 @@ Präzisiert [AC-FA-CLI-001](lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-
   erscheint auch bei **null** Befunden. Stabil sortiert nach (Pfad, Zeile)
   ([SPEC-DET-001](#spec-det-001--determinismus-vertrag)); ab **zehn** Zeilen wird gekürzt und die
   **Restzahl genannt**. Ein Baum ohne solche Zeilen erzeugt **keine** Ausgabe.
-- **Build-Hinweis** (advisory, auf stderr **nach** der Grenz-Diagnose, nur mit `build_edges`):
+- **Build-Hinweis** (advisory, auf stderr **nach** der Grenz-Diagnose und **vor** der
+  Auflösungs-Diagnose, nur mit `build_edges`):
   die Build-Fundstellen aus [SPEC-EXTRACT-001](#spec-extract-001--import-extraktion) (*Build-Kanten*,
   Schritt 5) — eine Kopfzeile `Hinweis: <n> Build-Abhängigkeit(en) bleiben unbeurteilt:`, dann je
   Fundstelle `  <pfad>:<zeile>: <form>`, stabil sortiert nach (Pfad, Zeile, Form), byte-gleiche
@@ -664,8 +666,8 @@ Präzisiert [AC-FA-CLI-001](lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-
   `  Abhilfe: modules ergänzen, Form ändern oder die Grenze bewusst hinnehmen — was ein Plugin oder ein Konventions-Plugin als Abhängigkeit einträgt, sieht a-check nicht.`
   Ohne Fundstelle entsteht **keine** Ausgabe; der Exit-Code bleibt unberührt. Der Hinweis ist von der
   Grenz-Diagnose getrennt, weil er die Modul-Menge liest: eine Projektkante ist immer intern, ihr
-  fehlendes Ziel kein Zeichen für repo-externen Code. Die Auflösungs-Diagnose zählt Build-Kanten
-  nicht.
+  fehlendes Ziel kein Zeichen für repo-externen Code. Die Auflösungs-Diagnose zählt weder
+  Build-Dateien noch Build-Kanten — weder in ihren Symbolen noch in ihrer Zahl der Dateien.
 - **Auflösungs-Diagnose** (advisory, auf stderr **nach** der Grenz-Diagnose): Löst im **gesamten
   Scan** kein einziges extrahiertes Symbol auf eine Schicht auf, obwohl Symbole extrahiert wurden,
   nennt der Scan je Schicht mit Symbolen eine Zeile:

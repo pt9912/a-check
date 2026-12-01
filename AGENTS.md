@@ -129,6 +129,11 @@ aufwärts); die zeitliche Schicht in `docs/plan/planning/`.
 Eine ADR mit Status `Accepted` wird nicht inhaltlich überschrieben.
 Korrekturen entstehen als neue ADR mit `Supersedes ADR-NN`.
 
+**`Accepted` setzt erst der Commit, der den unabhängigen Review des Slice schließt** — bis dahin trägt
+eine neue ADR `Proposed`. Die Regel gilt ab dem ersten Commit, nicht erst ab dem Push: ein Review, der
+eine schon akzeptierte ADR trifft, ließe nur die Wahl zwischen einer Folge-ADR für ungelieferte Arbeit
+und einem Bruch dieser Regel (`seit slice-246`).
+
 ### 3.6 Gates dürfen nicht ohne ADR gelockert werden
 
 Jede Schwellen-Senkung (Coverage, Linter-Strenge, Prüfregel) ist ein

@@ -1,6 +1,6 @@
 # ADR-0046 — Kanten aus `build.gradle.kts`: Projektkanten und Koordinaten im `dependencies`-Block, beurteilt wie Importe, auf der Lexik von `shapes`
 
-- **Status:** Accepted
+- **Status:** Proposed
 - **Datum:** 2026-12-01
 - **Autor:** Claude im Auftrag von pt9912 (Maintainer-Wort 2026-12-01: Welle ohne Abnahme-Halt, Entscheidungen mit Begründung)
 - **Bezug:** [AC-FA-EXTRACT-002](../../../spec/lastenheft.md#ac-fa-extract-002),
@@ -44,13 +44,13 @@ einem zweiten Zähler bestätigt):
   `include("hexagon:core")` → `hexagon/core`. open-iam nicht: seine Module heißen flach
   (`:blf-api`) und liegen per `projectDir = file("$directory/$name")` in einer Schleife der
   `settings.gradle.kts` unter `blf/ports/blf-api` — ein Text-Leser kann die Schleife nicht auswerten.
-  Gemessen: die **letzten Pfadteile** der Modulverzeichnisse sind in beiden Mehrmodul-Bäumen
-  eindeutig (open-iam 46 Verzeichnisse, d-migrate ebenso), und jede der 70 Projektkanten von
+  Gemessen: die **letzten Pfadteile** der Modulverzeichnisse sind in allen drei Bäumen eindeutig
+  (open-iam 46 Verzeichnisse, d-migrate und belief-agent ebenso), und jede der 70 Projektkanten von
   open-iam findet über ihren letzten Pfadteil genau ein Verzeichnis.
 - **Nicht jede Build-Datei liegt in einer Schicht.** d-migrate: die Wurzel und 17 Module unter
   `test/` (per `exclude` ausgenommen); open-iam: die Wurzel, `referenzanwendung` (in
-  `composition_root`), zwei BOM-Module ohne `dependencies`-Block, ein Fixture unter dem
-  ausgenommenen `tools/`.
+  `composition_root`), zwei BOM-Module ohne `dependencies`-Block, die per `exclude` ausgenommene
+  `build-logic` und ein Fixture unter dem ausgenommenen `tools/`.
 
 Gelesen gegen den Code: Der Dialekt `kotlin` von `shapes` lext Zeichenketten, Roh-Zeichenketten,
 Vorlagen `${…}`, verschachtelte Kommentare und Backtick-Bezeichner und zerlegt mit Klammer-Stapel
@@ -87,8 +87,10 @@ hält sie baumfrei.
 2. **Lesen auf der Lexik von `shapes`.** Vorbereitet wird mit Lexik, Normalisierung und
    Klammer-Stapel des Dialekts `kotlin` ([ADR-0041](0041-shapes-sollform-je-datei.md)); was sich dort
    nicht zerlegen lässt, ist Exit 2. Gesucht wird **jeder** Block `dependencies { … }` auf jeder
-   Tiefe (auch `commonMain.dependencies { … }`), **außer** innerhalb eines `buildscript { … }`-Blocks
-   — dort steht der Klassenpfad des Build-Skripts, keine Modulkante. Gelesen werden die
+   Tiefe (auch `commonMain.dependencies { … }`), **außer** innerhalb eines Blocks `buildscript { … }`
+   (Klassenpfad des Build-Skripts), `subprojects { … }` oder `allprojects { … }` (Abhängigkeiten
+   **anderer** Projekte, die die Wurzel nur einträgt — der Datei der Wurzel zugerechnet, wären sie
+   falsch verortet). Gelesen werden die
    **Anweisungen auf seiner obersten Ebene**; ihre Zeile ist die ihres ersten Codezeichens. Ein
    `dependencies`-Block, der selbst Anweisung eines gelesenen ist, ist ein eigener Block, keine
    Fundstelle.
@@ -133,12 +135,16 @@ hält sie baumfrei.
    Schicht auf und meldet nur über `tech`. `markers.ignore_symbols` und die Teilstring-Muster von
    `tech` greifen auf diese Symbole wie auf Import-Symbole. Byte-gleiche Befundzeilen stehen einmal.
    Die Meldungen sind die der Import-Regeln — `wrong-direction` nennt beide Schichten,
-   `core-impurity` das Symbol.
+   `core-impurity` das Symbol. Eine Kante auf ein **vorhandenes** Modul ohne Schicht bleibt still wie
+   ein Import auf ein schichtloses Ziel — die Quell-Seite dieses Moduls zeigt der Abdeckungs-Hinweis;
+   eine Kante **ohne** auffindbares Modul ist dagegen ein Fehler der Zuordnung, den nur der
+   Build-Hinweis sichtbar macht.
 
 6. **Ein eigener Build-Hinweis, nicht die Grenz-Diagnose der Importe.** Was gelesen, aber nicht als
    Kante beurteilt werden kann, steht in einem **eigenen** Hinweis-Block auf stderr, nach der
-   Grenz-Diagnose, advisory, Exit-Code unberührt, sortiert nach (Pfad, Zeile), byte-gleiche Zeilen
-   einmal, gedeckelt wie die anderen Hinweise:
+   Grenz-Diagnose, advisory, Exit-Code unberührt, sortiert nach (Pfad, Zeile, Form), byte-gleiche Zeilen
+   einmal, gedeckelt wie die anderen Hinweise; er steht nach der Grenz-Diagnose und vor der
+   Auflösungs-Diagnose:
 
    ```text
    Hinweis: 2 Build-Abhängigkeit(en) bleiben unbeurteilt:
@@ -163,7 +169,8 @@ hält sie baumfrei.
    [AC-FA-CONF-002](../../../spec/lastenheft.md#ac-fa-conf-002--port-scope-meldung-je-schicht-quittieren)
    entstand).
 
-8. **Was die Build-Kanten nicht berühren.** Die Auflösungs-Diagnose zählt nur Import-Symbole; eine
+8. **Was die Build-Kanten nicht berühren.** Die Auflösungs-Diagnose zählt weder Build-Dateien noch
+   Build-Kanten; eine
    Build-Datei, die zugleich ein `languages`-Glob trifft (`**/*.kts`), wird **zusätzlich** als
    Quelldatei gescannt und erscheint im Abdeckungs-Hinweis höchstens einmal.
 
@@ -188,9 +195,12 @@ der Importe mischen (ihre Kopfzeile und ihre Baumfreiheit gälten nicht mehr).
 ## Konsequenzen
 
 - **Die Wurzel-Build-Datei meldet beim ersten Lauf**, solange sie weder in `composition_root` steht
-  noch aus `files` genommen ist — bei d-migrate 38 `wrong-direction` aus `kover(project(…))`. Das ist
-  dieselbe Wirkung, die eine schichtlose Quelldatei mit Importen hat; das Handbuch zeigt die Wurzel in
-  `composition_root` und `kover` in `ignore_configurations`.
+  noch aus `files` genommen ist — bei d-migrate 28 `wrong-direction` aus den 38 `kover(project(…))`;
+  die übrigen 10 zeigen auf schichtlose `test/`-Module und bleiben still (Delta-Review, nachgemessen).
+  Das ist dieselbe Wirkung, die eine schichtlose Quelldatei mit Importen hat; das Handbuch zeigt die
+  Wurzel in `composition_root` und `kover` in `ignore_configurations`. Daneben erscheinen beim ersten
+  Lauf einige schichtlose Build-Dateien im Abdeckungs-Hinweis (je Baum eine bis drei) und wenige
+  Zeilen im Build-Hinweis.
 - **Testabhängigkeiten zählen.** d-migrate hat 145 `testImplementation(project(…))`; wer dort
   Test-Fixtures quer über Schichten zieht, sieht sie als Befunde, bis er `testImplementation` in
   `ignore_configurations` nennt.
@@ -229,9 +239,9 @@ realer `build.gradle.kts` der drei gemessenen Konsumenten.
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-12-01 | Proposed (Entwurf mit Konventions-Auflösung, Grenz-Fundstellen in der Grenz-Diagnose, Exit 2 bei `exclude`) | slice-246, Commit `337b525` |
-| 2026-12-01 | Überarbeitet nach dem unabhängigen Review vor dem ersten Push: Modulauflösung über die Datei-Menge, schichtlose Build-Datei wie Quelldatei, `exclude` überspringt, eigener Build-Hinweis, `buildscript` und Eigenbezug, Vorlage = jedes `$` | [Review-Report](../../reviews/2026-12-01-slice-246-build-kanten-anforderung.md) |
-| 2026-12-01 | Accepted | slice-246 |
+| 2026-12-01 | Angelegt mit `Status: Accepted` — **zu früh**, vor dem unabhängigen Review (Konventions-Auflösung, Grenz-Fundstellen in der Grenz-Diagnose, Exit 2 bei `exclude`) | slice-246, Commit `337b525` |
+| 2026-12-01 | Inhaltlich überarbeitet nach dem Review, vor dem ersten Push — ein Verstoß gegen [`AGENTS.md`](../../../AGENTS.md) §3.5, im Delta-Review als N-1 benannt und angenommen: Modulauflösung über die Datei-Menge, schichtlose Build-Datei wie Quelldatei, `exclude` überspringt, eigener Build-Hinweis, `buildscript` und Eigenbezug, Vorlage = jedes `$` | Review-Report `2026-12-01-slice-246-build-kanten-anforderung`, Commit `08f0ea9` |
+| 2026-12-01 | Zurück auf `Proposed` bis zum Schluss des Reviews; Delta-Befunde eingearbeitet (`subprojects`/`allprojects`, Zählung der Wurzel-Befunde, Ort und Sortierung des Build-Hinweises) | Review-Report `2026-12-01-slice-246-build-kanten-delta` |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

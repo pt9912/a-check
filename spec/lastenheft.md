@@ -512,17 +512,18 @@ nie (Reflexion, Dienstsuche, Laufzeit-Klassenpfad). `shapes`
 **Beschreibung:** Ein optionaler Block `build_edges` nennt einen **Dialekt** (geschlossene Menge;
 heute `gradle-kotlin`), die **Build-Dateien** als Globs relativ zur Scan-Wurzel, optional eine
 Zuordnung **Gradle-Projektpfad → Verzeichnis** (`modules`) und optional Konfigurationen, deren Kanten
-nicht zählen (`ignore_configurations`). Eine von `exclude` ausgenommene Datei wird übersprungen.
+nicht zählen (`ignore_configurations`). Eine von `exclude` ausgenommene Datei wird nicht gelesen,
+zählt aber als Ort eines Moduls.
 a-check zerlegt jede gelesene Datei text-heuristisch — Kommentare und Zeichenketten erkennt es
 vollständig, eine Gradle-Auswertung findet nicht statt — und liest in jedem `dependencies { … }`-Block
-(auf jeder Tiefe, nicht in `buildscript { … }`) jeden Aufruf `<konfiguration>(<ziel>)`. Zwei
+(auf jeder Tiefe, nicht in `buildscript`, `subprojects` oder `allprojects`) jeden Aufruf `<konfiguration>(<ziel>)`. Zwei
 Zielformen sind **Kanten**, auch einmal eingehüllt in `testFixtures(…)`, `platform(…)` oder
 `enforcedPlatform(…)`: eine **Projektkante** `project("<pfad>")` (auch mit `path =` und mit
 Konfigurations-Argument) und eine **Koordinate** — `"<gruppe>:<artefakt>[:<version>]"`, die benannte
 Form `group = …, name = …` und die Kurzform `kotlin("<modul>")` für
 `org.jetbrains.kotlin:kotlin-<modul>`. Das **Modulverzeichnis** einer Projektkante ist der
-`modules`-Eintrag, sonst `a/b` für `:a:b`, wenn dort eine der genannten Build-Dateien liegt, sonst
-das eine Verzeichnis dieser Dateien, dessen letzter Pfadteil dem letzten Teil des Projektpfads
+`modules`-Eintrag, sonst `a/b` für `:a:b`, wenn dort eine der genannten Build-Dateien liegt (auch eine
+von `exclude` ausgenommene), sonst das eine Verzeichnis dieser Dateien, dessen letzter Pfadteil dem letzten Teil des Projektpfads
 gleicht. Eine Projektkante wird beurteilt wie ein Import aus der Build-Datei auf das
 Modulverzeichnis: **Quellschicht** ist die Schicht der Build-Datei, **Zielschicht** die Schicht des
 Modulverzeichnisses, und es gelten dieselben Kanten- und Rollenregeln in derselben Reihenfolge wie
@@ -532,7 +533,7 @@ ein Symbol `<gruppe>:<artefakt>`, das auf keine Schicht zeigt und nur `tech`-Mus
 ([AC-FA-RULE-003](#ac-fa-rule-003--tech-kapselung-regel-tech-leak)). Jede Kante wird einzeln
 gemeldet, mit Datei und Zeile der Build-Datei. Was im Block steht, aber keine der Formen ist
 (Versionskatalog `libs.…`, Typesafe-Accessor `projects.…`, eine Vorlage `$…` im Pfad oder in Gruppe
-bzw. Artefakt, `files(…)`, ein verschachtelter Block), und eine Projektkante ohne auffindbares
+bzw. Artefakt, `files(…)`, ein verschachtelter Block außer einem weiteren `dependencies`-Block), und eine Projektkante ohne auffindbares
 Modulverzeichnis weist ein **eigener Build-Hinweis** aus — advisory wie die übrigen Hinweise
 ([AC-QA-02](#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)); seine Abhilfe-Zeile nennt die Grenze,
 dass a-check nicht sieht, was ein **Plugin** selbst als Abhängigkeit einträgt.
@@ -545,7 +546,7 @@ dass a-check nicht sieht, was ein **Plugin** selbst als Abhängigkeit einträgt.
   when `a-check` läuft — ohne dass eine Quelldatei den Adapter importiert —, then ein Befund
   `core-impurity` an `domain/build.gradle.kts` mit dieser Zeile, der die Projektkante nennt, und
   Exit-Code 1.
-- **Boundary (erlaubte Kante, Hülle, Koordinate):** Given `implementation(project(":domain"))` in
+- **Boundary:** *(erlaubte Kante, Hülle, Koordinate)* Given `implementation(project(":domain"))` in
   `adapters/persistence/build.gradle.kts` und eine erlaubte Kante `persistence → domain`, when
   `a-check` läuft, then kein Befund; given `testImplementation(testFixtures(project(":adapters:persistence")))`
   im Domänenmodul, then derselbe Befund wie im Happy-Pfad, sofern `testImplementation` nicht in
