@@ -42,17 +42,17 @@ type ktLexer struct {
 
 // lexKotlin lexes src. A literal, comment or template still open at EOF is an
 // error — the file cannot be split, and it never turns silently green.
-func lexKotlin(src string) ([]token, int, error) {
+func lexKotlin(src string) ([]token, error) {
 	l := &ktLexer{src: strings.TrimPrefix(src, "\uFEFF"), line: 1}
 	if strings.HasPrefix(l.src, "#!") {
 		l.skipLineComment()
 	}
 	for l.i < len(l.src) {
 		if err := l.step(true); err != nil {
-			return nil, 0, err
+			return nil, err
 		}
 	}
-	return l.toks, l.line, nil
+	return l.toks, nil
 }
 
 // step consumes one element at l.i. With emit=false it only advances — the mode

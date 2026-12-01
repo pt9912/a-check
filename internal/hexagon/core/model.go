@@ -10,6 +10,12 @@ package core
 type Import struct {
 	Symbol string
 	Line   int
+	// Pre marks a build edge (ADR-0046): its target is resolved by the
+	// extraction, not by `resolution`, and Cand holds it — the path
+	// `<moduldir>/build.gradle.kts` of a project edge, "" for a coordinate,
+	// which points at no layer.
+	Pre  bool
+	Cand string
 }
 
 // ConstructHit is one raw-source-text match of a `constructs` entry: the INDEX
@@ -154,6 +160,7 @@ type Model struct {
 	Resolution      map[string]ResolutionConfig // language -> import resolution (ADR-0016)
 	Exclude         []string                    // file globs removed from the scan before extraction (ADR-0018)
 	Shapes          []Shape                     // per-file statement allowlists (AC-FA-RULE-012, ADR-0041)
+	BuildEdges      *BuildEdges                 // edges from build files (AC-FA-EXTRACT-002, ADR-0046); nil without the block
 }
 
 // Finding is one rule violation. Its fields define the TOTAL sort order

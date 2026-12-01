@@ -24,12 +24,17 @@ type splitter struct {
 	lastRune rune
 	pending  bool // whitespace seen since the last emitted token
 	pendNL   bool // ... and it contained a line end
+	// curToks/stmtToks record the non-space tokens of each top-level statement,
+	// parallel to stmts — the build-edge reader classifies on tokens, where a
+	// literal is one opaque unit (ADR-0046); the shapes path ignores them.
+	curToks  []token
+	stmtToks [][]token
 }
 
 // normalizeKotlin returns the normalized top-level statements of a Kotlin
 // source and its line count (at least 1), or an error if it cannot be split.
 func normalizeKotlin(src string) ([]core.Statement, int, error) {
-	toks, _, err := lexKotlin(src)
+	toks, err := lexKotlin(src)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -138,6 +143,7 @@ func (s *splitter) emit(t token) error {
 	if s.cur.Len() == 0 {
 		s.curLine = t.line
 	}
+	s.curToks = append(s.curToks, t)
 	if t.kind == tkLit {
 		s.cur.WriteString(t.text)
 		s.lastCls, s.lastRune = clsNone, '"'
@@ -177,7 +183,9 @@ func (s *splitter) close(t token) error {
 func (s *splitter) finish() {
 	if s.cur.Len() > 0 {
 		s.stmts = append(s.stmts, core.Statement{Text: s.cur.String(), Line: s.curLine})
+		s.stmtToks = append(s.stmtToks, s.curToks)
 	}
+	s.curToks = nil
 	s.cur.Reset()
 	s.lastCls, s.lastRune = clsNone, 0
 }

@@ -51,6 +51,15 @@ type yamlShape struct {
 	Expect  string      `yaml:"expect"`
 }
 
+// yamlBuildEdges is the build_edges block (AC-FA-EXTRACT-002, ADR-0046). Unknown
+// keys fail through KnownFields, which reaches nested structs.
+type yamlBuildEdges struct {
+	Dialect              string            `yaml:"dialect"`
+	Files                []string          `yaml:"files"`
+	Modules              map[string]string `yaml:"modules"`
+	IgnoreConfigurations []string          `yaml:"ignore_configurations"`
+}
+
 type yamlMarkers struct {
 	IgnoreSymbols []string `yaml:"ignore_symbols"`
 }
@@ -89,6 +98,7 @@ type yamlConfig struct {
 	Resolution      map[string]yamlResolution `yaml:"resolution"`
 	Exclude         []string                  `yaml:"exclude"` // Scan-Scope (ADR-0018)
 	Shapes          []yamlShape               `yaml:"shapes"`  // Sollform je Datei (ADR-0041)
+	BuildEdges      *yamlBuildEdges           `yaml:"build_edges"` // Kanten aus Build-Dateien (ADR-0046)
 }
 
 // Adapter implements port.ConfigPort.
@@ -175,6 +185,14 @@ func decodeOptionalBlocks(m *core.Model, yc yamlConfig, path string) error {
 		return serr
 	}
 	m.Shapes = shapes
+	if yc.BuildEdges != nil {
+		be := yc.BuildEdges
+		b, err := core.NewBuildEdges(be.Dialect, be.Files, be.Modules, be.IgnoreConfigurations)
+		if err != nil {
+			return fmt.Errorf("%s: %w", path, err)
+		}
+		m.BuildEdges = b
+	}
 	return nil
 }
 

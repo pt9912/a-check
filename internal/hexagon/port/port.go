@@ -25,6 +25,11 @@ type ExtractionPort interface {
 	// (AC-FA-RULE-012); a glob without a file, an excluded match or an
 	// unsplittable file is an error (exit 2).
 	Shapes(root string, m core.Model) (core.ShapeScan, error)
+	// BuildEdges reads the build files the build_edges block names and yields
+	// their edges, notes and the module set (AC-FA-EXTRACT-002); without the
+	// block it yields nothing. A glob without a file or an unsplittable file is
+	// an error (exit 2); an excluded file is skipped.
+	BuildEdges(root string, m core.Model) (core.BuildScan, error)
 }
 
 // ReportPort renders findings and yields the finding exit code 0/1 (ARC-005).

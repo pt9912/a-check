@@ -170,13 +170,16 @@ func trimDotSlash(globs []string) []string {
 // InsideRoot rejects an empty path/glob and one that leaves the scan root:
 // absolute, or `..`-leading after lexical cleaning (SPEC-CONF-001). Exported for
 // the config adapter, which checks `expect` with the same rule.
-func InsideRoot(key, p string) error {
+func InsideRoot(key, p string) error { return insideRoot("shapes", key, p) }
+
+// insideRoot is InsideRoot for any block; the block name leads the message.
+func insideRoot(block, key, p string) error {
 	if p == "" {
-		return fmt.Errorf("shapes: leerer %s-Eintrag unzulässig", key)
+		return fmt.Errorf("%s: leerer %s-Eintrag unzulässig", block, key)
 	}
 	c := path.Clean(p)
 	if strings.HasPrefix(p, "/") || c == ".." || strings.HasPrefix(c, "../") {
-		return fmt.Errorf("shapes: %s %q zeigt aus der Scan-Wurzel hinaus", key, p)
+		return fmt.Errorf("%s: %s %q zeigt aus der Scan-Wurzel hinaus", block, key, p)
 	}
 	return nil
 }

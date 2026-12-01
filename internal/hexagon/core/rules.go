@@ -88,7 +88,7 @@ func constructFindings(m Model, f FileImports, inCompositionRoot bool) []Finding
 // ROLE, not its name (AC-FA-RULE-006/007). A non-nil error is a fail-closed
 // resolution ambiguity (ADR-0022) propagated from targetLayer.
 func ruleFor(m Model, f FileImports, imp Import, idx fileIndex) (Finding, bool, error) {
-	tl, cand, err := targetLayer(imp.Symbol, f.Path, m.Layers, m.Resolution[f.Language], idx)
+	tl, cand, err := importTarget(m, f, imp, idx)
 	if err != nil {
 		return Finding{}, false, err
 	}
@@ -102,6 +102,20 @@ func ruleFor(m Model, f FileImports, imp Import, idx fileIndex) (Finding, bool, 
 		return find, true, nil
 	}
 	return Finding{}, false, nil
+}
+
+// importTarget returns the target layer and the resolved candidate of one
+// import. A build edge (Pre) arrives resolved: its candidate is assigned to a
+// layer by the same LayerOf a scanned file gets (ADR-0046 point 5); every other
+// import goes through targetLayer and the language's resolution.
+func importTarget(m Model, f FileImports, imp Import, idx fileIndex) (string, string, error) {
+	if imp.Pre {
+		if imp.Cand == "" {
+			return "", "", nil
+		}
+		return LayerOf(imp.Cand, m.Layers), imp.Cand, nil
+	}
+	return targetLayer(imp.Symbol, f.Path, m.Layers, m.Resolution[f.Language], idx)
 }
 
 // connectivityRule applies the connectivity rules in deterministic first-match
@@ -341,11 +355,15 @@ func MatchGlobs(path string, globs []string) bool { return matchesAny(path, glob
 // from the source side anyway: declare the zone, and both sides resolve.
 func UncoveredFiles(m Model, files []FileImports) []string {
 	var out []string
+	seen := map[string]bool{} // a build file also scanned as a source counts once (ADR-0046 point 8)
 	for _, f := range files {
 		if f.Layer != "" || matchesAny(f.Path, m.CompositionRoot) {
 			continue
 		}
-		out = append(out, f.Path)
+		if !seen[f.Path] {
+			seen[f.Path] = true
+			out = append(out, f.Path)
+		}
 	}
 	sort.Strings(out) // stable, path-ordered (SPEC-DET-001)
 	return out

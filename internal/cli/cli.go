@@ -115,41 +115,61 @@ func Run(args []string, out, errw io.Writer) int {
 		_, _ = fmt.Fprintf(errw, "a-check: %v\n", err)
 		return 2
 	}
-	files, findings, err := scan(root, m)
+	res, err := scan(root, m)
 	if err != nil {
 		_, _ = fmt.Fprintf(errw, "a-check: %v\n", err)
 		return 2
 	}
-	code := report.New(out, errw).Report(findings)
-	writeCoverageNotice(errw, core.UncoveredFiles(m, files))
-	writeLimitNotice(errw, core.HeuristicLimits(m, files))
-	writeResolutionNotice(errw, core.LayerResolutions(m, files))
+	code := report.New(out, errw).Report(res.findings)
+	writeCoverageNotice(errw, core.UncoveredFiles(m, append(append([]core.FileImports{}, res.files...), res.buildFiles...)))
+	writeLimitNotice(errw, core.HeuristicLimits(m, res.files))
+	writeBuildNotice(errw, res.buildNotes)
+	writeResolutionNotice(errw, core.LayerResolutions(m, res.files))
 	writePortScopeNotice(errw, core.InertPortScopes(m), m)
 	return code
 }
 
-// scan extracts, reads the shapes files and evaluates both rule families. Every
-// error is exit 2 (config, unreadable tree, resolution ambiguity, a shapes file
-// that is missing, excluded or unsplittable). shapes judges named files, not
-// imports (AC-FA-RULE-012): its findings join the import-rule findings, and the
-// merged list gets the one total order (SPEC-DET-001).
-func scan(root string, m core.Model) ([]core.FileImports, []core.Finding, error) {
+// scanResult is what one scan yields for the report and the notices.
+type scanResult struct {
+	files      []core.FileImports // scanned sources
+	buildFiles []core.FileImports // read build files with their edges (ADR-0046)
+	buildNotes []core.LimitNote   // the build notice
+	findings   []core.Finding
+}
+
+// scan extracts, reads the shapes and build files and evaluates the rule
+// families. Every error is exit 2 (config, unreadable tree, resolution
+// ambiguity, a shapes or build_edges glob without a file, an unsplittable file).
+// shapes judges named files, not imports (AC-FA-RULE-012); build edges run the
+// import rules on their own file list (ADR-0046 point 5). All findings join and
+// get the one total order (SPEC-DET-001).
+func scan(root string, m core.Model) (scanResult, error) {
 	ext := extract.New()
 	files, err := ext.Extract(root, m)
 	if err != nil {
-		return nil, nil, err
+		return scanResult{}, err
 	}
 	shapes, err := ext.Shapes(root, m)
 	if err != nil {
-		return nil, nil, err
+		return scanResult{}, err
+	}
+	build, err := ext.BuildEdges(root, m)
+	if err != nil {
+		return scanResult{}, err
 	}
 	findings, err := core.Evaluate(m, files)
 	if err != nil {
-		return nil, nil, err
+		return scanResult{}, err
 	}
+	buildFiles, buildNotes := core.BuildImports(m, build)
+	buildFindings, err := core.EvaluateBuild(m, buildFiles)
+	if err != nil {
+		return scanResult{}, err
+	}
+	findings = append(findings, buildFindings...)
 	findings = append(findings, core.EvaluateShapes(m, shapes, ".a-check.yml")...)
 	core.SortFindings(findings)
-	return files, findings, nil
+	return scanResult{files: files, buildFiles: buildFiles, buildNotes: buildNotes, findings: findings}, nil
 }
 
 // writePortScopeNotice reports the port globs that leave port-locality silent
@@ -298,6 +318,27 @@ func writeLimitNotice(errw io.Writer, limits []core.LimitNote) {
 	_, _ = fmt.Fprintln(errw, "  Abhilfe: Schreibweise ändern, resolution-Modus anpassen oder die Grenze bewusst hinnehmen.")
 }
 
+// writeBuildNotice reports the build-file statements that were read but could
+// not be judged as an edge — advisory, on stderr, after the limit notice and
+// before the resolution notice, exit code untouched (ADR-0046 point 6,
+// SPEC-CLI-001). It is apart from the limit notice: that one speaks about import
+// lines and stays tree-free; this one reads the module set. Its remedy line
+// carries the plugin boundary of #15 — shown when the notice is, not every run.
+func writeBuildNotice(errw io.Writer, notes []core.LimitNote) {
+	if len(notes) == 0 {
+		return
+	}
+	_, _ = fmt.Fprintf(errw, "Hinweis: %d Build-Abhängigkeit(en) bleiben unbeurteilt:\n", len(notes))
+	for i, n := range notes {
+		if i == noticeLimit {
+			_, _ = fmt.Fprintf(errw, "  … und %d weitere\n", len(notes)-noticeLimit)
+			break
+		}
+		_, _ = fmt.Fprintf(errw, "  %s:%d: %s\n", n.Path, n.Line, n.Form)
+	}
+	_, _ = fmt.Fprintln(errw, "  Abhilfe: modules ergänzen, Form ändern oder die Grenze bewusst hinnehmen — was ein Plugin oder ein Konventions-Plugin als Abhängigkeit einträgt, sieht a-check nicht.")
+}
+
 // mkImagePlaceholder steht im ERZEUGTEN Fragment anstelle eines Digests
 // (ADR-0030): das Binary kann den Digest des Image, in dem es laeuft, nicht
 // kennen — der Digest entsteht erst beim Push, das Binary ist vorher gebaut.
@@ -399,6 +440,11 @@ forbidden_constructs:
 #       - '"dependencies": { "react": "^18.2.0" }'
 markers:
   ignore_symbols: []
+# build_edges:                    # optional: Kanten aus build.gradle.kts (AC-FA-EXTRACT-002/ADR-0046) —
+#   dialect: gradle-kotlin        #   project(":a:b") und "gruppe:artefakt:version" in dependencies { }
+#   files: ["**/build.gradle.kts"] #  werden beurteilt wie Importe der Build-Datei. Modulverzeichnis:
+#   ignore_configurations: [kover] #  :a:b -> a/b oder eindeutiger Verzeichnisname; sonst modules:
+#   # modules: {":app": "application"}  # Wurzel-build.gradle.kts gehoert in composition_root.
 # resolution:                     # optional: Import-Symbol -> Schicht je Sprache (ADR-0016/ADR-0023)
 #   kotlin:                       # Multi-Modul (KMP/Gradle): mehrere Module, geteiltes package_base;
 #     mode: fixed-root            #   der interne FQN wird gegen die REALEN Dateien unter roots aufgeloest
