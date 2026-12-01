@@ -1,6 +1,6 @@
 // Package extract is the extraction adapter (ARC-003): it walks the source tree
 // and yields per-file imports text-heuristically (SPEC-EXTRACT-001), plus
-// forbidden-construct hits for port-impurity and raw-text construct hits for
+// forbidden_constructs hits (port-impurity / forbidden-construct) and raw-text construct hits for
 // construct-leak (ADR-0027). It is a heuristic, not a parser:
 // import-like lines in comments are stripped; the boundary is documented
 // (AC-QA-02), and `markers.ignore_symbols` provides an allowlist.

@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// Evaluate runs the nine hexagon rules (SPEC-RULE-001) on the extracted files
+// Evaluate runs the hexagon rules (SPEC-RULE-001) on the extracted files
 // against the model and returns a stably sorted finding list (SPEC-DET-001).
 // Per (file, import) the most specific rule wins (first match), so an import is
 // reported once. A non-nil error is a fail-closed resolution ambiguity

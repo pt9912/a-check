@@ -8,7 +8,7 @@ import (
 )
 
 // TestLayerLists_Issue16 — the issue's change forbidden_constructs: {app:
-// ["java.sql."]} loads and reports forbidden-construct (it was exit 2), and an
+// ["java.sql."]} loads and reports forbidden-construct, and an
 // allowlist on the domain reports a foreign import (AC-FA-RULE-014 Happy).
 func TestLayerLists_Issue16(t *testing.T) {
 	cfgText := `version: 1

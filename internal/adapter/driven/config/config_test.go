@@ -740,7 +740,7 @@ func TestShapesDecodeFailClosed(t *testing.T) { // AC-FA-RULE-012 negative: Exit
 }
 
 // allowed_imports: Strings und {pattern, match: regex} laden; jeder fail-closed-
-// Fall ist Exit 2 mit Schicht in der Meldung (AC-FA-RULE-014 Negative).
+// Fall ist ein Ladefehler mit dem Grund in der Meldung (AC-FA-RULE-014 Negative).
 func TestAllowedImportsDecode(t *testing.T) {
 	m, err := New().Load(write(t, fcBase+"allowed_imports:\n  core: [\"strings\", \"java.util.\", {pattern: 'kotlinx\\.serialization\\..*', match: regex}]\n"))
 	if err != nil {
@@ -758,6 +758,11 @@ func TestAllowedImportsDecode(t *testing.T) {
 		"Schluessel": {"  core: [{pattern: x, match: regex, zone: y}]\n", "unbekannter Schlüssel"},
 		"Regex":      {"  core: [{pattern: 'a(', match: regex}]\n", "Regex"},
 		"umhuellt":   {"  core: [{pattern: '\\Qa', match: regex}]\n", "umhüllt"},
+		"fuer sich":  {"  core: [{pattern: 'a)|(b', match: regex}]\n", "Regex \"a)|(b\""},
+		"doppelt":    {"  core: [{pattern: x, pattern: fmt, match: regex}]\n", "doppelter Schlüssel"},
+		"null":       {"  core: [{pattern: ~, match: regex}]\n", "pattern muss ein String sein"},
+		"Zahl im Obj": {"  core: [{pattern: 1.5, match: regex}]\n", "pattern muss ein String sein"},
+		"Liste":      {"  core: [{pattern: [fmt], match: regex}]\n", "pattern muss ein String sein"},
 		"Zahl":       {"  core: [42]\n", "kein String"},
 	} {
 		_, err := New().Load(write(t, fcBase+"allowed_imports:\n"+c[0]))

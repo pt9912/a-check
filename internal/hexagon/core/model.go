@@ -53,7 +53,8 @@ type FileImports struct {
 	Language string // source-language of this file (drives resolution, ADR-0016)
 	Imports  []Import
 	// ForbiddenHits are the LAYER-bound `forbidden_constructs` matches feeding
-	// port-impurity (AC-FA-RULE-004). Named apart from ConstructHits/Constructs
+	// port-impurity at role port and forbidden-construct at every other role
+	// (AC-FA-RULE-004, AC-FA-RULE-014). Named apart from ConstructHits/Constructs
 	// on purpose: those are the ZONE-bound `constructs` block (ADR-0027) — one
 	// name for both would blur exactly the distinction this code must keep.
 	ForbiddenHits []Import

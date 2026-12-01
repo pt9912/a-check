@@ -595,7 +595,8 @@ vollständige Schema steht in der [Spezifikation](../../spec/spezifikation.md).
 Port-Disziplin aus [`AC-FA-RULE-004`](../../spec/lastenheft.md#ac-fa-rule-004--port-disziplin-regel-port-impurity)),
 an jeder anderen `forbidden-construct`
 ([`AC-FA-RULE-014`](../../spec/lastenheft.md#ac-fa-rule-014)). Gemeldet wird je Muster und Datei
-**einmal**, an der ersten Zeile mit Treffer; Kommentare zählen nicht, Dateien unter
+**einmal**, an der ersten Zeile mit Treffer; in den C-Syntax-Sprachen zählen Kommentare nicht, in
+Python auch ein `#`-Kommentar (ausgewiesene Grenze, wie bei `constructs`); Dateien unter
 `composition_root` sind ausgenommen.
 
 ```yaml
@@ -630,7 +631,9 @@ allowed_imports:
 - Fremd heißt: das Ziel liegt in keiner Schicht. Importe in eigene Schichten regelt `edges`;
   Koordinaten aus Build-Dateien regelt `tech` — eine geschlossene Liste der Build-Abhängigkeiten
   leistet `shapes`. Ein interner Import, den a-check keiner Schicht zuordnen kann, gilt als fremd und
-  meldet sichtbar; die Abhilfe ist die Auflösung (`resolution`) oder ein Eintrag.
+  meldet sichtbar; die Abhilfe ist die Auflösung (`resolution`) oder ein Eintrag. Das gilt auch für
+  eine Zeile, die die Grenz-Diagnose als „unbeurteilt“ nennt (etwa ein relativer TypeScript-Import
+  ohne `mode: relative`): unbeurteilt bleibt sie für die Kanten-Regeln, die Allowlist sieht sie.
 
 Unbekannte Schicht, leere Liste, leerer Eintrag, ein Objekt ohne `match: regex` und eine nicht
 kompilierbare Regex sind Exit 2.
@@ -1241,7 +1244,7 @@ siehe „Dateien vom Scan ausnehmen" in Abschnitt 4.
 - **Kante (`edges`):** eine erlaubte gerichtete Abhängigkeit zwischen zwei Schichten (`from` → `to`).
 - **`adapter_sink`:** eine gemeinsame Senke, die alle Adapter importieren dürfen (Ausnahme von `lateral-adapter`).
 - **Sub-Einheit:** ein Unterverzeichnis innerhalb einer Adapter-Schicht — `lateral-adapter` trennt Sub-Einheiten, nie Dateinamen; Dateien direkt im Schicht-Root bilden eine gemeinsame Root-Einheit (eigene `.cpp`/`.h`-Paare melden nicht). Endungslose Importe (z. B. TypeScript `./b` oder Go-Paket-Pfade) gelten als eigene Einheit.
-- **`forbidden_constructs`:** je Schicht konfigurierte verbotene Text-Muster (für `port-impurity`). Nur für Schichten mit der Rolle `port`; ein Eintrag, der nie melden könnte (unbekannte Schicht, andere Rolle, leeres Muster, leere Liste), bricht mit Exit-Code 2 statt still zu wirken.
+- **`forbidden_constructs`:** je Schicht konfigurierte verbotene Text-Muster, an jeder Rolle — an einer Port-Schicht als `port-impurity`, an jeder anderen als `forbidden-construct` gemeldet. Ein Eintrag, der nie melden könnte (unbekannte Schicht, leeres Muster, leere Liste), bricht mit Exit-Code 2 ab (Abschnitt 4).
 - **Befund:** eine gemeldete Regelverletzung (Datei, Zeile, Regel, Meldung).
 - **`core-impurity` / `app-impurity` / `lateral-adapter` / `lateral-slice` / `tech-leak` / `port-impurity` / `port-direction-mismatch` / `port-locality` / `construct-leak` / `shape-unlisted` / `shape-differs` / `shape-unused` / `forbidden-construct` / `import-unlisted` / `wrong-direction` / `cycle`:** die geprüften Regeln — welche genau, sagt die Tabelle in Abschnitt 3.4.
 - **Zone (`constructs`):** das Pfad-Fragment (oder die Liste), in dem ein Roh-Text-Muster allein vorkommen darf; alles außerhalb ist `construct-leak`. Anders als eine **Schicht** ist eine Zone nicht an `layers` gebunden — sie gilt scan-weit.

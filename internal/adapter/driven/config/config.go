@@ -284,10 +284,9 @@ const forbiddenHint = "; das zonen-gebundene Gegenstueck ist constructs (nicht d
 	"erlaubt ein Muster NUR in seinen Zonen, scan-weit)"
 
 // validateForbidden fails closed on every forbidden_constructs entry that can
-// never report (ADR-0033, SPEC-CONF-001). Until now the block was passed through
-// unchecked and had four silent exits, all ending in exit 0 — the same
-// false-green class that languages, tech.adapter and constructs have long
-// rejected loudly.
+// never report (ADR-0033, SPEC-CONF-001): an unknown layer, an empty pattern, an
+// empty list — the same false-green class that languages, tech.adapter and
+// constructs reject loudly.
 //
 // Every role is evaluated (AC-FA-RULE-014, ADR-0049): the finding is
 // port-impurity at role port and forbidden-construct elsewhere, so the role is
@@ -749,23 +748,33 @@ func decodeAllowSpec(n yaml.Node) (core.AllowSpec, error) {
 		}
 		return core.AllowSpec{Pattern: n.Value}, nil
 	case yaml.MappingNode:
-		var pattern, match string
-		for i := 0; i+1 < len(n.Content); i += 2 {
-			k, v := n.Content[i].Value, n.Content[i+1].Value
-			switch k {
-			case "pattern":
-				pattern = v
-			case "match":
-				match = v
-			default:
-				return core.AllowSpec{}, fmt.Errorf("unbekannter Schlüssel %q im Eintrag (pattern, match)", k)
-			}
-		}
-		if match != "regex" {
-			return core.AllowSpec{}, fmt.Errorf("der Eintrag %q: match muss regex sein (ein String-Eintrag braucht kein Objekt)", pattern)
-		}
-		return core.AllowSpec{Pattern: pattern, Regex: true}, nil
+		return decodeAllowObject(n)
+	case yaml.AliasNode:
+		return core.AllowSpec{}, fmt.Errorf("der Eintrag ist ein YAML-Alias — bitte ausschreiben")
 	default:
 		return core.AllowSpec{}, fmt.Errorf("der Eintrag muss ein String oder {pattern, match: regex} sein")
 	}
+}
+
+// decodeAllowObject reads {pattern, match: regex}: both keys strings, no other
+// and no duplicate key, match mandatory.
+func decodeAllowObject(n yaml.Node) (core.AllowSpec, error) {
+	vals := map[string]string{}
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		k, v := n.Content[i].Value, n.Content[i+1]
+		if _, dup := vals[k]; dup {
+			return core.AllowSpec{}, fmt.Errorf("doppelter Schlüssel %q im Eintrag", k)
+		}
+		if k != "pattern" && k != "match" {
+			return core.AllowSpec{}, fmt.Errorf("unbekannter Schlüssel %q im Eintrag (pattern, match)", k)
+		}
+		if v.Kind != yaml.ScalarNode || v.Tag != "!!str" {
+			return core.AllowSpec{}, fmt.Errorf("%s muss ein String sein", k)
+		}
+		vals[k] = v.Value
+	}
+	if vals["match"] != "regex" {
+		return core.AllowSpec{}, fmt.Errorf("der Eintrag %q: match muss regex sein (ein String-Eintrag braucht kein Objekt)", vals["pattern"])
+	}
+	return core.AllowSpec{Pattern: vals["pattern"], Regex: true}, nil
 }

@@ -104,6 +104,8 @@ func layerListFindings(m Model, f FileImports, idx fileIndex) []Finding {
 		if imp.Pre || allowedBy(list, imp.Symbol) {
 			continue
 		}
+		// an ambiguous resolution (err) never reaches here: ruleFor ran over the
+		// same import first and Evaluate returned exit 2
 		if tl, _, err := importTarget(m, f, imp, idx); err == nil && tl == "" {
 			fs = append(fs, Finding{Path: f.Path, Line: imp.Line, Rule: "import-unlisted", Msg: "Schicht " + f.Layer + " erlaubt " + imp.Symbol + " nicht (allowed_imports)"})
 		}
