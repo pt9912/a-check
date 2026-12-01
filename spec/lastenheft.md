@@ -1,6 +1,6 @@
 # Lastenheft — a-check
 
-**Version:** 0.31.0
+**Version:** 0.32.0
 
 **Status:** Draft
 
@@ -498,6 +498,78 @@ Config (Sprache + Datei-Globs) gewählt.
 
 **Out-of-Scope:** vollständiges AST-Parsing; Toolchain-gestützte Backends (`go list`, `javac`/`jdeps`, Bytecode) sind ein opt-in-Re-Eval, nicht 0.1.0; Java-Wildcard-Imports (`import com.foo.*;`) werden heuristisch gegriffen (Symbol `com.foo.` mit Trailing-Dot), nicht expandiert; mehrere `import`-Statements auf **einer** Zeile werden nur einmal gegriffen (dokumentierte Heuristik-Grenze, `AC-QA-02`); relative Python-Importe (`from .`/`from ..`) werden nicht extrahiert — eine dokumentierte Grenze der Python-Extraktion (`AC-QA-02`), unabhängig vom gültigen `relative`-Auflösungs-Modus ([AC-FA-CONF-001](#ac-fa-conf-001--konfigurationsdatei-a-checkyml)), den Specifier-Sprachen wie TypeScript nutzen; Python-Mehrfach-Import in **einem** Statement (`import a, b`) wird nur als Erst-Treffer (`a`) gegriffen; die Subpaket-Form `from <paket> import <subpaket>` wird nur als `<paket>` gewertet und löst ggf. auf keine Schicht auf (dokumentierte Heuristik-Grenze, `AC-QA-02`); `__init__`-Re-Export-Semantik; import-ähnliche Zeilen in Docstrings (bestehende String-Grenze, `AC-QA-02`); C#-Typ-Aliasse auf generische Typen (`using L = List<int>;` — kein Namespace-Import, nicht gegriffen), `extern alias` und `global::`-qualifizierte Aliasse; C#-Namespace-**Deklarationen** (`namespace X;`/`namespace X { }`) werden nicht als Import gewertet; dynamisches TypeScript-`import()`/`require()` im Ausdruck (zeilenverankerte Heuristik, `AC-QA-02`); import-ähnliche Zeichenfolgen in Template-Literalen (Backticks) und JSX-Textzeilen von `.tsx`-Dateien (bestehende String-Grenze, `AC-QA-02`); Triple-Slash-Direktiven (`/// <reference path="…" />` — fallen dem Kommentar-Strip zu); JavaScript (`.js`/`.mjs`/`.cjs`) als eigener `languages`-Schlüssel; tsconfig-`paths`/`baseUrl`-Aliasse (nicht Teil des `relative`-Modus, [AC-FA-CONF-001](#ac-fa-conf-001--konfigurationsdatei-a-checkyml)); Node-Modul-Auflösung (Endungen/index-Dateien — keine Datei-Existenz-Probe; der Glob-Präfix-Match der Auflösung ist endungs-agnostisch, solange die `layers`-Globs verzeichnisbasiert sind, [AC-FA-CONF-001](#ac-fa-conf-001--konfigurationsdatei-a-checkyml)); TypeScript-Specifier, die `//` enthalten (URL-/Protokoll-Importe wie `https://…`) — sie fallen dem Kommentar-Strip zu (String-/Strip-Grenze, `AC-QA-02`; URL-ESM/Deno nicht unterstützt); kompakt geschriebene Formen ohne Whitespace nach `import`/`export` (`import{A}from'./b'`) werden nicht gegriffen (Formatter-Konvention; das Pflicht-Whitespace schützt den Keyword-Präfix-Ausschluss); als Fortsetzungszeile mehrzeiliger Imports wird nur die `} from '…'`-Form gegriffen — ein nacktes `from '…'` auf eigener Zeile nicht (von Formatern nicht erzeugt; `AC-QA-02`); die Extraktion von **Top-Level-Deklarationen** ist in 0.18.0 auf **Kotlin** begrenzt (übrige Backends: leeres Set); verschachtelte/Member-Deklarationen sowie Deklarationen in nicht gescanntem/generiertem Code werden nicht indiziert (`AC-QA-02`).
 
+### AC-FA-EXTRACT-002 — Kanten aus Build-Dateien (`build_edges`)
+
+<a id="ac-fa-extract-002"></a>
+
+**Verfeinert:** [AC-FA-EXTRACT-001](#ac-fa-extract-001--sprach-backends-für-die-import-extraktion) um
+eine zweite Kanten-Quelle neben den Importen. Anlass: In einem Gradle-Mehrmodulprojekt ist eine
+verbotene Kante oft zuerst eine Zeile in `build.gradle.kts`
+(`implementation(project(":adapters:persistence"))` im Domänenmodul); der Import folgt später oder
+nie (Reflexion, Dienstsuche, Laufzeit-Klassenpfad). `shapes`
+([AC-FA-RULE-012](#ac-fa-rule-012)) trifft die Zeile nur als Ganzes und ohne Schichtbegriff.
+
+**Beschreibung:** Ein optionaler Block `build_edges` nennt einen **Dialekt** (geschlossene Menge;
+heute `gradle-kotlin`), die **Build-Dateien** als Globs relativ zur Scan-Wurzel und optional eine
+Zuordnung **Gradle-Projektpfad → Verzeichnis** (`modules`) für Module, die nicht der Konvention
+`:a:b` → `a/b` folgen. a-check zerlegt jede genannte Datei text-heuristisch — Kommentare und
+Zeichenketten erkennt es vollständig, eine Gradle-Auswertung findet nicht statt — und liest in jedem
+`dependencies { … }`-Block jeden Aufruf `<konfiguration>(<ziel>)`. Zwei Zielformen sind **Kanten**:
+eine **Projektkante** `project("<pfad>")` (auch `project(path = "<pfad>")` und eingehüllt in
+`testFixtures(…)`, `platform(…)` oder `enforcedPlatform(…)`) und eine **Koordinate**
+`"<gruppe>:<artefakt>[:<version>]"`. Eine Projektkante wird beurteilt wie ein Import aus der
+Build-Datei auf das Modulverzeichnis: **Quellschicht** ist die Schicht der Build-Datei,
+**Zielschicht** die Schicht des Modulverzeichnisses, und es gelten dieselben Kanten- und
+Rollenregeln in derselben Reihenfolge wie für einen Import, `composition_root` eingeschlossen. Eine
+Koordinate ist ein Symbol `<gruppe>:<artefakt>`, das auf keine Schicht zeigt und nur `tech`-Muster
+treffen kann ([AC-FA-RULE-003](#ac-fa-rule-003--tech-kapselung-regel-tech-leak)). Jede Kante wird
+einzeln gemeldet, mit Datei und Zeile der Build-Datei. Eine Build-Datei, die in **keiner** Schicht
+liegt (etwa die Wurzel-`build.gradle.kts`, die nur aggregiert), liefert keine Kante. Eine Liste
+`ignore_configurations` nimmt Konfigurationen aus (etwa `kover`, `testImplementation`). Was im Block
+steht, aber keine der beiden Formen ist (Versionskatalog `libs.…`, Typesafe-Accessor `projects.…`,
+eine Vorlage `${…}` im Pfad, `files(…)`), und eine Projektkante, deren Modulverzeichnis im Baum
+nicht existiert, weist der Grenz-Hinweis aus
+([AC-QA-02](#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)). Was ein **Plugin** selbst als
+Abhängigkeit einträgt, sieht a-check nicht.
+
+**Akzeptanzkriterien:**
+
+- **Happy:** Given `build_edges: {dialect: gradle-kotlin, files: ["**/build.gradle.kts"]}`, Schichten
+  `domain` (`domain/**`, Rolle `domain`) und `persistence` (`adapters/persistence/**`, Rolle
+  `adapter`) und in `domain/build.gradle.kts` die Zeile `implementation(project(":adapters:persistence"))`,
+  when `a-check` läuft — ohne dass eine Quelldatei den Adapter importiert —, then ein Befund
+  `core-impurity` an `domain/build.gradle.kts` mit dieser Zeile, der die Projektkante nennt, und
+  Exit-Code 1.
+- **Boundary (erlaubte Kante, Hülle, Koordinate):** Given dieselbe Zeile in
+  `adapters/persistence/build.gradle.kts` auf `project(":domain")` und eine erlaubte Kante
+  `persistence → domain`, when `a-check` läuft, then kein Befund; given
+  `testImplementation(testFixtures(project(":adapters:persistence")))` im Domänenmodul, then derselbe
+  Befund wie im Happy-Pfad, sofern `testImplementation` nicht in `ignore_configurations` steht; given
+  `implementation("org.postgresql:postgresql:42.7.4")` im Domänenmodul und ein `tech`-Eintrag
+  `{pattern: "org.postgresql:", adapter: persistence}`, then ein Befund wie für einen Import des
+  Fremdpakets.
+- **Boundary (Grenze):** Given `implementation(libs.postgresql)` oder `implementation(projects.adapters.persistence)`
+  in einer Build-Datei einer Schicht, when `a-check` läuft, then **kein** Befund, aber ein Eintrag im
+  Grenz-Hinweis mit Datei, Zeile und Form; Exit-Code unberührt.
+- **Boundary (ohne Block):** Given eine Konfiguration ohne `build_edges`, when `a-check` läuft, then
+  ist die Ausgabe byte-gleich zu einer Version ohne diese Anforderung.
+- **Negative:** Given `build_edges` mit unbekanntem `dialect`, ohne oder mit leerem `files`, einem
+  Glob, der aus der Scan-Wurzel hinauszeigt, einem `modules`-Schlüssel, der nicht mit `:` beginnt,
+  einem `modules`-Verzeichnis, das leer ist oder aus der Scan-Wurzel hinauszeigt, einem leeren
+  Eintrag in `ignore_configurations` oder einem unbekannten Schlüssel, when `a-check` lädt, then
+  Exit-Code **2**; given ein `files`-Glob, der keine Datei trifft, eine getroffene Datei, die
+  `exclude` ausnimmt, oder eine Build-Datei, die sich nicht zerlegen lässt, when `a-check` scannt,
+  then Exit-Code **2**.
+- **Determinismus:** Given derselbe Baum, when `a-check` zweimal läuft, then ist die Ausgabe
+  byte-identisch ([AC-QA-01](#ac-qa-01--determinismus)).
+
+**Out-of-Scope:** weitere Dialekte (Groovy-DSL `build.gradle`, Maven-POM) — sie kommen mit ihrem
+Konsumenten; das Lesen von `settings.gradle.kts` (abweichende `projectDir` deckt `modules`), von
+Versionskatalogen und von `buildSrc`/Konventions-Plugins; jede Gradle-Auswertung (Konfigurations-
+Vererbung, transitive Abhängigkeiten, `subprojects { … }`-Injektion); eine Laufzeit-Meldung über die
+Plugin-Grenze bei jedem Lauf — sie steht in der Dokumentation, nicht in jeder Ausgabe; ein Ersatz für
+`shapes` — beide lassen sich auf dieselbe Datei anwenden.
+
 ### AC-FA-CLI-001 — Aufruf, Scan-Wurzel und Exit-Codes
 
 **Beschreibung:** `a-check [pfad]` prüft das Repo unter `pfad` (Default `/src`
@@ -609,6 +681,8 @@ Ein optionaler **`shapes`**-Block deklariert je Eintrag eine Datei-Menge mit ihr
 (`{files, dialect, mode}` mit `allow` und optionalem `unused: fail` bei `mode: allow-statements`
 bzw. `expect` bei `mode: exact`, [AC-FA-RULE-012](#ac-fa-rule-012)); fehlt er, entfallen die
 Befunde `shape-unlisted`, `shape-differs` und `shape-unused`.
+Ein optionaler **`build_edges`**-Block liest Projektkanten und Koordinaten aus Build-Dateien als
+zweite Kanten-Quelle ([AC-FA-EXTRACT-002](#ac-fa-extract-002)); fehlt er, gibt es nur Import-Kanten.
 Ein optionaler `resolution`-Block deklariert **je Sprache**, wie Import-Symbole auf Schichten
 aufgelöst werden — Map Sprache → `{mode, roots, package_base}`, `mode ∈ {path (Default),
 fixed-root, relative}` (`namespace` reserviert); fehlt er (oder eine Sprache darin), gilt
@@ -856,12 +930,14 @@ je Anforderung in §3/§4, die nur den jeweiligen AC begrenzen.
   in `d-migrate`), sondern ergänzt sie um die feingranularen Fitness-Functions, die der Compiler
   nicht abdeckt (laterale Adapter-Kanten, Port-Disziplin) — siehe §1.
 - `a-check` ist eine **Heuristik**, kein vollständiger Sprach-Parser
-  ([AC-QA-02](#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)). Sie arbeitet auf drei Ebenen:
+  ([AC-QA-02](#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)). Sie arbeitet auf vier Ebenen:
   extrahierte **Importe** (Schicht-, Kanten- und Tech-Regeln), **Roh-Text** gescannter Quellen
-  ([AC-FA-RULE-011](#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak)) und die
+  ([AC-FA-RULE-011](#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak)), die
   **normalisierte Anweisungsfolge** ausdrücklich benannter Dateien
-  ([AC-FA-RULE-012](#ac-fa-rule-012)). Auf keiner der drei Ebenen wertet sie die **Semantik**
-  der geprüften Sprache oder eines Build-Werkzeugs aus.
+  ([AC-FA-RULE-012](#ac-fa-rule-012)) und **Abhängigkeits-Aufrufe** im Text benannter Build-Dateien
+  ([AC-FA-EXTRACT-002](#ac-fa-extract-002)). Auf keiner der vier Ebenen wertet sie die **Semantik**
+  der geprüften Sprache oder eines Build-Werkzeugs aus; die einzige Build-Konvention, die sie
+  annimmt — Gradle-Projektpfad `:a:b` liegt in `a/b` —, ist durch Konfiguration überschreibbar.
 - Kein Auto-Fix/keine Reparatur von Architekturverstößen — es gibt keinen deterministisch
   ableitbaren Fix (siehe [AC-FA-CLI-002](#ac-fa-cli-002--architektur-graph-ausgabe)).
 
@@ -922,3 +998,4 @@ eine Zeile hier (Baseline-Regelwerk `grundlagen-source-precedence.md` §Spec-Str
 | 0.29.0 | 2026-10-07 | `AC-FA-RULE-012` um zwei **benannte** Dialekte erweitert: **`gomod`** (Anweisung = Direktive; ein Block `verb ( … )` ist eine Anweisung, seine Zeilen darin getrennt) und **`json`** (Anweisung = Mitglied des Wurzel-Objekts; Wurzel kein Objekt ⇒ Exit 2). Die Lexik ist fest im Werkzeug und aus der Grammatik der Formate abgeleitet, **nicht** vom Konsumenten konfigurierbar — das Out-of-Scope nennt die konfigurierbare Lexik jetzt ausdrücklich, statt „generischer Dialekt“. Die Meldung jedes `shape-*`-Befunds ist einzeilig und umkehrbar (Backslash, Zeilenende, Wagenrücklauf maskiert). Zwei neue Akzeptanzkriterien (Boundary `gomod`, Boundary `json`). Anlass: Maintainer-Anweisung; gemessen an den `go.mod`- und `package.json`-Dateien realer a-check-Konsumenten. |
 | 0.30.0 | 2026-10-07 | **Multi-Arch-Image:** `AC-FA-DIST-001` verteilt das Bild für **`linux/amd64` und `linux/arm64`**; der veröffentlichte Digest ist der des **Image-Index** (ein Pin, beide Plattformen), und veröffentlicht wird das auf jeder Plattform getestete Bild. Zwei neue Akzeptanzkriterien (Boundary Plattformen, Negative Plattform-Test); Out-of-Scope um weitere Plattformen, native Binaries und Attestierungen geschärft. `AC-FA-DIST-002`: der Spiegel kopiert den Index unverändert, die Gleichheits-Größe ist der **Index-Digest** statt des Config-Digests — er deckt alle Plattformen, und der GHCR-Digest löst damit auch auf dem Spiegel auf. Anlass: Maintainer-Anweisung (macOS mit Apple Silicon); gemessen an lokalen Builds und zwei lokalen Registries. |
 | 0.31.0 | 2026-11-05 | **CR „Port-Scope-Meldung je Schicht quittieren“** (GitHub-Issue #7) — neu **`AC-FA-CONF-002`**: ein `port`-Schicht-Objekt trägt optional `acknowledge: {port-scope: <Begründung>}`; die Meldung bleibt sichtbar, wird aber je quittierter Schicht **eine** Zeile mit Schichtname, Begründung, Zahl der Port-Globs und Ursache; eine **überflüssige** Quittierung wird gemeldet; Exit-Code und `port-locality` bleiben unverändert. Leere Begründung, fremder Schlüssel, fehlendes `role: port` und die Listen-Form sind Exit 2; ein älterer `a-check` lehnt den neuen Schlüssel ebenso ab (kein Warn-Level, keine Übergangsform). Nur die Port-Scope-Meldung; weitere Diagnosen ausdrücklich nicht zugesagt. `AC-FA-CONF-001` verweist auf den Schlüssel. |
+| 0.32.0 | 2026-12-01 | **CR „Kanten aus Build-Dateien“** (GitHub-Issue #15) — neu **`AC-FA-EXTRACT-002`**: ein optionaler `build_edges`-Block (Dialekt `gradle-kotlin`) liest in `dependencies { … }` jede Projektkante `project("…")` (auch in `testFixtures`/`platform`/`enforcedPlatform`) und jede Koordinate `"gruppe:artefakt[:version]"`; eine Projektkante wird beurteilt wie ein Import aus der Build-Datei auf das Modulverzeichnis (Konvention `:a:b` → `a/b`, überschreibbar per `modules`), eine Koordinate nur gegen `tech`. Je Kante ein Befund mit Zeile; Build-Dateien ohne Schicht liefern keine Kante; nicht erkannte Formen (`libs.…`, `projects.…`, Vorlagen) und fehlende Modulverzeichnisse stehen im Grenz-Hinweis; `ignore_configurations` nimmt Konfigurationen aus. Fail-closed wie `shapes`. `AC-FA-CONF-001` verweist auf den Block; **§5**: vier statt drei Ebenen, die eine angenommene Build-Konvention benannt. |

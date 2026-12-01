@@ -6,6 +6,19 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Added
+
+- **Kanten aus Build-Dateien:** ein optionaler Block `build_edges` (Dialekt `gradle-kotlin`) liest in
+  jedem `dependencies { … }` einer `build.gradle.kts` die Projektkanten (`project(":a:b")`, auch in
+  `testFixtures`/`platform`/`enforcedPlatform`) und Koordinaten (`"gruppe:artefakt:version"`,
+  `kotlin("…")`). Eine Projektkante wird beurteilt wie ein Import der Build-Datei auf das
+  Modulverzeichnis (`:a:b` → `a/b`, abweichend per `modules`) — dieselben Regeln, `edges`, `tech` und
+  `composition_root`; eine Koordinate meldet nur über `tech`. Jede Kante ist ein eigener Befund mit
+  Zeile. Versionskatalog, Projekt-Accessor, Vorlagen und unbekannte Formen stehen im Grenz-Hinweis;
+  `ignore_configurations` nimmt Konfigurationen wie `kover` aus. Was ein Plugin einträgt, sieht
+  a-check nicht. Ohne den Block ändert sich nichts; ein älteres a-check lehnt ihn ab — den Pin vor der
+  Konfiguration heben. Lastenheft 0.32.0 (AC-FA-EXTRACT-002), Spezifikation 0.42.0. (#15)
+
 ## [0.24.0] - 2026-11-06
 
 ### Added
