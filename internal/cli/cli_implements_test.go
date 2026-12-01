@@ -62,3 +62,17 @@ func TestImplements_ConfigErrors(t *testing.T) {
 		t.Fatalf("ohne Kotlin: Exit 2 erwartet, code %d: %s", code, errs)
 	}
 }
+
+// TestImplements_AmbiguityNotice — the same interface name in two layers is no
+// finding but a line of the text-model notice (review slice-238 L-4).
+func TestImplements_AmbiguityNotice(t *testing.T) {
+	tree := implTree()
+	tree["domain/src/main/kotlin/dev/example/app/Clock.kt"] = "package dev.example.app\n\ninterface Clock\n"
+	tree["adapters/persistence/src/main/kotlin/dev/example/persistence/SystemClock.kt"] = "package dev.example.app\n\nclass SystemClock : Clock\n"
+	code, out, errs := runCycles(t, implCfg+"implements:\n  - {iface_layer: app, impl_layer: adapter}\n", tree)
+	want := "Hinweis: 1 Stelle(n) des Kotlin-Textmodells bleiben unbeurteilt:\n" +
+		"  adapters/persistence/src/main/kotlin/dev/example/persistence/SystemClock.kt:3: Schnittstelle mehrdeutig (dev.example.app.Clock)\n"
+	if code != 0 || strings.Contains(out, "implements:") || !strings.Contains(errs, want) {
+		t.Fatalf("kein Befund, eine Hinweis-Zeile erwartet, code %d out %q:\n%s", code, out, errs)
+	}
+}

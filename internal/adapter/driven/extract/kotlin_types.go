@@ -233,7 +233,7 @@ func (c ktCursor) bodyAfterWhere(i int) int {
 		switch {
 		case c.items[i].kind == ikSpace:
 			if level == 0 && c.endingBreak(i) {
-				return -1
+				return c.bodyFrom(i) // Allman: the body brace on the next line
 			}
 		case c.is(i, "{") && level == 0:
 			return i
@@ -270,7 +270,7 @@ func (c ktCursor) declAt(i int) (core.TypeDecl, int, bool) {
 	}
 	h := c.skipHead(n)
 	if !c.is(h, ":") {
-		return d, c.bodyFrom(h), true
+		return d, c.bodyNoList(h), true
 	}
 	sl := c.readSupers(h + 1)
 	d.Supers = sl.names
@@ -281,6 +281,15 @@ func (c ktCursor) declAt(i int) (core.TypeDecl, int, bool) {
 		return d, c.bodyAfterWhere(sl.end + 1), true
 	}
 	return d, c.bodyFrom(sl.end), true
+}
+
+// bodyNoList finds the body of a declaration without a supertype list: after
+// a where clause, or directly after the head.
+func (c ktCursor) bodyNoList(h int) int {
+	if c.ident(h) && c.items[h].text == "where" {
+		return c.bodyAfterWhere(h + 1)
+	}
+	return c.bodyFrom(h)
 }
 
 // bodyFrom returns i' when the next code item at or after i is `{`, else -1.

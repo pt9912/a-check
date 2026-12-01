@@ -362,7 +362,7 @@ Jeder Befund nennt die Regel. Die Regeln und ihre Behebung:
 | `import-unlisted` | Eine Schicht mit `allowed_imports` (Abschnitt 4) importiert etwas Fremdes, das keiner ihrer Einträge erlaubt. | Den Import entfernen — oder, wenn er legitim ist, den Eintrag ergänzen. |
 | `wrong-direction` | Ein Import läuft entgegen einer erlaubten Schicht-Kante. | Die Kante in `edges` aufnehmen (falls legitim) oder den Import umdrehen. |
 | `cycle` | Nur mit `cycles: fail` (Abschnitt 4): eine Gruppe von Schichten erreicht einander über die Kanten des Codes gegenseitig — auch wenn jede Kante erlaubt ist. Die Meldung nennt einen kürzesten Zyklus mit je einer Fundstelle. | Eine Richtung auflösen: die Rückkante über einen Port oder eine gemeinsame tiefere Schicht führen; danach die nicht mehr gebrauchte Kante aus `edges` streichen. |
-| `implements` | Nur mit `implements` (Abschnitt 4): eine Kotlin-Klasse, ein `object` oder `enum` in einer Schicht, die `impl_layer` nennt, implementiert eine Schnittstelle aus einer Schicht, die `iface_layer` nennt — auch wenn der Import erlaubt ist. Die Meldung nennt Klasse, Schnittstelle und beide Schichten. | Die Schnittstelle in die Port-Schicht verschieben (sie ist ein Port) oder die Implementierung in die Schicht, der die Schnittstelle gehört. |
+| `implements` | Nur mit `implements` (Abschnitt 4): eine Kotlin-Klasse, ein `object` oder `enum` in einer Schicht, die `impl_layer` trifft, implementiert eine Schnittstelle aus einer Schicht, die `iface_layer` trifft — auch wenn der Import erlaubt ist. Die Meldung nennt Klasse, Schnittstelle und beide Schichten. | Die Schnittstelle in die Port-Schicht verschieben (sie ist ein Port) oder die Implementierung in die Schicht, der die Schnittstelle gehört. |
 
 > **Vertical-Slice-Regeln (`lateral-slice`/`port-locality`) — Config-Disziplin.** Beide leiten
 > Slice- und Port-Scope aus den `layers`-Globs ab und setzen voraus, dass die betroffenen
@@ -931,9 +931,11 @@ adapters/persistence/…/SystemClock.kt:5: implements: SystemClock implementiert
 ```
 
 Steht dieselbe Schnittstelle in Dateien verschiedener Schichten (`expect`/`actual`), meldet der
-Hinweis des Kotlin-Textmodells `Schnittstelle mehrdeutig (…)` statt eines Befunds. Grenzen: ein
-`by`-Ausdruck mit `{` (`by lazy { … }`) beendet die Liste, und ein gleichnamiger Typ außerhalb der
-gescannten Kotlin-Dateien verdeckt nichts. Java ist ausgenommen; ohne Kotlin in `languages` ist der
+Hinweis des Kotlin-Textmodells `Schnittstelle mehrdeutig (…)` statt eines Befunds. Eine
+Schnittstelle, die eine andere erweitert (`interface TimedClock : Clock`), ist kein Befund. Grenzen:
+ein `by`-Ausdruck mit `{` (`by Clock { … }`, `by object : X { … }`) beendet die Liste, und darin
+verschachtelte Deklarationen tragen dann einen kürzeren vollen Namen; ein gleichnamiger Typ außerhalb
+der gescannten Kotlin-Dateien verdeckt nichts. Java ist ausgenommen; ohne Kotlin in `languages` ist der
 Block ein Konfigurationsfehler (Exit-Code 2).
 
 **Kanten aus Build-Dateien (`build_edges`).** In einem Gradle-Mehrmodulprojekt steht eine

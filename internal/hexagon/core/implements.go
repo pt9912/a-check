@@ -158,16 +158,34 @@ func ImplementsFindings(m Model, files []FileImports) ([]Finding, []LimitNote) {
 	var out []Finding
 	var notes []LimitNote
 	for _, f := range files {
-		if f.Layer == "" || matchesAny(f.Path, m.CompositionRoot) {
+		if !judged(m, f) {
 			continue
 		}
 		for _, d := range f.Types {
+			if d.Interface {
+				continue // an interface extending another is no implementation (AC-FA-RULE-015 Out-of-Scope)
+			}
 			fs, ns := declFindings(m, f, d, idx)
 			out = append(out, fs...)
 			notes = append(notes, ns...)
 		}
 	}
 	return out, notes
+}
+
+// judged reports whether the rule judges the declarations of f: a file in a
+// layer that impl_layer of an entry names, outside composition_root. Only these
+// can carry a finding, so only these carry an ambiguity place.
+func judged(m Model, f FileImports) bool {
+	if f.Layer == "" || matchesAny(f.Path, m.CompositionRoot) {
+		return false
+	}
+	for _, e := range m.Implements {
+		if layerMatches(f.Layer, e.ImplLayer, m) {
+			return true
+		}
+	}
+	return false
 }
 
 func declFindings(m Model, f FileImports, d TypeDecl, idx map[string][]typeEntry) ([]Finding, []LimitNote) {

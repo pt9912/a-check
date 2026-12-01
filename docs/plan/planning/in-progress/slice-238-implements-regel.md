@@ -48,8 +48,8 @@ Import-Kante erlaubt ist.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `internal/adapter/driven/extract/` (Kotlin-Lexer) | update | Art, Supertypen |
-| `internal/hexagon/core/model.go`, `rules.go` | update | Regel `implements` |
+| `internal/adapter/driven/extract/kotlin_types.go` (neu), `kotlin_names.go`, `extract.go` | neu / update | Art, Supertypen, ein Lexer-Lauf je Datei |
+| `internal/hexagon/core/implements.go` (neu), `model.go` | neu / update | Regel `implements`, Typ-Index, Auflösung |
 | `internal/adapter/driven/config/config.go` | update | Schema |
 | `internal/cli/cli.go` | update | Befunde und Mehrdeutigkeit in die Ausgabe |
 | Tests, Doku | update | Fixture aus #19; neue Regel in den vier Katalogen ([SPEC-RULE-001](../../../../spec/spezifikation.md#spec-rule-001--regel-auswertung), Handbuch §3.4, Glossar, READMEs) |
@@ -85,7 +85,9 @@ welle-19.*
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** `KERN` (Achsen 1, 2, 3 ✓), `ADAPT` (Achsen 2, 3 ✓),
-`USER` (Achsen 2, 3 ✓).
+`USER` (Achsen 2, 3 ✓; Handbuch und READMEs), `SPEC` (Achsen 1, 2, 3 ✓; Spezifikation 0.46.0 nach dem
+Review). **`internal/cli/`** (Verdrahtung der Befunde) hat in der Modus-Deklaration keine Zeile —
+`BEO-HARNESS/composition-root-ohne-sub-area`, zweites Auftreten (Review slice-238 L-5).
 
 **Vorgelagert — offene Beobachtungen sichten** (2026-12-01): `BEO-SPEC/lexik-vertrag-ohne-sprach-gegenprobe`
 (2×) — die Umsetzung misst den Lexik-Vertrag aus dem Anforderungs-Slice an Fixtures je Sprache;

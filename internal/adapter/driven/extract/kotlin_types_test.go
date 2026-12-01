@@ -80,6 +80,16 @@ func TestKotlinTypes_Table(t *testing.T) {
 			cls("A", "B"), {Display: "C", Full: "p.A.C", Iface: true, Enclosing: []string{"p.A"}}}},
 		{"body after where (L-20)", "class A<T> : B where T : Any {\n    interface I\n}", []declView{
 			cls("A", "B"), {Display: "I", Full: "p.A.I", Iface: true, Enclosing: []string{"p.A"}}}},
+		{"annotation with use-site target", "class A @param:Named(\"x\") constructor() : Clock", []declView{cls("A", "Clock")}},
+		{"body after where without a list (L-1)", "class A<T> where T : Any {\n    interface I\n}", []declView{
+			cls("A"), {Display: "I", Full: "p.A.I", Iface: true, Enclosing: []string{"p.A"}}}},
+		{"Allman body after where (L-1)", "class A<T> : B where T : Any\n{\n    interface I\n}", []declView{
+			cls("A", "B"), {Display: "I", Full: "p.A.I", Iface: true, Enclosing: []string{"p.A"}}}},
+		{"expect and actual", "expect interface Clock\nactual class SystemClock : Clock", []declView{
+			{Display: "Clock", Full: "p.Clock", Iface: true}, cls("SystemClock", "Clock")}},
+		{"semicolon ends the list", "class A : Q; typealias R = Map<K, V>", []declView{cls("A", "Q")}},
+		{"unbalanced closing bracket ends the list", "val o = foo(object : Clock)(x, Other)\nclass B", []declView{
+			{Display: "object", Supers: []string{"Clock"}}, cls("B")}},
 		{"qualified supertype", "class A : dev.example.app.Clock", []declView{cls("A", "dev.example.app.Clock")}},
 		{"leading comma on the next line", "class A :\n    B\n    , C {\n}", []declView{cls("A", "B", "C")}},
 		{"trailing comma", "class A :\n    B,\n    C,\n{\n}", []declView{cls("A", "B", "C")}},

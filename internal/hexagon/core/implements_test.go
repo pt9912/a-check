@@ -141,3 +141,39 @@ func TestNewImplements(t *testing.T) {
 		t.Fatalf("unbekannter Wert: Fehler erwartet, got %v", err)
 	}
 }
+
+// TestImplements_ContractConditions — each condition of the contract carries a
+// case (review slice-238 M-3): an interface extending another is no finding;
+// star imports in package-name order; a layer name before a role; one finding
+// per declaration and interface; an ambiguity only where the rule judges.
+func TestImplements_ContractConditions(t *testing.T) {
+	m := implModel(appToAdapter())
+	app := iface("app/Clock.kt", "app", "dev.app", "Clock")
+	sc := KotlinScope{Package: "dev.p", Explicit: map[string]string{"Clock": "dev.app.Clock"}}
+	ext := FileImports{Path: "persistence/T.kt", Layer: "persistence", Scope: sc,
+		Types: []TypeDecl{{FullName: "dev.p.TimedClock", Display: "TimedClock", Interface: true, Line: 2, Supers: []string{"Clock"}}}}
+	if got, _ := ImplementsFindings(m, []FileImports{app, ext}); got != nil {
+		t.Fatalf("Schnittstelle erweitert Schnittstelle: nichts erwartet, got %+v", got)
+	}
+	domainClock := iface("domain/Clock.kt", "domain", "dev.b", "Clock")
+	stars := impl("persistence/S.kt", "persistence", KotlinScope{Package: "dev.p", Stars: []string{"dev.b", "dev.app"}}, "Clock")
+	if got, _ := ImplementsFindings(m, []FileImports{app, domainClock, stars}); len(got) != 1 {
+		t.Fatalf("Stern-Importe in Paketname-Reihenfolge (dev.app vor dev.b): ein Befund erwartet, got %+v", got)
+	}
+	named := Model{Layers: []Layer{{Name: "app", Role: "app"}, {Name: "adapter", Role: "app"}, {Name: "persistence", Role: "adapter"}},
+		Implements: []ImplementsEntry{{IfaceLayer: "app", ImplLayer: "adapter"}}}
+	if got, _ := ImplementsFindings(named, []FileImports{app, impl("persistence/I.kt", "persistence", sc, "Clock")}); got != nil {
+		t.Fatalf("Schichtname vor Rolle: persistence ist nicht gemeint, got %+v", got)
+	}
+	if got, _ := ImplementsFindings(named, []FileImports{app, impl("adapter/I.kt", "adapter", sc, "Clock")}); len(got) != 1 {
+		t.Fatalf("Schichtname vor Rolle: Schicht adapter gemeint, got %+v", got)
+	}
+	twice := impl("persistence/I.kt", "persistence", sc, "Clock", "dev.app.Clock")
+	if got, _ := ImplementsFindings(implModel(appToAdapter(), ImplementsEntry{IfaceLayer: "app", ImplLayer: "persistence"}), []FileImports{app, twice}); len(got) != 1 {
+		t.Fatalf("je Deklaration und Schnittstelle ein Befund, got %+v", got)
+	}
+	ambiguous := []FileImports{app, iface("domain/Clock.kt", "domain", "dev.app", "Clock"), impl("domain/I.kt", "domain", sc, "Clock")}
+	if _, notes := ImplementsFindings(m, ambiguous); notes != nil {
+		t.Fatalf("Mehrdeutigkeit nur, wo die Regel beurteilt: nichts erwartet, got %+v", notes)
+	}
+}
