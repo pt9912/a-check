@@ -8,6 +8,12 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 ### Added
 
+- **Zyklen zwischen Schichten:** mit `cycles: fail` meldet a-check jede Gruppe von Schichten, die
+  einander über die Kanten des Codes gegenseitig erreichen, als einen Befund `cycle` — auch wenn
+  jede einzelne Kante erlaubt ist. Die Meldung nennt einen kürzesten Zyklus mit je einer Fundstelle
+  (`Zyklus app -> billing -> app (…)`); Build-Kanten zählen mit. `--print-graph` nennt auf stderr
+  einen Zyklus, den schon die konfigurierten Kanten bilden. Ohne den Schlüssel ändert sich nichts.
+  Lastenheft 0.33.0 (AC-FA-RULE-013), Spezifikation 0.43.0. (#21)
 - **Kanten aus Build-Dateien:** ein optionaler Block `build_edges` (Dialekt `gradle-kotlin`) liest in
   jedem `dependencies { … }` einer `build.gradle.kts` die Projektkanten (`project(":a:b")`, auch in
   `testFixtures`/`platform`/`enforcedPlatform`) und Koordinaten (`"gruppe:artefakt:version"`,

@@ -30,6 +30,8 @@ by a single config file. Seven universal rules, each one requirement in the
   ([AC-FA-RULE-007](spec/lastenheft.md#ac-fa-rule-007--rolle-app-und-strenge-domain))
 - `port-direction-mismatch` — an adapter talks only to ports of **its** direction (optional `driving`/`driven` dimension, orthogonal to the role)
   ([AC-FA-RULE-008](spec/lastenheft.md#ac-fa-rule-008--richtungs-dimension-regel-port-direction-mismatch))
+- optional `cycle` — no cycle between layers over the edges the code really has, even if each edge is allowed
+  ([AC-FA-RULE-013](spec/lastenheft.md#ac-fa-rule-013))
 
 Imports are extracted **text-heuristically** per language (C++/Go/Rust/Kotlin/Java/Python/C#/TypeScript)
 ([AC-FA-EXTRACT-001](spec/lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion)).

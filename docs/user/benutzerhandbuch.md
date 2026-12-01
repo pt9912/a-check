@@ -1,6 +1,6 @@
 # Benutzerhandbuch: a-check
 
-**Handbuch-Version:** 1.49 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-01 ·
+**Handbuch-Version:** 1.50 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-01 ·
 **Autor:** pt9912 (Maintainer)
 
 ---
@@ -580,7 +580,7 @@ bildet auf eine Liste von Datei-Globs ab, z. B. `cpp: ["**/*.h", "**/*.cpp"]`,
 `rust: ["**/*.rs"]`, `kotlin: ["**/*.kt"]`, `java: ["**/*.java"]`, `python: ["**/*.py"]`,
 `csharp: ["**/*.cs"]`, `typescript: ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"]`.
 **Optionalblöcke:** `adapter_sink`, `tech`, `composition_root`, `allow`,
-`forbidden_constructs`, `constructs`, `shapes`, `build_edges`, `markers`, `resolution`, `exclude`. Fehlt ein Optionalblock, entfällt die
+`forbidden_constructs`, `constructs`, `shapes`, `build_edges`, `cycles`, `markers`, `resolution`, `exclude`. Fehlt ein Optionalblock, entfällt die
 zugehörige Prüfung (kein stiller Standardwert) — fehlt z. B. `adapter_sink`,
 darf **kein** Adapter einen anderen importieren (strengere Auslegung). Das
 vollständige Schema steht in der [Spezifikation](../../spec/spezifikation.md).
@@ -821,6 +821,23 @@ hinauszeigt, keine reguläre Datei ist, einen Symlink irgendwo im Pfad hat (er w
 verfolgt) oder dieselbe Datei ist wie eine geprüfte (auch über einen Hardlink); oder eine geprüfte Datei bzw. die Sollform-Datei sich nicht zerlegen lässt (offener Block, offene Zeichenkette). a-check prüft **Text nach Normalisierung**,
 nicht die Gradle-Semantik: Was ein erlaubtes Plugin selbst einträgt, sieht es nicht — dafür
 braucht es eine Prüfung im Build.
+
+**Zyklen zwischen Schichten (`cycles: fail`).** `edges` beurteilt jede Kante einzeln. Erlaubt die
+Konfiguration beide Richtungen zwischen zwei Schichten — oder öffnet eine `allow`-Sonderkante die
+Rückrichtung —, ist ein Zyklus zwischen ihnen mit keiner einzelnen Kante falsch. `cycles: fail`
+prüft deshalb den Graphen der Kanten, die im Code **tatsächlich** vorkommen (Importe und, mit
+`build_edges`, Build-Kanten), und meldet jede Gruppe von Schichten, die einander gegenseitig
+erreichen, als **einen** Befund:
+
+```text
+app/…/Pricing.kt:3: cycle: Zyklus app -> billing -> app (app -> billing: app/…/Pricing.kt:3; billing -> app: billing/…/Invoice.kt:3)
+```
+
+Genannt wird ein kürzester Zyklus ab der alphabetisch ersten Schicht, je Kante mit einer
+Fundstelle; hat die Gruppe mehr Schichten, folgt `; Gruppe: …`. Kanten innerhalb einer Schicht,
+aus Dateien ohne Schicht und aus `composition_root` zählen nicht. Unabhängig vom Schalter nennt
+`--print-graph` auf stderr einen Zyklus, den schon die **konfigurierten** Kanten bilden — der
+Hinweis ändert keinen Exit-Code.
 
 **Kanten aus Build-Dateien (`build_edges`).** In einem Gradle-Mehrmodulprojekt steht eine
 verbotene Kante oft zuerst in der Build-Datei — `implementation(project(":adapters:persistence"))`
@@ -1265,3 +1282,4 @@ und die [Spezifikation](../../spec/spezifikation.md); ein Überblick steht in de
 | 1.47 | 2026-10-07 | §1 neuer Abschnitt „macOS: Docker Desktop und Colima“: gezogene Plattform (`linux/arm64` auf Apple Silicon) und wie man sie prüft, was das Projekt geprüft hat und was nicht, freigegebene Verzeichnisse beider Laufzeiten (Docker Desktop: Mount-Fehler; Colima: leeres `/src`, Mount wirkt erst beim Start und ersetzt `$HOME`), Colima-Architektur nach dem Anlegen fest. slice-220. |
 | 1.48 | 2026-11-06 | §2: **Port-Scope-Hinweis je Schicht quittieren** — `acknowledge: {port-scope: <Begründung>}` am Schicht-Objekt macht den Hinweis kürzer statt stumm (eine Zeile je Schicht), eine überflüssige Quittierung wird gemeldet, Konfigurationsfehler sind Exit 2, ein älteres a-check lehnt den Schlüssel ab. Lastenheft 0.31.0 ([AC-FA-CONF-002](../../spec/lastenheft.md#ac-fa-conf-002--port-scope-meldung-je-schicht-quittieren)), Spez 0.41.0, slice-230. |
 | 1.49 | 2026-12-01 | §4 neuer Absatz **„Kanten aus Build-Dateien (`build_edges`)“**: Projektkanten und Koordinaten aus `dependencies { … }` einer `build.gradle.kts` werden beurteilt wie Importe der Build-Datei; Modulverzeichnis aus `modules`, sonst `:a:b` → `a/b` oder der eindeutige Verzeichnisname; die Wurzel gehört in `composition_root`, Testabhängigkeiten zählen (`ignore_configurations`); der Build-Hinweis nennt, was nicht gelesen werden kann, und die Plugin-Grenze; Pin vor der Konfiguration heben. Optionalblock-Liste um `build_edges` ergänzt. |
+| 1.50 | 2026-12-01 | §4 neuer Absatz **„Zyklen zwischen Schichten (`cycles: fail`)“**: ein Befund `cycle` je Gruppe gegenseitig erreichbarer Schichten über die beobachteten Kanten (Importe, Build-Kanten), kanonischer Zyklus mit Fundstellen; `--print-graph` nennt Zyklen der konfigurierten Kanten auf stderr. Optionalblock-Liste um `cycles` ergänzt. |
