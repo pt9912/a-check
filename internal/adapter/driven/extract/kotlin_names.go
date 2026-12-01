@@ -185,7 +185,39 @@ func (r nameReader) qualifiedNames(src string) ([]core.Import, []core.Limit) {
 	if err != nil {
 		return nil, []core.Limit{{Line: 1, Form: formUnlexable}}
 	}
+	return r.names(ktItems(toks))
+}
+
+// kotlinText is what the text model reads from one Kotlin file.
+type kotlinText struct {
+	names []core.Import
+	notes []core.Limit
+	types []core.TypeDecl
+	scope core.KotlinScope
+}
+
+// readKotlinText lexes src once and runs the readers the model switches on:
+// names with qualified_names, declarations with implements. A file the lexer
+// cannot read is one note; its imports stay with the line extraction.
+func readKotlinText(src string, m core.Model) kotlinText {
+	toks, err := lexKotlin(src)
+	if err != nil {
+		return kotlinText{notes: []core.Limit{{Line: 1, Form: formUnlexable}}}
+	}
 	items := ktItems(toks)
+	var t kotlinText
+	if m.QualifiedNames {
+		r := nameReader{pkgBase: m.Resolution["kotlin"].PackageBase, m: m}
+		t.names, t.notes = r.names(items)
+	}
+	if len(m.Implements) > 0 {
+		t.types, t.scope = kotlinTypes(items)
+	}
+	return t
+}
+
+// names reads the names of lexed items.
+func (r nameReader) names(items []ktItem) ([]core.Import, []core.Limit) {
 	header := headerLines(items)
 	var names []core.Import
 	var notes []core.Limit

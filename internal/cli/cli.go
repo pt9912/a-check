@@ -128,7 +128,7 @@ func Run(args []string, out, errw io.Writer) int {
 	code := report.New(out, errw).Report(res.findings)
 	writeCoverageNotice(errw, core.UncoveredFiles(m, append(append([]core.FileImports{}, res.files...), res.buildFiles...)))
 	writeLimitNotice(errw, core.HeuristicLimits(m, res.files))
-	writeTextModelNotice(errw, core.TextModelNotes(res.files))
+	writeTextModelNotice(errw, core.TextModelNotes(res.files, res.textNotes...))
 	writeBuildNotice(errw, res.buildNotes)
 	writeResolutionNotice(errw, core.LayerResolutions(m, res.files))
 	writePortScopeNotice(errw, core.InertPortScopes(m), m)
@@ -140,6 +140,7 @@ type scanResult struct {
 	files      []core.FileImports // scanned sources
 	buildFiles []core.FileImports // read build files with their edges (ADR-0046)
 	buildNotes []core.LimitNote   // the build notice
+	textNotes  []core.LimitNote   // text-model places the rule implements derives (ADR-0050 point 7)
 	findings   []core.Finding
 }
 
@@ -174,9 +175,11 @@ func scan(root string, m core.Model) (scanResult, error) {
 	}
 	findings = append(findings, buildFindings...)
 	findings = append(findings, core.CycleFindings(m, files, buildFiles)...)
+	implFindings, textNotes := core.ImplementsFindings(m, files)
+	findings = append(findings, implFindings...)
 	findings = append(findings, core.EvaluateShapes(m, shapes, ".a-check.yml")...)
 	core.SortFindings(findings)
-	return scanResult{files: files, buildFiles: buildFiles, buildNotes: buildNotes, findings: findings}, nil
+	return scanResult{files: files, buildFiles: buildFiles, buildNotes: buildNotes, textNotes: textNotes, findings: findings}, nil
 }
 
 // writePortScopeNotice reports the port globs that leave port-locality silent

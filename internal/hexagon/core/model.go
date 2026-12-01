@@ -82,6 +82,10 @@ type FileImports struct {
 	// cannot read. Diagnostic only, apart from Limits, whose notice speaks about
 	// import lines and stays tree-free.
 	TextNotes []Limit
+	// Types and Scope are the Kotlin declarations with their supertypes and the
+	// file's lookup scope (ADR-0050 points 4–5); filled only with implements.
+	Types []TypeDecl
+	Scope KotlinScope
 }
 
 // ResolutionConfig is how one language's import symbols resolve to layers
@@ -172,6 +176,7 @@ type Model struct {
 	BuildEdges      *BuildEdges                 // edges from build files (AC-FA-EXTRACT-002, ADR-0046); nil without the block
 	Cycles          bool                        // cycles: fail — the rule cycle is on (AC-FA-RULE-013, ADR-0048)
 	QualifiedNames  bool                        // qualified_names: [kotlin] — names without import are edges (AC-FA-EXTRACT-003, ADR-0050)
+	Implements      []ImplementsEntry           // where implemented interfaces may come from (AC-FA-RULE-015, ADR-0050)
 }
 
 // TechMatches reports whether any tech pattern matches sym — the test a
@@ -185,10 +190,11 @@ func (m Model) TechMatches(sym string) bool {
 	return false
 }
 
-// TextModelNotes flattens the Kotlin text-model places of all files into the
+// TextModelNotes flattens the Kotlin text-model places of all files — plus the
+// extra places the rule implements derives from the type index — into the
 // notice order: path, line, form; byte-equal entries once (SPEC-CLI-001).
-func TextModelNotes(files []FileImports) []LimitNote {
-	var out []LimitNote
+func TextModelNotes(files []FileImports, extra ...LimitNote) []LimitNote {
+	out := append([]LimitNote(nil), extra...)
 	for _, f := range files {
 		for _, n := range f.TextNotes {
 			out = append(out, LimitNote{Path: f.Path, Line: n.Line, Form: n.Form})

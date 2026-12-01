@@ -102,6 +102,34 @@ type yamlConfig struct {
 	AllowedImports  map[string][]yaml.Node    `yaml:"allowed_imports"` // erlaubte fremde Importe je Schicht (ADR-0049)
 	Cycles          yaml.Node                 `yaml:"cycles"`      // Zyklen zwischen Schichten (ADR-0048); roh, damit leer und null von fehlend unterscheidbar sind
 	QualifiedNames  yaml.Node                 `yaml:"qualified_names"` // voll qualifizierte Namen als Kanten (ADR-0050); roh wie cycles
+	Implements      yaml.Node                 `yaml:"implements"`      // Herkunft implementierter Schnittstellen (ADR-0050); roh, damit eine leere Liste ein Fehler ist
+}
+
+// decodeImplementsEntry decodes one implements entry strictly by hand —
+// yaml.Node.Decode does not inherit KnownFields: an object with exactly the two
+// string keys iface_layer and impl_layer.
+func decodeImplementsEntry(c *yaml.Node) (core.ImplementsEntry, error) {
+	if c.Kind != yaml.MappingNode {
+		return core.ImplementsEntry{}, fmt.Errorf("erwartet ein Objekt {iface_layer, impl_layer}")
+	}
+	vals := map[string]string{}
+	for i := 0; i+1 < len(c.Content); i += 2 {
+		k, v := c.Content[i].Value, c.Content[i+1]
+		if k != "iface_layer" && k != "impl_layer" {
+			return core.ImplementsEntry{}, fmt.Errorf("unbekannter Schlüssel %q", k)
+		}
+		if _, dup := vals[k]; dup {
+			return core.ImplementsEntry{}, fmt.Errorf("doppelter Schlüssel %q", k)
+		}
+		if v.Kind != yaml.ScalarNode || v.Tag != "!!str" || v.Value == "" {
+			return core.ImplementsEntry{}, fmt.Errorf("%s muss ein nicht leerer String sein", k)
+		}
+		vals[k] = v.Value
+	}
+	if vals["iface_layer"] == "" || vals["impl_layer"] == "" {
+		return core.ImplementsEntry{}, fmt.Errorf("iface_layer und impl_layer sind Pflicht")
+	}
+	return core.ImplementsEntry{IfaceLayer: vals["iface_layer"], ImplLayer: vals["impl_layer"]}, nil
 }
 
 // Adapter implements port.ConfigPort.
@@ -220,6 +248,34 @@ func decodeSwitches(m *core.Model, yc yamlConfig, path string) error {
 		return err
 	}
 	m.QualifiedNames = qn
+	return decodeImplements(m, yc.Implements, yc.Languages, path)
+}
+
+// decodeImplements reads implements (AC-FA-RULE-015, ADR-0050 point 6): a
+// non-empty list of entries with exactly iface_layer and impl_layer, each a
+// layer name or the effective role of a layer, and Kotlin must be scanned.
+func decodeImplements(m *core.Model, n yaml.Node, langs map[string][]string, path string) error {
+	if n.Kind == 0 {
+		return nil
+	}
+	if n.Kind != yaml.SequenceNode || len(n.Content) == 0 {
+		return fmt.Errorf("%s: implements: erwartet eine nicht leere Liste von {iface_layer, impl_layer}", path)
+	}
+	if _, ok := langs["kotlin"]; !ok {
+		return fmt.Errorf("%s: implements: kotlin wird nicht gescannt (languages)", path)
+	}
+	var entries []core.ImplementsEntry
+	for i, c := range n.Content {
+		e, err := decodeImplementsEntry(c)
+		if err != nil {
+			return fmt.Errorf("%s: implements[%d]: %w", path, i, err)
+		}
+		entries = append(entries, e)
+	}
+	if err := core.NewImplements(entries, *m); err != nil {
+		return fmt.Errorf("%s: %w", path, err)
+	}
+	m.Implements = entries
 	return nil
 }
 

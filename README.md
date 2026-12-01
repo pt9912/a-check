@@ -34,6 +34,8 @@ by a single config file. Seven universal rules plus optional ones, each one requ
   ([AC-FA-RULE-014](spec/lastenheft.md#ac-fa-rule-014))
 - optional `cycle` — no cycle between layers over the edges the code really has, even if each edge is allowed
   ([AC-FA-RULE-013](spec/lastenheft.md#ac-fa-rule-013))
+- optional `implements` — a Kotlin class implements no interface from a layer not meant for it (an interface in `app` instead of a port)
+  ([AC-FA-RULE-015](spec/lastenheft.md#ac-fa-rule-015))
 
 Imports are extracted **text-heuristically** per language (C++/Go/Rust/Kotlin/Java/Python/C#/TypeScript)
 ([AC-FA-EXTRACT-001](spec/lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion)).

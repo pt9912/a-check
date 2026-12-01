@@ -34,6 +34,8 @@ universelle Regeln und optionale weitere, je eine Anforderung im [Lastenheft](sp
   ([AC-FA-RULE-014](spec/lastenheft.md#ac-fa-rule-014))
 - optional `cycle` — kein Zyklus zwischen Schichten über die Kanten, die der Code wirklich hat, auch wenn jede Kante erlaubt ist
   ([AC-FA-RULE-013](spec/lastenheft.md#ac-fa-rule-013))
+- optional `implements` — eine Kotlin-Klasse implementiert keine Schnittstelle aus einer Schicht, die dafür nicht vorgesehen ist (Schnittstelle in `app` statt im Port)
+  ([AC-FA-RULE-015](spec/lastenheft.md#ac-fa-rule-015))
 
 Die Imports werden **text-heuristisch** je Sprache (C++/Go/Rust/Kotlin/Java/Python/C#/TypeScript)
 extrahiert ([AC-FA-EXTRACT-001](spec/lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion)).

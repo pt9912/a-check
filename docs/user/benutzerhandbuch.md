@@ -1,6 +1,6 @@
 # Benutzerhandbuch: a-check
 
-**Handbuch-Version:** 1.52 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-01 ·
+**Handbuch-Version:** 1.53 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-01 ·
 **Autor:** pt9912 (Maintainer)
 
 ---
@@ -362,6 +362,7 @@ Jeder Befund nennt die Regel. Die Regeln und ihre Behebung:
 | `import-unlisted` | Eine Schicht mit `allowed_imports` (Abschnitt 4) importiert etwas Fremdes, das keiner ihrer Einträge erlaubt. | Den Import entfernen — oder, wenn er legitim ist, den Eintrag ergänzen. |
 | `wrong-direction` | Ein Import läuft entgegen einer erlaubten Schicht-Kante. | Die Kante in `edges` aufnehmen (falls legitim) oder den Import umdrehen. |
 | `cycle` | Nur mit `cycles: fail` (Abschnitt 4): eine Gruppe von Schichten erreicht einander über die Kanten des Codes gegenseitig — auch wenn jede Kante erlaubt ist. Die Meldung nennt einen kürzesten Zyklus mit je einer Fundstelle. | Eine Richtung auflösen: die Rückkante über einen Port oder eine gemeinsame tiefere Schicht führen; danach die nicht mehr gebrauchte Kante aus `edges` streichen. |
+| `implements` | Nur mit `implements` (Abschnitt 4): eine Kotlin-Klasse, ein `object` oder `enum` in einer Schicht, die `impl_layer` nennt, implementiert eine Schnittstelle aus einer Schicht, die `iface_layer` nennt — auch wenn der Import erlaubt ist. Die Meldung nennt Klasse, Schnittstelle und beide Schichten. | Die Schnittstelle in die Port-Schicht verschieben (sie ist ein Port) oder die Implementierung in die Schicht, der die Schnittstelle gehört. |
 
 > **Vertical-Slice-Regeln (`lateral-slice`/`port-locality`) — Config-Disziplin.** Beide leiten
 > Slice- und Port-Scope aus den `layers`-Globs ab und setzen voraus, dass die betroffenen
@@ -585,7 +586,7 @@ bildet auf eine Liste von Datei-Globs ab, z. B. `cpp: ["**/*.h", "**/*.cpp"]`,
 `rust: ["**/*.rs"]`, `kotlin: ["**/*.kt"]`, `java: ["**/*.java"]`, `python: ["**/*.py"]`,
 `csharp: ["**/*.cs"]`, `typescript: ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"]`.
 **Optionalblöcke:** `adapter_sink`, `tech`, `composition_root`, `allow`,
-`forbidden_constructs`, `allowed_imports`, `constructs`, `shapes`, `build_edges`, `cycles`, `qualified_names`, `markers`, `resolution`, `exclude`. Fehlt ein Optionalblock, entfällt die
+`forbidden_constructs`, `allowed_imports`, `constructs`, `shapes`, `build_edges`, `cycles`, `qualified_names`, `implements`, `markers`, `resolution`, `exclude`. Fehlt ein Optionalblock, entfällt die
 zugehörige Prüfung (kein stiller Standardwert) — fehlt z. B. `adapter_sink`,
 darf **kein** Adapter einen anderen importieren (strengere Auslegung). Das
 vollständige Schema steht in der [Spezifikation](../../spec/spezifikation.md).
@@ -907,6 +908,33 @@ Typen, die Kotlin implizit kennt (`kotlin.*`, `java.lang.*`) oder die nur inferi
 a-check nicht. Umgekehrt liest a-check eine Folge nach `?.`, `!!.` oder `)` als Namen
 (`x?.dev.example.a.Repo` wird eine Kante) — eine Form, die als Mitglieds-Zugriff selten vorkommt. Wer
 ein Image pinnt, hebt den Pin vor dem Schlüssel.
+
+**Woher implementierte Schnittstellen kommen (`implements`).** Im Hexagon ist eine Schnittstelle,
+die ein Adapter implementiert, ein Port. Liegt sie in der Anwendungsschicht, ist der Import trotzdem
+erlaubt — a-check sieht ohne diese Regel nur den Import, nicht, dass die Klasse ihn implementiert:
+
+```yaml
+implements:
+  - {iface_layer: app, impl_layer: adapter}
+```
+
+Ein Wert nennt eine Schicht über ihren Namen, sonst jede Schicht dieser Rolle. Gelesen werden in
+Kotlin-Dateien die Supertypen jeder Klasse, jedes `object` (auch `companion object` und anonym) und
+jeder `enum class` — mehrzeilig, mit Konstruktor-Argumenten, `by`-Delegation und Typargumenten; ein
+Typargument ist kein Supertyp. Ein Supertyp wird wie in Kotlin aufgelöst: umschließende
+Deklarationen, ein Import (auch mit `as`), dasselbe Paket, ein Stern-Import, zuletzt der
+ausgeschriebene Name. Ein Supertyp, der nicht auf eine gescannte Schnittstelle führt (`Exception`,
+eine Klasse), wird nicht beurteilt:
+
+```text
+adapters/persistence/…/SystemClock.kt:5: implements: SystemClock implementiert dev.example.app.Clock aus app (persistence)
+```
+
+Steht dieselbe Schnittstelle in Dateien verschiedener Schichten (`expect`/`actual`), meldet der
+Hinweis des Kotlin-Textmodells `Schnittstelle mehrdeutig (…)` statt eines Befunds. Grenzen: ein
+`by`-Ausdruck mit `{` (`by lazy { … }`) beendet die Liste, und ein gleichnamiger Typ außerhalb der
+gescannten Kotlin-Dateien verdeckt nichts. Java ist ausgenommen; ohne Kotlin in `languages` ist der
+Block ein Konfigurationsfehler (Exit-Code 2).
 
 **Kanten aus Build-Dateien (`build_edges`).** In einem Gradle-Mehrmodulprojekt steht eine
 verbotene Kante oft zuerst in der Build-Datei — `implementation(project(":adapters:persistence"))`
@@ -1282,7 +1310,7 @@ siehe „Dateien vom Scan ausnehmen" in Abschnitt 4.
 - **Sub-Einheit:** ein Unterverzeichnis innerhalb einer Adapter-Schicht — `lateral-adapter` trennt Sub-Einheiten, nie Dateinamen; Dateien direkt im Schicht-Root bilden eine gemeinsame Root-Einheit (eigene `.cpp`/`.h`-Paare melden nicht). Endungslose Importe (z. B. TypeScript `./b` oder Go-Paket-Pfade) gelten als eigene Einheit.
 - **`forbidden_constructs`:** je Schicht konfigurierte verbotene Text-Muster, an jeder Rolle — an einer Port-Schicht als `port-impurity`, an jeder anderen als `forbidden-construct` gemeldet. Ein Eintrag, der nie melden könnte (unbekannte Schicht, leeres Muster, leere Liste), bricht mit Exit-Code 2 ab (Abschnitt 4).
 - **Befund:** eine gemeldete Regelverletzung (Datei, Zeile, Regel, Meldung).
-- **`core-impurity` / `app-impurity` / `lateral-adapter` / `lateral-slice` / `tech-leak` / `port-impurity` / `port-direction-mismatch` / `port-locality` / `construct-leak` / `shape-unlisted` / `shape-differs` / `shape-unused` / `forbidden-construct` / `import-unlisted` / `wrong-direction` / `cycle`:** die geprüften Regeln — welche genau, sagt die Tabelle in Abschnitt 3.4.
+- **`core-impurity` / `app-impurity` / `lateral-adapter` / `lateral-slice` / `tech-leak` / `port-impurity` / `port-direction-mismatch` / `port-locality` / `construct-leak` / `shape-unlisted` / `shape-differs` / `shape-unused` / `forbidden-construct` / `import-unlisted` / `wrong-direction` / `cycle` / `implements`:** die geprüften Regeln — welche genau, sagt die Tabelle in Abschnitt 3.4.
 - **Zone (`constructs`):** das Pfad-Fragment (oder die Liste), in dem ein Roh-Text-Muster allein vorkommen darf; alles außerhalb ist `construct-leak`. Anders als eine **Schicht** ist eine Zone nicht an `layers` gebunden — sie gilt scan-weit.
 - **Sollform (`shapes`):** die ausdrücklich erlaubte Anweisungsfolge einer benannten Datei — als Liste erlaubter Anweisungen (`mode: allow-statements`; was nach Normalisierung nicht darauf steht, ist `shape-unlisted`) oder als Sollform-Datei, der die Datei gleichen muss (`mode: exact`; die erste Abweichung ist `shape-differs`).
 - **Use-Case-Slice:** eine über ein eigenes `app`-Glob abgegrenzte Vertical Slice; `lateral-slice` isoliert sie gegeneinander (Verträge laufen über Ports). **Port-Scope:** das Verzeichnis, das den Port-Ordner besitzt (use-case-lokal ⊂ business-area ⊂ app-weit); `port-locality` erzwingt ihn.
@@ -1354,3 +1382,4 @@ und die [Spezifikation](../../spec/spezifikation.md); ein Überblick steht in de
 | 1.50 | 2026-12-01 | §4 neuer Absatz **„Zyklen zwischen Schichten (`cycles: fail`)“**: ein Befund `cycle` je Gruppe gegenseitig erreichbarer Schichten über die beobachteten Kanten (Importe, Build-Kanten), kanonischer Zyklus mit Fundstellen; `--print-graph` nennt Zyklen der konfigurierten Kanten auf stderr. Optionalblock-Liste um `cycles` ergänzt. |
 | 1.51 | 2026-12-01 | §4 **„Verbotene Konstrukte je Schicht“** neu gefasst: `forbidden_constructs` wirkt an jeder Rolle (außerhalb `port` Befund `forbidden-construct`); neuer Absatz **„Erlaubte fremde Importe je Schicht (`allowed_imports`)“** mit genauen Einträgen, Präfix nur mit Trenner, Regex, Symbolform je Sprache. §3.4-Tabelle und Glossar um `forbidden-construct` und `import-unlisted` ergänzt. |
 | 1.52 | 2026-12-01 | §4 neuer Absatz **„Voll qualifizierte Namen in Kotlin (`qualified_names: [kotlin]`)“**: ausgeschriebene Namen ohne `import` werden Kanten wie Importe, wenn sie mit `package_base` beginnen oder ein `tech`-Muster treffen; nur Code, Symbol bis zum Typ, einmal je Datei, Import geht vor; über Zeilen verteilte Namen und nicht lesbare Dateien im neuen Hinweis des Kotlin-Textmodells. Optionalblock-Liste um `qualified_names` ergänzt. |
+| 1.53 | 2026-12-01 | §3.4 Regel **`implements`**; §4 neuer Absatz **„Woher implementierte Schnittstellen kommen (`implements`)“**: Supertypen von Kotlin-Klassen, `object`s und `enum`s, Auflösung in Kotlins Reihenfolge, Befund für eine Schnittstelle aus `iface_layer` in `impl_layer`, Mehrdeutigkeit im Hinweis des Kotlin-Textmodells; Glossar und Optionalblock-Liste ergänzt. |
