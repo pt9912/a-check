@@ -20,11 +20,22 @@ wechselt nur durch `git mv` (`make slice-mv`).
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Mit einem neuen Schalter bestimmt a-check die Zielschicht eines Imports aus dem **real
-aufgelösten Dateipfad**, gehalten gegen alle Schicht-Globs — auch solche mit `**` in der Mitte
-(`app/**/internal/**`). Ohne den Schalter bleibt die Zielauflösung über literale Präfixe
-([ADR-0013](../../adr/0013-layerof-laengster-praefix.md)) unverändert (Maintainer-Entscheid
-2026-12-01: Option statt Verhaltensänderung).
+**Ziel:** Mit einem neuen Schalter (`target_by_file` an `resolution.<sprache>`) nimmt a-check als
+Zielschicht eines Imports die **Schicht der real gefundenen Datei** — dieselbe Zuordnung, die die Datei als
+Quelle bekäme, auch für einen Glob mit `**` in der Mitte (`app/**/internal/**`). Ohne den Schalter bleibt die
+Zielauflösung über literale Präfixe ([ADR-0013](../../adr/0013-layerof-laengster-praefix.md)) unverändert
+(Maintainer-Entscheid 2026-12-01: Option statt Verhaltensänderung). Vertrag, ADR und Spezifikation zuerst
+(Review vor dem Code), dann die Umsetzung im selben Slice.
+
+**Plan-Änderungen vor dem Code** (2026-12-02, gelesen gegen `targetLayer`, `LayerOf` und die beiden ADRs):
+
+- **Das Verfahren:** nicht „den aufgelösten Pfad gegen die Globs halten“ (das wäre ein Wildcard-Matching am
+  Kandidaten-String, das [ADR-0028](../../adr/0028-ziel-glob-schattenwurf.md) als Eingriff in den Kern-Resolver
+  ausdrücklich offen lässt), sondern die Schicht übernehmen, die der Scan für die gefundene Datei schon
+  berechnet. Eine Zuordnung für Quelle und Ziel statt zwei (Risiko aus §6).
+- **Die ADR trägt kein `Supersedes`:** [ADR-0013](../../adr/0013-layerof-laengster-praefix.md) nennt die
+  Asymmetrie in den Konsequenzen als Feststellung, [ADR-0028](../../adr/0028-ziel-glob-schattenwurf.md) lässt das
+  Nachrüsten unentschieden; beide gelten als Default unverändert. Die Folge-ADR ergänzt beide.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -38,13 +49,15 @@ aufgelösten Dateipfad**, gehalten gegen alle Schicht-Globs — auch solche mit 
 
 ## 2. Definition of Done
 
-- [ ] Folge-ADR (`Supersedes` den Ziel-Teil von [ADR-0013](../../adr/0013-layerof-laengster-praefix.md))
-      mit Index-Eintrag und Schema-Änderung an [AC-FA-CONF-001](../../../../spec/lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml)
-      (Schalter, drei Pfade, Versions-Bump) — gelesen gegen `targetLayer`/`segIndex` und die
-      datei-mengen-bewusste Auflösung im Code.
+- [ ] Folge-ADR [ADR-0054](../../adr/0054-zielschicht-aus-der-gefundenen-datei.md) (ergänzt [ADR-0013](../../adr/0013-layerof-laengster-praefix.md) und
+      [ADR-0028](../../adr/0028-ziel-glob-schattenwurf.md), kein `Supersedes`) mit Index-Eintrag und Schema-Änderung an
+      [AC-FA-CONF-001](../../../../spec/lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml)
+      (Schalter, drei Pfade, Versions-Bump) — gelesen gegen `targetLayer`/`layerOfCand`, `LayerOf` und die
+      datei-mengen-bewusste Auflösung im Code; die Beispieltabelle mit gemessenen Werten.
 - [ ] Code: mit Schalter löst `app/**/internal/**` am Beispiel aus #24 auf und meldet
       `wrong-direction`; ohne Schalter byte-gleich zu heute (Test, Mutationsprobe am Befund).
-- [ ] Spezifikation, Benutzerhandbuch (§3.4 Grenze), README, CHANGELOG `[Unreleased]`.
+- [ ] Spezifikation, Benutzerhandbuch (§3.4 Grenze, §4), CHANGELOG `[Unreleased]` — das README bleibt: keine neue
+      Regel, kein neuer Befund-Name.
 - [ ] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register fortgeschrieben (oder „keine Beobachtung" notiert).
@@ -57,8 +70,8 @@ aufgelösten Dateipfad**, gehalten gegen alle Schicht-Globs — auch solche mit 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | ADR, Index, `spec/lastenheft.md` | neu / update | Folge-ADR, Schema |
-| `internal/hexagon/core/rules.go` | update | Zielschicht aus aufgelöstem Pfad über `matchesAny`/längster literaler Präfix |
-| `internal/adapter/driven/config/config.go` | update | Schalter |
+| `internal/hexagon/core/rules.go`, `model.go` | update | `fileIndex` trägt die Schicht je Datei; `targetLayer` nimmt sie für einen tragenden Kandidaten; `ResolutionConfig.TargetByFile` |
+| `internal/adapter/driven/config/config.go` | update | Schalter (wie `strict`: unzitierter Wahrheitswert, nur `fixed-root`) |
 | Tests, Doku | update | Fixture aus #24 |
 
 ## 4. Trigger
@@ -67,9 +80,10 @@ aufgelösten Dateipfad**, gehalten gegen alle Schicht-Globs — auch solche mit 
 
 **Rückführungen — vorab benannt:**
 
-- `in-progress` → `open`: die Auflösung kennt den gefundenen Dateipfad an der Stelle der
-  Zielbestimmung nicht, ohne den Port zu ändern — dann ist das ein Umbau, der eine eigene ADR
-  braucht.
+- `in-progress` → `open`: die Zielbestimmung braucht die Schicht der Datei an einer Stelle, die den
+  `fileIndex` nicht erreicht, ohne den Port zu ändern — dann ist das ein Umbau mit eigener ADR. Gelesen:
+  `targetLayer` bekommt den Index schon (`newFileIndex` aus der Dateiliste), die Rückführung greift
+  voraussichtlich nicht.
 
 ## 5. Closure-Trigger
 

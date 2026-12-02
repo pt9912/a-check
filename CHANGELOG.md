@@ -6,6 +6,16 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Added
+
+- **Zielschicht über Globs mit `**` in der Mitte (Opt-in):** mit `target_by_file: true` an
+  `resolution.<sprache>` (nur `mode: fixed-root`) ist die Zielschicht eines Imports die Schicht der **real
+  gefundenen Datei** — dieselbe Zuordnung, die die Datei als Quelle bekäme. Ein Import in `app/**/internal/**`
+  wird damit beurteilt (`wrong-direction` …), wo er bisher als extern galt. Ohne den Schlüssel unverändert. Mit dem
+  Schalter ändert sich auch: eine reale Datei in keiner Schicht ist extern (statt eines Präfix-Treffers mitten im
+  Pfad), und bei Gleichstand entscheidet die Deklarationsreihenfolge der Schichten. Lastenheft 0.39.0
+  (AC-FA-CONF-001), Spezifikation 0.51.0. (#24)
+
 ### Changed
 
 - **`construct-leak` nennt den getroffenen Text:** bei einem `constructs`-Eintrag mit `match: regex` endet

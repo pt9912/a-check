@@ -1,6 +1,6 @@
 # Benutzerhandbuch: a-check
 
-**Handbuch-Version:** 1.56 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-02 ·
+**Handbuch-Version:** 1.57 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-02 ·
 **Autor:** pt9912 (Maintainer)
 
 ---
@@ -390,6 +390,11 @@ Jeder Befund nennt die Regel. Die Regeln und ihre Behebung:
 > `…/application/orders/createorder/ports/**`). Frühere Fassungen meldeten hier stattdessen
 > `wrong-direction` gegen die *umschließende* Schicht — ein Fehlbefund, der zur falschen
 > Reparatur verleitete (eine Kante deklarieren, die dann echte Verstöße verdeckt).
+>
+> **Mit `target_by_file: true`** (Abschnitt 4, nur bei `mode: fixed-root`) löst auch ein Glob mit
+> Wildcard in der Mitte als Ziel auf: a-check nimmt dann die Schicht der **real gefundenen Datei** —
+> dieselbe, die sie als Quelle bekäme. Das gilt für Ziele, die als Datei im Scan liegen; ein Paket-Import
+> oder eine verschachtelte Klasse bleibt, wie sie war.
 
 ### 3.5 Heuristik-Ausnahmen konfigurieren
 
@@ -1196,6 +1201,34 @@ Paket-Verzeichnis (genau ein Modul) löst unverändert. Diese Deklarations-Aufl�
 **Kotlin**-spezifisch (übrige Sprachen: `Paket == Verzeichnis`) und braucht **keine** zusätzliche
 Konfiguration — dieselbe Multi-`roots`-Config genügt.
 
+**Zielschicht aus der gefundenen Datei (`target_by_file`).** Eine Schicht, die als Paket innerhalb eines
+Moduls in wechselnder Tiefe liegt (`app/**/internal/**`), löst als Import-**Ziel** nicht auf — ein Import
+hinein gilt als extern (Abschnitt 3.4, Config-Disziplin). Mit `target_by_file: true` an der Sprache nimmt
+a-check für ein Ziel, das **als Datei im Scan liegt**, die Schicht dieser Datei:
+
+```yaml
+layers:
+  app-internal: {globs: ["app/**/internal/**"], role: domain}   # VOR app deklarieren
+  app:          {globs: ["app/**"], role: app}
+resolution:
+  kotlin:
+    mode: fixed-root
+    package_base: dev.example
+    roots: ["app/src/main/kotlin/dev/example", "adapters/persistence/src/main/kotlin/dev/example"]
+    target_by_file: true
+```
+
+Die Schicht der Datei ist dieselbe Zuordnung wie für eine Quelldatei: voller Glob, der spezifischste
+literale Kopf gewinnt, bei Gleichstand die **zuerst deklarierte** Schicht — darum steht `app-internal` vor
+`app`. Drei Dinge ändern sich mit dem Schalter, auch wo kein `**` in der Mitte steht: eine reale Datei in
+**keiner** Schicht ist extern (statt eines Präfix-Treffers irgendwo im Pfad), bei mehreren passenden
+Schichten entscheidet die Deklarationsreihenfolge, und Importe in eine Schicht, die nur ein solcher Glob
+beschreibt, werden **beurteilt** — es können Befunde auftauchen, die vorher fehlten. Ohne eine tragende
+Datei (Paket-Import `a.b.*`, ein Phantom, eine von `exclude` ausgenommene Datei) bleibt die Auflösung
+wie ohne Schalter. Der Wert ist `true` oder `false`, unzitiert; bei einem anderen `mode` als `fixed-root`
+ist `true` ein Konfigurationsfehler (Exit-Code 2). Ein älteres a-check lehnt den Schlüssel ab — den Pin
+vor der Konfiguration heben.
+
 **Datei-relative Importe auflösen (`mode: relative`): TypeScript.**
 TypeScript-Module referenzieren einander relativ zur importierenden Datei
 (`./db`, `../core/model`). Deklarieren Sie dafür `mode: relative` — ohne
@@ -1473,3 +1506,4 @@ und die [Spezifikation](../../spec/spezifikation.md); ein Überblick steht in de
 | 1.54 | 2026-12-02 | §4 neuer Absatz **„Abdeckung als Befund (`coverage: fail`, `strict`)“**: mit `coverage: fail` ist jede Datei des Abdeckungs-Hinweises ein Befund `layer-unassigned` (auch ohne Importe, Build-Dateien aus `build_edges` eingeschlossen), der Hinweis entfällt; mit `strict: true` an `resolution.<sprache>` ist ein `roots`-Eintrag ohne Datei darunter ein Befund `root-unmatched`. §2 verweist vom Hinweis auf den Schalter; §3.4-Tabelle, Glossar und Optionalblock-Liste ergänzt. |
 | 1.55 | 2026-12-02 | §4 `constructs`: neuer Schalter **`strings: match|ignore`** — mit `ignore` blendet a-check in Kotlin- und Go-Dateien Zeichenketten und Zeichen-Literale vor dem Abgleich aus (Kotlin-Vorlagen-Ausdrücke bleiben Code, Zeichenketten in ihnen nicht); Go-Import-Pfade sind Zeichenketten; andere Sprachen und nicht zerlegbare Dateien stehen im neuen Hinweis. Die Aussage „Zeichenketten bleiben in allen Sprachen die Grenze“ ist entsprechend eingegrenzt. |
 | 1.56 | 2026-12-02 | §4 `constructs`: bei `match: regex` nennt `construct-leak` den **getroffenen Text** (`…, Treffer: <text>`; mit `strings: ignore` aus der Zeile ohne Zeichenketten; `match: substring` unverändert); §3.4-Zeile ergänzt. §2 verweist auf die drei Hinweise, die bisher nur bei ihrem Schlüssel standen (Kotlin-Textmodell, `strings: ignore`, Build). |
+| 1.57 | 2026-12-02 | §4 neuer Absatz **„Zielschicht aus der gefundenen Datei (`target_by_file`)“**: ein Import in einen Schicht-Glob mit `**` in der Mitte wird beurteilt, wenn das Ziel als Datei im Scan liegt; was sich mit dem Schalter sonst ändert (Datei in keiner Schicht, Deklarationsreihenfolge); §3.4-Kasten verweist darauf. |
