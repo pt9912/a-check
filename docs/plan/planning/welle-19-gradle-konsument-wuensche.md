@@ -103,7 +103,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 | [slice-238](done/slice-238-implements-regel.md) | Umsetzung: Deklarationsart und Supertypen, Regel `implements` | #19 |
 | [slice-242](done/slice-242-abdeckung-als-befund-anforderung.md) | Abdeckung als Befund: Anforderung und Folge-ADR | #14 |
 | [slice-243](done/slice-243-abdeckung-als-befund.md) | Umsetzung: `coverage: fail`, `strict`-Wurzeln (Modul-Marker durch `build_edges` gedeckt) | #14 |
-| [slice-234](next/slice-234-constructs-strings-ignore.md) | `constructs` nimmt Zeichenketten aus (Opt-in) | #23 |
+| [slice-234](in-progress/slice-234-constructs-strings-ignore.md) | `constructs` nimmt Zeichenketten aus (Opt-in) | #23 |
 
 **Reihenfolge ist die der Tabelle** — die von #25, mit einer Ausnahme: #20 und #19 teilen den
 Anforderungs-Slice slice-236 (beide erweitern das JVM-Textmodell). Ein Umsetzungs-Slice startet
