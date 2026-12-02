@@ -132,6 +132,7 @@ func Run(args []string, out, errw io.Writer) int {
 	}
 	writeLimitNotice(errw, core.HeuristicLimits(m, res.files))
 	writeTextModelNotice(errw, core.TextModelNotes(res.files, res.textNotes...))
+	writeStringsNotice(errw, core.StringsNotes(m, res.files))
 	writeBuildNotice(errw, res.buildNotes)
 	writeResolutionNotice(errw, core.LayerResolutions(m, res.files))
 	writePortScopeNotice(errw, core.InertPortScopes(m), m)
@@ -350,6 +351,26 @@ func writeTextModelNotice(errw io.Writer, notes []core.LimitNote) {
 		_, _ = fmt.Fprintf(errw, "  %s:%d: %s\n", n.Path, n.Line, n.Form)
 	}
 	_, _ = fmt.Fprintln(errw, "  Abhilfe: Namen auf einer Zeile schreiben, Schnittstellen eindeutig benennen oder die Grenze bewusst hinnehmen.")
+}
+
+// writeStringsNotice reports the construct-leak findings of entries with
+// strings: ignore whose file was not masked — another language than Kotlin and
+// Go, or a file its lexer rejects — advisory, on stderr, after the text-model
+// notice and before the build notice, exit code untouched (ADR-0053 points 5–6,
+// SPEC-CLI-001). n counts the places after the dedupe, before the cap.
+func writeStringsNotice(errw io.Writer, notes []core.LimitNote) {
+	if len(notes) == 0 {
+		return
+	}
+	_, _ = fmt.Fprintf(errw, "Hinweis: %d Zeile(n) mit Treffern von strings: ignore stehen in Dateien, deren Zeichenketten a-check nicht ausblendet:\n", len(notes))
+	for i, n := range notes {
+		if i == noticeLimit {
+			_, _ = fmt.Fprintf(errw, "  … und %d weitere\n", len(notes)-noticeLimit)
+			break
+		}
+		_, _ = fmt.Fprintf(errw, "  %s:%d: %s\n", n.Path, n.Line, n.Form)
+	}
+	_, _ = fmt.Fprintln(errw, "  Abhilfe: strings: ignore blendet nur Zeichenketten in zerlegbaren Kotlin- und Go-Dateien aus.")
 }
 
 // writeBuildNotice reports the build-file statements that were read but could

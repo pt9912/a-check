@@ -1,6 +1,6 @@
 # Benutzerhandbuch: a-check
 
-**Handbuch-Version:** 1.54 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-02 ·
+**Handbuch-Version:** 1.55 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-02 ·
 **Autor:** pt9912 (Maintainer)
 
 ---
@@ -666,7 +666,8 @@ klassisch das dynamische Laden: `dlopen`/`dlsym`/`dlclose` dürfen nur im Plugin
 Prototyp auch ohne eigenen `#include` aus. Dafür gibt es `constructs`: eine Top-Level-Liste
 von Einträgen `{pattern, adapter}` mit **derselben** Mechanik wie `tech` —
 `match: substring|regex` (Standard `substring`, `regex` = RE2), `adapter` als Pfad **oder**
-Pfad-Liste (die erlaubte **Zone**), `composition_root: allow|forbid` (Standard `allow`):
+Pfad-Liste (die erlaubte **Zone**), `composition_root: allow|forbid` (Standard `allow`), dazu
+`strings: match|ignore` (Standard `match`, siehe unten):
 
 ```yaml
 constructs:
@@ -689,7 +690,26 @@ Eigenschaften sind wichtig:
   **Python** wird bewusst nicht gestrippt; dort meldet auch ein Treffer im `#`-Kommentar. Grund:
   ein `#` in einer Zeichenkette würde beim Strippen den Zeilenrest verschlucken und könnte einen
   **echten** Treffer verbergen — ein stiller Fehlbefund wiegt schwerer als ein sichtbarer
-  Falsch-Positiv. Zeichenketten-Literale bleiben in allen Sprachen die bekannte Heuristik-Grenze.
+  Falsch-Positiv.
+- **Zeichenketten zählen — außer mit `strings: ignore` in Kotlin und Go.** Ohne den Schalter meldet
+  auch ein Treffer in einer Zeichenkette, etwa eine Fehlermeldung, die `java.sql.Connection` nennt.
+  Mit `strings: ignore` am Eintrag blendet a-check in **Kotlin**- und **Go**-Dateien jede Zeichenkette
+  und jedes Zeichen-Literal samt Anführungszeichen aus, bevor es abgleicht; die Zeilennummern bleiben.
+  In Kotlin bleiben Vorlagen-Ausdrücke Code (`"${java.sql.Connection::class.simpleName}"` meldet,
+  `"${f("java.sql.Connection")}"` nicht — die Zeichenkette in der Vorlage ist wieder eine). **Achtung
+  Go:** dort ist auch jeder Import-Pfad eine Zeichenkette — ein Muster, das Importe treffen soll,
+  bekommt den Schalter nicht. In allen anderen Sprachen, und in einer Datei, die sich nicht zerlegen
+  lässt (offene Zeichenkette), wirkt der Schalter nicht: der Treffer bleibt ein Befund, und ein eigener
+  Hinweis nennt ihn mit dem Grund:
+
+  ```text
+  Hinweis: 1 Zeile(n) mit Treffern von strings: ignore stehen in Dateien, deren Zeichenketten a-check nicht ausblendet:
+    domain/src/main/java/dev/example/domain/Text.java:3: Zeichenketten in java nicht erkannt
+    Abhilfe: strings: ignore blendet nur Zeichenketten in zerlegbaren Kotlin- und Go-Dateien aus.
+  ```
+
+  Bedenken Sie: ein Name, den Code als Zeichenkette benutzt (`Class.forName("java.sql.Driver")`), fällt
+  mit dem Schalter ebenfalls heraus.
 - **Unabhängig von `forbidden_constructs`.** Der ältere Block bindet Muster an eine **Schicht**
   und meldet als `port-impurity`; `constructs` bindet an eine **Zone**, gilt scan-weit und meldet
   als `construct-leak`. Beide Blöcke existieren nebeneinander.
@@ -1435,3 +1455,4 @@ und die [Spezifikation](../../spec/spezifikation.md); ein Überblick steht in de
 | 1.52 | 2026-12-01 | §4 neuer Absatz **„Voll qualifizierte Namen in Kotlin (`qualified_names: [kotlin]`)“**: ausgeschriebene Namen ohne `import` werden Kanten wie Importe, wenn sie mit `package_base` beginnen oder ein `tech`-Muster treffen; nur Code, Symbol bis zum Typ, einmal je Datei, Import geht vor; über Zeilen verteilte Namen und nicht lesbare Dateien im neuen Hinweis des Kotlin-Textmodells. Optionalblock-Liste um `qualified_names` ergänzt. |
 | 1.53 | 2026-12-01 | §3.4 Regel **`implements`**; §4 neuer Absatz **„Woher implementierte Schnittstellen kommen (`implements`)“**: Supertypen von Kotlin-Klassen, `object`s und `enum`s, Auflösung in Kotlins Reihenfolge, Befund für eine Schnittstelle aus `iface_layer` in `impl_layer`, Mehrdeutigkeit im Hinweis des Kotlin-Textmodells; Glossar und Optionalblock-Liste ergänzt. |
 | 1.54 | 2026-12-02 | §4 neuer Absatz **„Abdeckung als Befund (`coverage: fail`, `strict`)“**: mit `coverage: fail` ist jede Datei des Abdeckungs-Hinweises ein Befund `layer-unassigned` (auch ohne Importe, Build-Dateien aus `build_edges` eingeschlossen), der Hinweis entfällt; mit `strict: true` an `resolution.<sprache>` ist ein `roots`-Eintrag ohne Datei darunter ein Befund `root-unmatched`. §2 verweist vom Hinweis auf den Schalter; §3.4-Tabelle, Glossar und Optionalblock-Liste ergänzt. |
+| 1.55 | 2026-12-02 | §4 `constructs`: neuer Schalter **`strings: match|ignore`** — mit `ignore` blendet a-check in Kotlin- und Go-Dateien Zeichenketten und Zeichen-Literale vor dem Abgleich aus (Kotlin-Vorlagen-Ausdrücke bleiben Code, Zeichenketten in ihnen nicht); Go-Import-Pfade sind Zeichenketten; andere Sprachen und nicht zerlegbare Dateien stehen im neuen Hinweis. Die Aussage „Zeichenketten bleiben in allen Sprachen die Grenze“ ist entsprechend eingegrenzt. |

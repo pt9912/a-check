@@ -596,6 +596,7 @@ func TestConstructsFailClosed(t *testing.T) { // AC-FA-CONF-001 negative: Exit 2
 		"unbekanntes composition":    `constructs:` + "\n" + `  - {pattern: "dlopen(", adapter: "z", composition_root: maybe}` + "\n",
 		"unkompilierbare Regex":      `constructs:` + "\n" + `  - {pattern: "dl(", adapter: "z", match: regex}` + "\n",
 		"unbekannter Schlüssel":      `constructs:` + "\n" + `  - {pattern: "dlopen(", adapter: "z", zone: x}` + "\n",
+		"unbekanntes strings":        `constructs:` + "\n" + `  - {pattern: "dlopen(", adapter: "z", strings: skip}` + "\n",
 	}
 	for name, block := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -857,5 +858,16 @@ func TestCoverageAndStrict(t *testing.T) {
 	m, err = New().Load(write(t, nul))
 	if rc := m.Resolution["kotlin"]; err != nil || !reflect.DeepEqual(rc.RootsRaw, []string{"a", "a"}) || !reflect.DeepEqual(rc.RootLines, []int{15, 17}) {
 		t.Fatalf("Null-Eintrag: %+v err %v", m.Resolution["kotlin"], err)
+	}
+}
+
+// TestConstructsStrings — AC-FA-RULE-011 (strings, ADR-0053): ignore sets the
+// switch, match and the absent key leave it off.
+func TestConstructsStrings(t *testing.T) {
+	for v, want := range map[string]bool{"": false, ", strings: match": false, ", strings: ignore": true} {
+		m, err := New().Load(write(t, valid+"constructs:\n  - {pattern: \"dlopen(\", adapter: \"z\""+v+"}\n"))
+		if err != nil || len(m.Constructs) != 1 || m.Constructs[0].IgnoreStrings != want {
+			t.Fatalf("%q: got %+v err %v", v, m.Constructs, err)
+		}
 	}
 }

@@ -38,6 +38,15 @@ type ktLexer struct {
 	i    int
 	line int
 	toks []token
+	mask []byte // set only by maskKotlin: a copy of src in which blank erases string text (ADR-0053)
+}
+
+// blank erases src[from:to] in the mask, keeping line ends; without a mask it
+// does nothing, so the lexer's other users see no change.
+func (l *ktLexer) blank(from, to int) {
+	if l.mask != nil {
+		blankBytes(l.mask, from, to)
+	}
 }
 
 // lexKotlin lexes src. A literal, comment or template still open at EOF is an
@@ -185,7 +194,7 @@ func (l *ktLexer) dollarPrefixedString() bool {
 
 // lexString scans a (raw) string with optional dollar prefix of length n ≥ 1.
 func (l *ktLexer) lexString() error {
-	n := 0
+	start, n := l.i, 0
 	for l.src[l.i] == '$' {
 		n++
 		l.i++
@@ -196,9 +205,11 @@ func (l *ktLexer) lexString() error {
 	startLine := l.line
 	if strings.HasPrefix(l.src[l.i:], `"""`) {
 		l.i += 3
+		l.blank(start, l.i)
 		return l.stringBody(n, true, startLine)
 	}
 	l.i++
+	l.blank(start, l.i)
 	return l.stringBody(n, false, startLine)
 }
 
@@ -228,20 +239,26 @@ func (l *ktLexer) stringStep(n int, raw bool) (done, ok bool, err error) {
 	c := l.src[l.i]
 	switch {
 	case c == '"' && raw:
-		return l.rawClose(), true, nil
+		s := l.i
+		done := l.rawClose()
+		l.blank(s, l.i)
+		return done, true, nil
 	case c == '"':
+		l.blank(l.i, l.i+1)
 		l.i++
 		return true, true, nil
 	case c == '\\' && !raw:
 		if l.i+1 >= len(l.src) || l.src[l.i+1] == '\n' || l.src[l.i+1] == '\r' {
 			return false, false, nil
 		}
+		l.blank(l.i, l.i+2)
 		l.i += 2
 	case c == '$':
 		return false, true, l.dollarRun(n)
 	case l.lineEnd():
 		return false, raw, nil
 	default:
+		l.blank(l.i, l.i+1)
 		l.i++
 	}
 	return false, true, nil
@@ -262,10 +279,20 @@ func (l *ktLexer) rawClose() bool {
 // dollarRun consumes a run of `$`; if it is at least n long and followed by `{`,
 // the last n open a template whose expression is scanned to its closing brace.
 func (l *ktLexer) dollarRun(n int) error {
-	run := 0
+	start, run := l.i, 0
 	for l.i < len(l.src) && l.src[l.i] == '$' {
 		run++
 		l.i++
+	}
+	l.blank(start, l.i)
+	if run >= n && l.i < len(l.src) {
+		if k := identLen(l.src[l.i:]); k > 0 {
+			// a simple template $name: the name is code (ADR-0053 point 3); its
+			// characters are never a delimiter, so consuming them here changes
+			// nothing about where the string ends
+			l.i += k
+			return nil
+		}
 	}
 	if run >= n && l.i < len(l.src) && l.src[l.i] == '`' {
 		// $`name` is a template too: a `"` inside the backtick identifier does
@@ -308,7 +335,7 @@ func (l *ktLexer) templateExpr() error {
 // lexChar scans a char literal; a backslash escapes the next byte, so '{' and
 // '\'' are literals, not code.
 func (l *ktLexer) lexChar() error {
-	startLine := l.line
+	start, startLine := l.i, l.line
 	for l.i++; l.i < len(l.src); l.i++ {
 		switch l.src[l.i] {
 		case '\\':
@@ -318,6 +345,7 @@ func (l *ktLexer) lexChar() error {
 			l.i++
 		case '\'':
 			l.i++
+			l.blank(start, l.i)
 			return nil
 		case '\n', '\r':
 			return fmt.Errorf("in Zeile %d: Zeichen-Literal nicht geschlossen", startLine)

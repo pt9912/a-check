@@ -64,10 +64,7 @@ func constructFindings(m Model, f FileImports, inCompositionRoot bool) []Finding
 	var fs []Finding
 	for _, h := range f.ConstructHits {
 		c := m.Constructs[h.Entry]
-		if inCompositionRoot && !c.ForbidCompositionRoot {
-			continue
-		}
-		if c.inZone(f.Path) {
+		if !constructLeaks(c, f.Path, inCompositionRoot) {
 			continue
 		}
 		msg := "Konstrukt " + c.Pattern + " außerhalb " + c.zoneLabel()
@@ -77,6 +74,46 @@ func constructFindings(m Model, f FileImports, inCompositionRoot bool) []Finding
 		fs = append(fs, Finding{f.Path, h.Line, "construct-leak", msg})
 	}
 	return fs
+}
+
+// constructLeaks reports whether a hit of c in path is a construct-leak: outside
+// every zone, and in a composition-root file only for composition_root: forbid.
+// The one decision construct-leak and its strings notice share (ADR-0053 point 6).
+func constructLeaks(c Construct, path string, inCompositionRoot bool) bool {
+	if inCompositionRoot && !c.ForbidCompositionRoot {
+		return false
+	}
+	return !c.inZone(path)
+}
+
+// StringsNotes returns the places of the strings: ignore notice (ADR-0053 points
+// 5–6): every construct hit that carries a form — its file was not masked — and
+// is a construct-leak finding, sorted by (path, line, form), byte-identical
+// places once. A hit that is no finding is no place: the notice explains
+// findings, it does not list matches.
+func StringsNotes(m Model, files []FileImports) []LimitNote {
+	var out []LimitNote
+	for _, f := range files {
+		cr := matchesAny(f.Path, m.CompositionRoot)
+		for _, h := range f.ConstructHits {
+			if h.Form != "" && constructLeaks(m.Constructs[h.Entry], f.Path, cr) {
+				out = append(out, LimitNote{Path: f.Path, Line: h.Line, Form: h.Form})
+			}
+		}
+	}
+	return sortNotes(out)
+}
+
+// ParseStrings reads a constructs entry's strings value (ADR-0053 point 1):
+// "" or match keep the strings, ignore masks them; anything else is an error.
+func ParseStrings(pattern, v string) (bool, error) {
+	switch v {
+	case "", "match":
+		return false, nil
+	case "ignore":
+		return true, nil
+	}
+	return false, fmt.Errorf("constructs-Muster %q: strings %q ungültig (match|ignore)", pattern, v)
 }
 
 // ruleFor returns the most specific rule violation for one import (first match),

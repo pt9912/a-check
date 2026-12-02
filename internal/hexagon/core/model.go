@@ -28,6 +28,7 @@ type Import struct {
 type ConstructHit struct {
 	Entry int
 	Line  int
+	Form  string // for an entry with strings: ignore whose file was not masked: why (ADR-0053 point 5); "" otherwise
 }
 
 // Limit is one import line whose SPELLING keeps it from becoming a judged edge,
@@ -157,6 +158,7 @@ type Construct struct {
 	Pattern               string
 	Zones                 []string
 	ForbidCompositionRoot bool
+	IgnoreStrings         bool              // strings: ignore — matched against the source with its strings masked (ADR-0053)
 	match                 func(string) bool // compiled matcher; nil ⇒ substring on Pattern
 }
 

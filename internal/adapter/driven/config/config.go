@@ -36,6 +36,7 @@ type yamlConstruct struct {
 	Adapter         yaml.Node `yaml:"adapter"`          // scalar OR list: the allowed zone(s)
 	Match           string    `yaml:"match"`            // "substring" (default) or "regex"
 	CompositionRoot string    `yaml:"composition_root"` // "allow" (default) or "forbid"
+	Strings         string    `yaml:"strings"`          // "match" (default) or "ignore" (ADR-0053)
 }
 
 // yamlShape is one `shapes` entry (AC-FA-RULE-012, ADR-0041). allow entries are
@@ -497,6 +498,11 @@ func decodeConstructs(entries []yamlConstruct, path string) ([]core.Construct, e
 		if cerr != nil {
 			return nil, fmt.Errorf("%s: %w", path, cerr)
 		}
+		ignore, serr := core.ParseStrings(c.Pattern, c.Strings)
+		if serr != nil {
+			return nil, fmt.Errorf("%s: %w", path, serr)
+		}
+		con.IgnoreStrings = ignore
 		out = append(out, con)
 	}
 	return out, nil
