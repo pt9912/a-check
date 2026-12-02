@@ -61,6 +61,12 @@ Mutationen stehen **mit Namen und rotem Test in der Closure-Notiz**, damit der R
 prüfen kann; eine Mutation, die nicht kompiliert, ist keine Probe — `seit slice-238`. Vor dem Spec-Commit laufen `make gates` **und** `make verify`: die AC-Form prüft
 nur `verify` (`doc-structure`).
 
+**Ein Vertrag, der an einem Konsumenten belegt ist** — nur einer führt die Form —, trägt in der Beispieltabelle
+die Formen, die ein Konsument haben *könnte*, und wird **mit** dem neuen Schlüssel gemessen (Overlay an den
+passenden Konfigurationen, dazu ein eingebauter Verstoß in einer Kopie): „ohne Wirkung an den übrigen
+Konfigurationen“ ist ohne den Schlüssel eine Tautologie. Die Zahl der passenden Konfigurationen wird gezählt, nicht
+angenommen — `BEO-SPEC/vertrag-auf-einen-konsumenten-belegt`, 3×, `seit welle-20`.
+
 ## Während der Arbeit
 
 5. Engsten nützlichen Sensor laufen lassen (eine Testdatei, ein Target) — nicht gleich `gates`.
@@ -101,6 +107,10 @@ nur `verify` (`doc-structure`).
    ausgefüllt ist (slice-129). Vorher fiel ein Formfehler erst beim **nächsten**
    Slice auf — und zwang zu einer Inhaltsänderung nach dem `mv`, also zu einem
    Verstoß gegen Hard Rule §3.3.
+   **Eine gewollte Wirkung ist kein Risiko, das übrig bliebe:** ihr Ausgang ist *entfallen*, gestrichen mit
+   Begründung (Wirkung im CHANGELOG benannt, am Test belegt) — nicht *eingetreten* und nicht „im Slice
+   aufgelöst“, die Dreier-Menge kennt beides nicht — `BEO-PLAN/risiko-ausgang-fuer-gewollte-wirkung`, 4×,
+   `seit welle-20`.
    (Lernsignal *mit Ursache* · konkretes Folge-Slice · beobachtbare Architektur-Aussage), dann:
 
    ```sh
