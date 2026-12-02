@@ -19,7 +19,10 @@ ist **derivativ**: Der Zustand sind die flachen Welle-Dateien; woran gearbeitet 
 `Welle:`-Feld der Slices in `in-progress/`. Ziel, Trigger und Closure-Kriterien stehen in der
 Welle-Datei, nicht hier.
 
-*(Keine offene Welle.)* **Nichts in Arbeit.**
+- [welle-20-gradle-konsument-nice-to-have](../welle-20-gradle-konsument-nice-to-have.md) — die Stufe
+  *Nice to have* aus #25 (GitHub-Issues #22, #24).
+
+**Nichts in Arbeit.**
 
 **Woran gerade gearbeitet wird, sagt `ls docs/plan/planning/in-progress/` — nicht diese
 Datei.** Wellenlose Arbeit erscheint in der Roadmap nicht; ihr Zustand ist die
@@ -39,7 +42,6 @@ wichtigste Slices und geschätzter Aufwand (S/M/L, kein Termin).
 | driving/driven-Vertiefung (Teil A) | ein Konsument mit Richtungs-**Namen**, die die Grammatik treffen, **plus** geklärte Verhaltens-Neutralität | [slice-013](../open/slice-013-driving-driven-vertiefung.md) | M |
 | Namespace-Auflösung (C#) | ein C#-Konsument, dessen Namespace ≠ Verzeichnis ist | Folge-ADR + Backend-Slice | M |
 | Ziel-seitige Abdeckung | eine der drei Bedingungen aus [slice-045 §0](../open/slice-045-intern-extern-dateimenge.md) tritt ein | [slice-045](../open/slice-045-intern-extern-dateimenge.md) | M |
-| Gradle-Konsument: *Nice to have* (#22, #24) | welle-19-gradle-konsument-wuensche liegt in `done/` | [slice-248](../open/slice-248-construct-leak-treffer.md) (Treffer-Text), [slice-235](../open/slice-235-ziel-glob-doppelstern-mitte.md) (Ziel-Glob mit `**` in der Mitte) | S |
 | Gradle-Konsument: Ideen (#13, #17, #18) | ein Konsument meldet an einem der drei Issues konkreten Bedarf, **oder** Maintainer-Wort — #25 stuft sie für den belegten Anwendungsfall als „derzeit nicht nötig“ ein | [slice-231](../open/slice-231-befund-datensatz-anforderung.md), [slice-232](../open/slice-232-befund-felder-und-regel-ids.md), [slice-233](../open/slice-233-bericht-json-junit.md), [slice-244](../open/slice-244-ausnahmen-anforderung.md), [slice-245](../open/slice-245-ausnahmen.md) | L |
 
 _(Kein fixer Termin — Wellen feuern auf Trigger. Abgeschlossene Wellen stehen ausschließlich im

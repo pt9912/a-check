@@ -4,8 +4,7 @@
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
 wechselt nur durch `git mv` (`make slice-mv`).
 
-**Welle:** geplant — Zeile *Gradle-Konsument: Nice to have (#22, #24)* unter *Nächste Wellen*
-der [Roadmap](../in-progress/roadmap.md); eine Welle-Datei entsteht erst bei der Eröffnung.
+**Welle:** welle-20 — [Welle-Plan](../welle-20-gradle-konsument-nice-to-have.md).
 
 **Bezug:** GitHub-Issue #22; [AC-FA-RULE-011](../../../../spec/lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak).
 
@@ -79,15 +78,18 @@ DoD vollständig, Gates grün, Closure-Notiz mit Lerneintrag.
 ## 7. Closure-Notiz
 
 *Wird vor dem `git mv` nach `done/` geschrieben. Die drei Paarungen trägt die Closure der
-welle-19.*
+welle-20.*
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** `SPEC` (Achsen 1, 2, 3 ✓), `KERN` (1, 2, 3 ✓), `ADAPT`
 (2, 3 ✓), `USER` (2, 3 ✓).
 
-**Vorgelagert — offene Beobachtungen sichten** (2026-12-01): `BEO-SPEC/anforderung-legt-ausgabe-ohne-ausgabecode-fest`
-(2×) trifft diesen Slice — er ändert eine Meldung; die Anforderung wird gegen den Code geschrieben,
-der sie erzeugt. Keine weiteren Treffer.
+**Vorgelagert — offene Beobachtungen sichten** (2026-12-02): `BEO-SPEC/anforderung-legt-ausgabe-ohne-ausgabecode-fest`
+(4×, verkörpert) trifft diesen Slice — er ändert eine Meldung; die Anforderung wird gegen den Code
+geschrieben, der sie erzeugt (`constructFindings`, und seit `strings: ignore` auch `constructHits` in
+`strings_mask.go`: bei einem Eintrag mit `strings: ignore` stammt der Treffer aus der ausgeblendeten Zeile).
+`BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung` (4×, verkörpert) trifft ebenso: eine Mutation je
+Bedingung, auch an der Ausgabe. Keine weiteren Treffer.
 
 **Modus-Begründungsblock:** alle berührten Sub-Areas GF.

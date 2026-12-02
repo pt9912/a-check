@@ -4,8 +4,7 @@
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
 wechselt nur durch `git mv` (`make slice-mv`).
 
-**Welle:** geplant — Zeile *Gradle-Konsument: Nice to have (#22, #24)* unter *Nächste Wellen*
-der [Roadmap](../in-progress/roadmap.md); eine Welle-Datei entsteht erst bei der Eröffnung.
+**Welle:** welle-20 — [Welle-Plan](../welle-20-gradle-konsument-nice-to-have.md).
 
 **Bezug:** GitHub-Issue #24; [ADR-0013](../../adr/0013-layerof-laengster-praefix.md) (Ziel-Auflösung über literale Präfixe), [ADR-0022](../../adr/0022-datei-mengen-bewusste-mehr-wurzel-aufloesung.md) (datei-mengen-bewusste Auflösung); [AC-FA-CONF-001](../../../../spec/lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml).
 
@@ -78,6 +77,12 @@ DoD vollständig, Gates grün, Closure-Notiz mit Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
+- **Der Vertrag ist an einem Konsumenten belegt** (`BEO-SPEC/vertrag-auf-einen-konsumenten-belegt`, 2×):
+  nur open-iam trägt `**` in der Mitte. Gegenmaßnahme: die Beispieltabelle der ADR trägt neben den Globs
+  aus open-iam die Formen, die ein Konsument haben *könnte* (`**` am Anfang, zwei `**`, `**` neben einem
+  literalen Segment, `*` statt `**`), und die Gegenprobe rückwärts der Welle zeigt an den zwölf übrigen
+  Konfigurationen, dass der Schalter ohne Wirkung bleibt. Wo der Beleg schwach ist, steht es in der
+  Closure-Notiz. — **Ausgang:** wird bei Closure gesetzt.
 - **Mehrdeutige Zielschicht:** ein aufgelöster Pfad trifft mehrere Globs. Die Auswahl folgt der
   Regel von [ADR-0013](../../adr/0013-layerof-laengster-praefix.md) für die Quellseite (längster
   literaler Präfix, bei Gleichstand die zuerst deklarierte) — Quelle und Ziel dürfen dann nicht
@@ -86,17 +91,21 @@ DoD vollständig, Gates grün, Closure-Notiz mit Lerneintrag.
 ## 7. Closure-Notiz
 
 *Wird vor dem `git mv` nach `done/` geschrieben. Die drei Paarungen trägt die Closure der
-welle-19.*
+welle-20.*
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** `SPEC` (Achsen 1, 2, 3 ✓), `ADR` (1, 2, 3 ✓), `ADAPT`
 (2, 3 ✓), `USER` (2, 3 ✓).
 
-**Vorgelagert — offene Beobachtungen sichten** (2026-12-01): `BEO-SPEC/lexik-vertrag-ohne-sprach-gegenprobe`
-(2×) trifft diesen Slice direkt — er schreibt einen Lexik-Vertrag; ein dritter Beleg wäre eine
-Lücke mit eigenem Folge-Slice. `BEO-SPEC/vertrag-auf-einen-konsumenten-belegt` (2×) und
-`BEO-USER/readme-hinkt-der-vertragsaenderung-nach` (1×) ebenso berührt; §6 führt die
-Gegenmaßnahmen.
+**Vorgelagert — offene Beobachtungen sichten** (2026-12-02): `BEO-SPEC/vertrag-auf-einen-konsumenten-belegt`
+(2×, **offen**) trifft diesen Slice direkt: #24 ist an einem Konsumenten belegt (open-iam, 10 Globs mit `**`
+in der Mitte; die zwölf übrigen lokalen Konfigurationen tragen keinen); ein dritter Beleg wäre eine Lücke
+mit eigenem Folge-Slice — §6 führt die Gegenmaßnahme. `BEO-SPEC/eingabe-vertrag-ohne-auslegenden-code`
+(2×, verkörpert) trifft ebenso: der Slice legt die Bedeutung bestehender Globs fest und liest den Code, der
+sie auslegt (`globToRegexp`, `matchesAny`, `LayerOf`, `segIndex`). `BEO-SPEC/lexik-vertrag-ohne-sprach-gegenprobe`
+(5×, verkörpert) und `BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung` (4×, verkörpert) berühren die
+Glob-Grammatik und die Testtabelle; `BEO-USER/readme-hinkt-der-vertragsaenderung-nach` (3×, verkörpert) das
+Handbuch. Alle drei verkörperten greifen am Handgriff.
 
 **Modus-Begründungsblock:** alle berührten Sub-Areas GF.
