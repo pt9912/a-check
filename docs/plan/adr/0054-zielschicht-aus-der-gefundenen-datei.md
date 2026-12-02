@@ -1,6 +1,6 @@
 # ADR-0054 — Die Zielschicht eines Imports ist, auf Wunsch, die Schicht der real gefundenen Datei: `target_by_file` an `resolution.<sprache>`
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Datum:** 2026-12-02
 - **Supersedes:** — (ergänzt [ADR-0013](0013-layerof-laengster-praefix.md) und [ADR-0028](0028-ziel-glob-schattenwurf.md) um einen Opt-in-Weg; beide Entscheidungen gelten als Default unverändert, siehe Kontext)
 - **Autor:** Claude im Auftrag von pt9912 (Maintainer-Wort 2026-12-01: Welle ohne Abnahme-Halt, Entscheidungen mit Begründung; 2026-12-01: „als Option anbieten“)
@@ -165,4 +165,5 @@ ist davon unabhängig); `make arch-check` bleibt bei 0 Befunden; die Messung mit
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-02 | Proposed | slice-235 |
+| 2026-12-02 | Accepted (Commit, der den Review der Umsetzung schließt) | slice-235 |
 | 2026-12-02 | Nach dem Review geschärft (Träger-Menge je Kandidat statt „die Datei“, nicht entscheidbar bei verschiedenen Träger-Schichten, Exit 2 als Folge der neuen Eingabe, Reihenfolge-Aussage, ein Einstieg nur für die Schicht, Eingabe-Vertrag, Bestandswiderspruch benannt, 23 statt 14 Tabellenzeilen, ADR-0022 gestrichen) | Review-Report `2026-12-02-slice-235-ziel-glob-doppelstern-mitte-anforderung` |
