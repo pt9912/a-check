@@ -1,6 +1,7 @@
 package cli_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -48,5 +49,35 @@ func TestStrings_Issue23(t *testing.T) {
 	code, out, errs = runCycles(t, strings.Replace(strCfg, "%s", "", 1), strTree())
 	if code != 1 || strings.Count(out, "construct-leak") != 2 || strings.Contains(errs, "strings: ignore") {
 		t.Fatalf("ohne Schalter: exit %d\nout %q\nerr %q", code, out, errs)
+	}
+}
+
+// TestStrings_NoticeCapAndOrder — SPEC-CLI-001 (Hinweis zu strings: ignore):
+// <n> counts every place before the cap, ten are listed, the rest is counted,
+// and the notice stands after the text-model notice and before the build notice.
+func TestStrings_NoticeCapAndOrder(t *testing.T) {
+	var body strings.Builder
+	body.WriteString("package dev.example.domain\n\n")
+	for i := 0; i < 12; i++ {
+		fmt.Fprintf(&body, "val a%d: java.sql.Connection? = null\n", i)
+	}
+	body.WriteString("val s = \"offen\n")
+	tree := buildTree("dependencies {\n    implementation(libs.postgresql)\n}\n")
+	tree["domain/src/main/kotlin/dev/example/domain/Open.kt"] = body.String()
+	cfg := buildCfg + "qualified_names: [kotlin]\nresolution:\n  kotlin: {mode: fixed-root, package_base: dev.example, roots: [\"domain/src/main/kotlin/dev/example\"]}\n" +
+		"constructs:\n  - {pattern: 'java\\.sql\\.', match: regex, adapter: persistence, strings: ignore}\n"
+	_, _, errs := runBuild(t, cfg, tree)
+	head := "Hinweis: 12 Zeile(n) mit Treffern von strings: ignore stehen in Dateien, deren Zeichenketten a-check nicht ausblendet:\n" +
+		"  domain/src/main/kotlin/dev/example/domain/Open.kt:3: Datei für Zeichenketten nicht lesbar\n"
+	text := strings.Index(errs, "Hinweis: 1 Stelle(n) des Kotlin-Textmodells")
+	str := strings.Index(errs, head)
+	build := strings.Index(errs, "Hinweis: 1 Build-Abhängigkeit(en)")
+	if text < 0 || str < 0 || build < 0 || text > str || str > build {
+		t.Fatalf("Reihenfolge Textmodell < strings < Build erwartet:\n%s", errs)
+	}
+	part := errs[str:build]
+	if strings.Count(part, ": Datei für Zeichenketten nicht lesbar\n") != 10 || !strings.Contains(part, "  … und 2 weitere\n") ||
+		!strings.Contains(part, "Open.kt:12: ") || strings.Contains(part, "Open.kt:13: ") {
+		t.Fatalf("zehn Zeilen, Restzahl 2 erwartet:\n%s", part)
 	}
 }

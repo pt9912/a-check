@@ -66,7 +66,7 @@ func lexKotlin(src string) ([]token, error) {
 
 // step consumes one element at l.i. With emit=false it only advances — the mode
 // a template expression is scanned in, because its text is already part of the
-// enclosing literal.
+// enclosing literal, and the mode maskKotlin scans a whole file in.
 func (l *ktLexer) step(emit bool) error {
 	c := l.src[l.i]
 	switch {
@@ -276,8 +276,10 @@ func (l *ktLexer) rawClose() bool {
 	return k >= 3
 }
 
-// dollarRun consumes a run of `$`; if it is at least n long and followed by `{`,
-// the last n open a template whose expression is scanned to its closing brace.
+// dollarRun consumes a run of `$`; if it is at least n long, a following name is
+// a simple template and consumed whole, a following backtick identifier is one
+// too, and a following `{` opens a template whose expression is scanned to its
+// closing brace. The `$` themselves are string text and blanked in mask mode.
 func (l *ktLexer) dollarRun(n int) error {
 	start, run := l.i, 0
 	for l.i < len(l.src) && l.src[l.i] == '$' {

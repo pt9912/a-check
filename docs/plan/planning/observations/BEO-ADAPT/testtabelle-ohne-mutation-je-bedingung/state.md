@@ -1,2 +1,6 @@
 **Stand:** verkörpert in [`.claude/commands/slice.md`](../../../../../../.claude/commands/slice.md)
-§Vor der ersten Änderung (`seit slice-237`, Katalog in der Closure-Notiz `seit slice-238`, Beispieltabelle der ADR `seit slice-234`).
+§Vor der ersten Änderung (`seit slice-237`, Katalog in der Closure-Notiz `seit slice-238`, Beispieltabelle
+der ADR `seit slice-234`, Bedingungen der Ausgabe `seit slice-249`) und — nach dem vierten Beleg — als
+MEDIUM-Klasse „Bedingung ohne Mutation“ in [`.harness/skills/reviewer.md`](../../../../../../.harness/skills/reviewer.md)
+§Klassifikation (`seit slice-249`). Kein mechanischer Sensor: welche Bedingungen ein Vertrag hat, ist ein
+Urteil, und ein Mutations-Werkzeug wäre eine neue Abhängigkeit, die nur Bedingungen sähe, die schon Code sind.

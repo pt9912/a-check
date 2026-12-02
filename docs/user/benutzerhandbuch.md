@@ -677,7 +677,7 @@ constructs:
     composition_root: forbid                 # auch die Verdrahtung darf nicht laden
 ```
 
-Jedes Vorkommen **außerhalb** aller Zonen ist ein Befund `construct-leak` (Exit-Code 1). Drei
+Jedes Vorkommen **außerhalb** aller Zonen ist ein Befund `construct-leak` (Exit-Code 1). Vier
 Eigenschaften sind wichtig:
 
 - **Scan-weit.** Die Prüfung gilt für **jede** gescannte Datei — auch für Dateien, die in
@@ -722,7 +722,7 @@ Eigenschaften sind wichtig:
   kein Werkzeug; das ist eine bekannte Lücke, keine Umgehung, die Sie übersehen haben.
 
 Ein leeres/fehlendes `pattern`, ein leerer/fehlender `adapter` (auch als leere Liste oder leerer
-Listen-Eintrag), ein unbekannter `match`-/`composition_root`-Wert oder eine ungültige Regex
+Listen-Eintrag), ein unbekannter `match`-/`composition_root`-/`strings`-Wert oder eine ungültige Regex
 brechen mit **Exit-Code 2** ab. Ohne `constructs`-Block entfällt die Regel vollständig.
 
 **Sollform je Datei (`shapes`).** `constructs` und `tech` sind **Verbotslisten**: gemeldet wird,

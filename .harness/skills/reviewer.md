@@ -74,6 +74,16 @@ Bevor der Reviewer den Gegenstand liest:
 
 **MEDIUM** — vor Merge/Acceptance klären:
 - unbelegte Tatsachenbehauptung (nicht gegen ein Repo-Artefakt belegbar)
+- **Bedingung ohne Mutation** — eine Bedingung des Codes oder des Vertrags, deren Entfernen keinen
+  Test rot macht: des Lesers (welche Form trifft), aber ebenso der **Ausgabe** (Kappung, Restzahl,
+  Zählung vor oder nach der Entdoppelung, Ort zwischen den Nachbar-Hinweisen) und jede Zeile einer
+  Beispieltabelle, deren Ergebnis von ihrer Bedingung nicht abhängt. Prüfe: zähle die Bedingungen
+  selbst, halte sie gegen den Mutations-Katalog der Closure-Notiz bzw. die Beispieltabelle, und nenne
+  je Lücke die Mutation, die grün bliebe. **Kein Gate fängt das** — welche Bedingungen ein Vertrag hat,
+  ist ein Urteil; ein Mutations-Werkzeug wäre eine neue Abhängigkeit und sähe nur Bedingungen, die
+  schon Code sind, nicht die, die der Vertrag verlangt und der Code vergaß.
+  *Im Bestand belegt:* [`BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung`](../../docs/plan/planning/observations/BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung/observation.md)
+  (4×, zuletzt slice-249).
 - `Bezug:`/`Schärft:` unvollständig oder unpassend zur Entscheidung
 - fehlende wesentliche Konsequenz/Risiko in einer ADR; fehlender oder vager
   Fitness-Function-Anker

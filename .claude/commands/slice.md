@@ -49,7 +49,9 @@ Testtabelle erst, wenn das Entfernen **jeder Bedingung des Lesers** einen Fall r
 Mutation je Bedingung) — `BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung`, `seit slice-237`. Das
 gilt schon für die **Beispieltabelle** der ADR: jede Zeile ist so gewählt, dass eine falsche Lesart
 ihrer Bedingung ihr Ergebnis ändert — eine reale Zeile, die das Muster gar nicht enthält, belegt
-nichts (`seit slice-234`). Die
+nichts (`seit slice-234`). Zu den Bedingungen zählen auch die der **Ausgabe** — Kappung, Restzahl,
+Zählung, Ort zwischen den Nachbar-Hinweisen (`seit slice-249`); der Reviewer prüft die Klasse fest
+(`.harness/skills/reviewer.md`, MEDIUM *Bedingung ohne Mutation*). Die
 Mutationen stehen **mit Namen und rotem Test in der Closure-Notiz**, damit der Review die Deckung
 prüfen kann; eine Mutation, die nicht kompiliert, ist keine Probe — `seit slice-238`. Vor dem Spec-Commit laufen `make gates` **und** `make verify`: die AC-Form prüft
 nur `verify` (`doc-structure`).
