@@ -51,7 +51,7 @@ func TestTargetByFile_Table(t *testing.T) {
 			[]tfile{{"app/" + kt + "/app/api/Public.kt", []string{"Public"}}}, two, "dev.example.app.api.Public", "app", "app", false, false},
 		{"3a phantom, one root: prefix", tbfLayers("app-internal", "app/**/internal/**", "app", "app/**"),
 			[]tfile{{"app/" + kt + "/app/api/Public.kt", []string{"Public"}}}, two[:1], "dev.example.app.api.Ghost", "app", "app", true, false},
-		{"3b phantom, two roots: no real candidate, prefix", tbfLayers("app-internal", "app/**/internal/**", "app", "app/**"),
+		{"3b phantom, two roots: only the directory exists (tier 1), prefix", tbfLayers("app-internal", "app/**/internal/**", "app", "app/**"),
 			[]tfile{{"app/" + kt + "/app/api/Public.kt", []string{"Public"}}}, two, "dev.example.app.api.Ghost", "app", "app", true, false},
 		{"5 package import: only the directory", tbfLayers("app-internal", "app/**/internal/**", "app", "app/**"),
 			[]tfile{{"app/" + kt + "/app/internal/Secret.kt", []string{"Secret"}}}, two, "dev.example.app.internal.", "", "", true, false},
@@ -77,6 +77,8 @@ func TestTargetByFile_Table(t *testing.T) {
 			[]tfile{{"app/" + kt + "/app/internal/Secret.kt", []string{"Secret"}}, {"app/" + kt + "/app/internal.kt", nil}}, two, "dev.example.app.internal.", "", "", true, false},
 		{"15b Foo.kt and Foo.java in different layers, default is a layer", tbfLayers("app-java", "app/**/*.java", "app", "app/**"),
 			[]tfile{{"app/" + kt + "/app/api/Foo.kt", nil}, {"app/" + kt + "/app/api/Foo.java", nil}}, two, "dev.example.app.api.Foo", "app", "app", true, false},
+		{"15c one layer next to none (Foo.kt in a layer, Foo.java in none)", tbfLayers("app-kt", "app/**/*.kt"),
+			[]tfile{{"app/" + kt + "/app/api/Foo.kt", nil}, {"app/" + kt + "/app/api/Foo.java", nil}}, two, "dev.example.app.api.Foo", "", "", true, false},
 		{"15 Foo.kt and Foo.java in different layers", tbfLayers("app-java", "app/**/*.java", "app-internal", "app/**/internal/**", "app", "app/**"),
 			[]tfile{{"app/" + kt + "/app/internal/Foo.kt", nil}, {"app/" + kt + "/app/internal/Foo.java", nil}}, two, "dev.example.app.internal.Foo", "", "", true, false},
 		{"16 overload in two files of one layer", tbfLayers("app-internal", "app/**/internal/**", "app", "app/**"),
@@ -134,5 +136,40 @@ func TestLayerOfTarget_FileEvidence(t *testing.T) {
 	res.TargetByFile = false
 	if l, n := layerOfTarget(cand, layers, res, idx); l != byPrefix || n != nPrefix {
 		t.Fatalf("ohne Schalter: %q/%d, erwartet %q/%d", l, n, byPrefix, nPrefix)
+	}
+}
+
+// TestTargetByFile_Candidate — ADR-0054 point 4: two candidates of one layer,
+// both carried by a file: the earliest root's candidate is kept.
+func TestTargetByFile_Candidate(t *testing.T) {
+	layers := tbfLayers("app", "app/**")
+	files := tbfFiles(layers, []tfile{{"app/common/" + kt + "/app/Clock.kt", []string{"Clock"}}, {"app/jvm/" + kt + "/app/Clock.kt", []string{"Clock"}}})
+	res := ResolutionConfig{Mode: "fixed-root", PackageBase: "dev.example", TargetByFile: true, Roots: []string{"app/common/" + kt, "app/jvm/" + kt}}
+	l, cand, err := targetLayer("dev.example.app.Clock", "x/Peek.kt", layers, res, newFileIndex(files))
+	if err != nil || l != "app" || cand != "app/common/"+kt+"/app/Clock" {
+		t.Fatalf("got %q %q %v, want app und die erste Wurzel", l, cand, err)
+	}
+}
+
+// TestLayerResolutions_TargetByFile — ADR-0054 point 5: the resolution
+// diagnostic reads the target layer through the same entry.
+func TestLayerResolutions_TargetByFile(t *testing.T) {
+	layers := tbfLayers("app-internal", "app/**/internal/**", "app", "app/**", "persistence", "adapters/persistence/**")
+	files := tbfFiles(layers, []tfile{{"app/" + kt + "/app/internal/Secret.kt", []string{"Secret"}}, {"adapters/persistence/" + kt + "/persistence/Peek.kt", nil}})
+	files[1].Language = "kotlin"
+	files[1].Imports = []Import{{Symbol: "dev.example.app.internal.Secret", Line: 3}}
+	res := ResolutionConfig{Mode: "fixed-root", PackageBase: "dev.example", Roots: []string{"app/" + kt, "adapters/persistence/" + kt}}
+	count := func(on bool) int {
+		res.TargetByFile = on
+		m := Model{Layers: layers, Resolution: map[string]ResolutionConfig{"kotlin": res}}
+		for _, r := range LayerResolutions(m, files) {
+			if r.Layer == "persistence" {
+				return r.Resolved
+			}
+		}
+		return -1
+	}
+	if off, on := count(false), count(true); off != 0 || on != 1 {
+		t.Fatalf("Resolved ohne %d (erwartet 0), mit %d (erwartet 1)", off, on)
 	}
 }

@@ -67,10 +67,10 @@ type yamlMarkers struct {
 
 // yamlResolution is one language's import-resolution config (ADR-0016).
 type yamlResolution struct {
-	Mode        string    `yaml:"mode"`
-	Roots       yamlRoots `yaml:"roots"`
-	PackageBase string    `yaml:"package_base"`
-	Strict      yaml.Node `yaml:"strict"` // root-unmatched (ADR-0052); roh, damit nur ein unzitiertes true oder false gilt
+	Mode         string    `yaml:"mode"`
+	Roots        yamlRoots `yaml:"roots"`
+	PackageBase  string    `yaml:"package_base"`
+	Strict       yaml.Node `yaml:"strict"`         // root-unmatched (ADR-0052); roh, damit nur ein unzitiertes true oder false gilt
 	TargetByFile yaml.Node `yaml:"target_by_file"` // Zielschicht aus der Datei (ADR-0054); roh wie strict
 }
 

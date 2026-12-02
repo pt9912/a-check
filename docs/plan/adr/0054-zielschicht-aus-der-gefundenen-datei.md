@@ -95,7 +95,7 @@ der Vertrag — die Umsetzung macht die Tabelle zur Testtabelle und bestätigt s
 | 8 | `**` am Anfang **neben** `app/**`, Datei `app/…/internal/Secret.kt` | `app` (leerer Kopf, kein Rückzug) | `app` — der längere literale Kopf gewinnt, wie für die Quelle |
 | 9 | Ein einzelnes `*` in der Mitte (`app/src/*/kotlin/dev/example/app/internal/**`) | extern (Rückzug) | die Schicht des Globs |
 | 10 | Zwei `**` (`app/**/internal/**/impl/**`), Datei unter `app/…/internal/x/impl/` | extern | die Schicht des Globs |
-| 11 | Zwei Globs gleicher literaler Kopflänge (`app/**/internal/**` und `app/**`), `app` zuerst deklariert | `app` | `app` — bei Gleichstand die Reihenfolge, wie für die Quelle |
+| 11 | Zwei Globs gleicher literaler Kopflänge (`app/**/internal/**` und `app/**`), `app` zuerst deklariert | extern (der Rückzug zieht die Zuordnung zurück: Kopf und Rest des Globs stehen im Kandidaten) | `app` — bei Gleichstand die Reihenfolge, wie für die Quelle |
 | 12 | Java, Glob `app/**/internal/**`, `Secret.java` (Stufe 2, Datei ohne Endung) | extern (Hinweis „0 von 1 Import-Symbolen lösen auf“) | die Schicht des Globs |
 | 13 | Kotlin: `Helpers.kt` deklariert `fun secret()`, Import `….secret` | Präfix-Auflösung | Schicht von `Helpers.kt` (Stufe 3) |
 | 14 | Kotlin: `Foo.kt` ohne Deklaration `Foo`, Import `….Foo` | Präfix-Auflösung | Schicht von `Foo.kt` (Stufe 2, wie `strength`) |
@@ -125,8 +125,8 @@ der Vertrag — die Umsetzung macht die Tabelle zur Testtabelle und bestätigt s
   bekäme** — nicht nur dort, wo ein Glob `**` in der Mitte trägt. Drei Fälle ändern sich zusätzlich, auch ohne `**` in der
   Mitte: eine reale Datei in **keiner** Schicht ist extern, wo bisher ein Treffer irgendwo im Pfad eine Schicht fand
   (Zeile 6); bei mehreren passenden Schichten gewinnt der längere **literale Kopf des Globs** — wie für die Quelle —, und die
-  Deklarationsreihenfolge entscheidet erst bei Gleichstand (Zeile 11), nicht der längste Präfix, der irgendwo im Kandidaten
-  steht; und ein Scan kann mit **Exit 2** enden, der bisher grün war (Zeile 19), oder einen Exit 2 verlieren.
+  Deklarationsreihenfolge entscheidet erst bei Gleichstand (Zeile 11: ohne Schalter zieht der Rückzug die Zuordnung zurück,
+  das Ziel ist extern), nicht der längste Präfix, der irgendwo im Kandidaten steht; und ein Scan kann mit **Exit 2** enden, der bisher grün war (Zeile 19), oder einen Exit 2 verlieren.
 - **Die Modul-Präfix-Toleranz entfällt** für Ziele, die als Datei gefunden werden: ein Glob `internal/core/**` trifft
   `svc/internal/core/…` als Ziel nicht mehr, so wenig wie als Quelle. Das ist der Preis dafür, dass es keine zweite Zuordnung
   gibt; wer die Toleranz braucht, schaltet den Schalter nicht ein.

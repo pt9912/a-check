@@ -86,8 +86,7 @@ func TestTargetByFile_Issue24(t *testing.T) {
 // allowed_imports and no cycle edge exists; with it the import is no longer
 // foreign and the cycle is found.
 func TestTargetByFile_Rules(t *testing.T) {
-	cfg := strings.Replace(tbfCfg, "  persistence: [\"adapters/persistence/**\"]\n", "  persistence: [\"adapters/persistence/**\"]\n", 1) +
-		"cycles: fail\n"
+	cfg := tbfCfg + "cycles: fail\n"
 	cfg = strings.Replace(cfg, "  - {from: persistence, to: app}\n", "  - {from: persistence, to: app-internal}\n  - {from: app-internal, to: persistence}\n", 1)
 	cfg += "allowed_imports:\n  persistence: [\"kotlin.\"]\n"
 	tree := tbfTree("dev.example.app.internal.Secret")
@@ -114,11 +113,11 @@ func TestTargetByFile_Java(t *testing.T) {
 		"adapters/persistence/src/main/java/dev/example/persistence/Peek.java":         "package dev.example.persistence;\n\nimport dev.example.app.internal.Secret;\n\npublic class Peek {}\n",
 	}
 	code, out, errs := runCycles(t, cfg, tree)
-	if code != 0 || out != "" {
+	if code != 0 || out != "" || !strings.Contains(errs, "0 von 1 Import-Symbolen lösen auf") {
 		t.Fatalf("ohne Schalter: exit %d out %q err %q", code, out, errs)
 	}
 	code, out, errs = runCycles(t, tbfOn(cfg), tree)
-	if code != 1 || !strings.Contains(out, "wrong-direction: persistence -> app-internal") {
+	if code != 1 || !strings.Contains(out, "wrong-direction: persistence -> app-internal") || strings.Contains(errs, "lösen auf") {
 		t.Fatalf("mit Schalter: exit %d out %q err %q", code, out, errs)
 	}
 }

@@ -13,7 +13,7 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
   gefundenen Datei** — dieselbe Zuordnung, die die Datei als Quelle bekäme. Ein Import in `app/**/internal/**`
   wird damit beurteilt (`wrong-direction` …), wo er bisher als extern galt. Ohne den Schlüssel unverändert. Mit dem
   Schalter ändert sich auch: eine reale Datei in keiner Schicht ist extern (statt eines Präfix-Treffers mitten im
-  Pfad), und bei Gleichstand entscheidet die Deklarationsreihenfolge der Schichten. Lastenheft 0.39.0
+  Pfad), und bei Gleichstand entscheidet die Deklarationsreihenfolge der Schichten; liegt dasselbe Symbol real in zwei Schichten, endet der Scan mit Exit-Code 2, auch wo er ohne Schalter grün war. Lastenheft 0.39.0
   (AC-FA-CONF-001), Spezifikation 0.51.0. (#24)
 
 ### Changed

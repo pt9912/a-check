@@ -697,7 +697,8 @@ func HeuristicLimits(m Model, files []FileImports) []LimitNote {
 //
 // It deliberately uses layerOfCand, the same attribution the rules use: a second,
 // simpler implementation here would be a second truth about "does this resolve",
-// and the two would drift.
+// and the two would drift. It answers for the literal-prefix route only:
+// target_by_file (layerOfTarget) needs the file index and is not consulted.
 func anyCandHitsGlob(imp, srcPath string, res ResolutionConfig, layers []Layer) bool {
 	for _, cand := range resolveImport(imp, srcPath, res) {
 		if l, _ := layerOfCand(cand, layers); l != "" {
@@ -1133,7 +1134,9 @@ func filterReal(cands []string, res ResolutionConfig, idx fileIndex) ([]string, 
 	return kept, best == 1
 }
 
-// targetLayer resolves an import string to a layer by testing whether a layer
+// targetLayer resolves an import string to a layer — with target_by_file, for a
+// candidate files carry, the layer of those files (layerOfTarget, ADR-0054);
+// otherwise by testing whether a layer
 // glob's path prefix occurs in the resolved candidate (handles module-qualified
 // paths such as github.com/x/internal/core). For fixed-root with ≥2 roots the
 // candidates are first filtered to the ones backed by a REAL scanned file

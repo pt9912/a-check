@@ -100,13 +100,13 @@ type FileImports struct {
 // directory and yields no candidate for bare imports or root escapes
 // (ADR-0017 — Roots/PackageBase are rejected for it by the config adapter).
 type ResolutionConfig struct {
-	Mode        string
-	Roots       []string
-	PackageBase string
-	Strict      bool     // strict: true — a roots entry without a scanned file below is a finding (AC-FA-RULE-016, ADR-0052)
-	TargetByFile bool    // target_by_file: true — the target layer is the layer of the file that carries the candidate (AC-FA-CONF-001, ADR-0054)
-	RootsRaw    []string // the roots entries as written, for the root-unmatched message
-	RootLines   []int    // the .a-check.yml line of each kept roots entry (parallel to RootsRaw; a null entry is dropped from both)
+	Mode         string
+	Roots        []string
+	PackageBase  string
+	Strict       bool     // strict: true — a roots entry without a scanned file below is a finding (AC-FA-RULE-016, ADR-0052)
+	TargetByFile bool     // target_by_file: true — the target layer is the layer of the file that carries the candidate (AC-FA-CONF-001, ADR-0054)
+	RootsRaw     []string // the roots entries as written, for the root-unmatched message
+	RootLines    []int    // the .a-check.yml line of each kept roots entry (parallel to RootsRaw; a null entry is dropped from both)
 }
 
 // Layer is a named architectural layer with repo-relative path globs and an

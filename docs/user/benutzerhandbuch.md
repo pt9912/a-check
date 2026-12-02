@@ -1229,7 +1229,7 @@ liegt dasselbe Symbol real in **zwei** Schichten (`expect`/`actual` über zwei M
 Schichten), endet der Scan mit Exit-Code 2, auch wo er ohne Schalter grün war. Liegen die Dateien eines
 Kandidaten (`Foo.kt` neben `Foo.java`, Überladungen) in verschiedenen Schichten, bleibt es bei der Auflösung
 wie ohne Schalter. Ohne eine tragende Datei (Paket-Import `a.b.*`, ein Phantom, eine von `exclude`
-ausgenommene Datei) bleibt die Auflösung ebenfalls wie ohne Schalter. Der Wert ist `true` oder `false`, unzitiert; bei einem anderen `mode` als `fixed-root`
+ausgenommene Datei) bleibt die Auflösung ebenfalls wie ohne Schalter. Die lateralen Regeln und `port-locality` lesen zusätzlich den Kandidatenpfad über wörtliche Präfixe und bleiben für eine Schicht, die nur ein Mittel-`**`-Glob beschreibt, blind. Der Wert ist `true` oder `false`, unzitiert; bei einem anderen `mode` als `fixed-root`
 ist `true` ein Konfigurationsfehler (Exit-Code 2). Ein älteres a-check lehnt den Schlüssel ab — den Pin
 vor der Konfiguration heben.
 
