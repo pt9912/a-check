@@ -4,7 +4,7 @@
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
 wechselt nur durch `git mv` (`make slice-mv`).
 
-**Welle:** welle-20 — [Welle-Plan](../welle-20-gradle-konsument-nice-to-have.md).
+**Welle:** welle-20 — [Welle-Plan](welle-20-gradle-konsument-nice-to-have.md).
 
 **Bezug:** GitHub-Issue #22; [AC-FA-RULE-011](../../../../spec/lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak).
 

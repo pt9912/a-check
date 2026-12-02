@@ -4,7 +4,7 @@
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
 wechselt nur durch `git mv` (`make slice-mv`).
 
-**Welle:** welle-20 — [Welle-Plan](../welle-20-gradle-konsument-nice-to-have.md).
+**Welle:** welle-20 — [Welle-Plan](welle-20-gradle-konsument-nice-to-have.md).
 
 **Bezug:** GitHub-Issue #24; [ADR-0013](../../adr/0013-layerof-laengster-praefix.md) (Ziel-Auflösung über literale Präfixe), [ADR-0022](../../adr/0022-datei-mengen-bewusste-mehr-wurzel-aufloesung.md) (datei-mengen-bewusste Auflösung); [AC-FA-CONF-001](../../../../spec/lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml).
 

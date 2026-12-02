@@ -35,10 +35,10 @@ Befund, Zeile, Regel und Exit-Code bleiben. Zwei Dinge ändern sich, beide benan
 
 - #24 schaltet sich nur über einen neuen Schlüssel ein (Maintainer-Entscheid 2026-12-01: „Option statt
   Verhaltensänderung“); die Folge-ADR
-  [ADR-0054](../adr/0054-zielschicht-aus-der-gefundenen-datei.md) ergänzt
-  [ADR-0013](../adr/0013-layerof-laengster-praefix.md) und
-  [ADR-0028](../adr/0028-ziel-glob-schattenwurf.md) ohne `Supersedes` — beide enthalten keine Entscheidung, die ein
-  Opt-in überschriebe ([`AGENTS.md`](../../../AGENTS.md) §3.5).
+  [ADR-0054](../../adr/0054-zielschicht-aus-der-gefundenen-datei.md) ergänzt
+  [ADR-0013](../../adr/0013-layerof-laengster-praefix.md) und
+  [ADR-0028](../../adr/0028-ziel-glob-schattenwurf.md) ohne `Supersedes` — beide enthalten keine Entscheidung, die ein
+  Opt-in überschriebe ([`AGENTS.md`](../../../../AGENTS.md) §3.5).
 - #22 ändert den **Wortlaut** der Meldung von `construct-leak` bei Regex-Einträgen, ohne Schalter: jeder
   Konsument mit Regex-`constructs` sieht eine längere Zeile. Das ist keine Verhaltensänderung im Sinn
   der Leitplanke, aber eine sichtbare — der CHANGELOG nennt sie unter `Changed`, und die Gegenprobe
@@ -57,9 +57,9 @@ einem Sensor. **Ein Eintrag steht unter der Schwelle und würde mit einem Beleg 
 trägt nur open-iam `**` in der Mitte eines Schicht-Globs (10 Globs); slice-235 §6 führt die
 Gegenmaßnahme. Kein weiterer Eintrag trifft.
 
-**Die Welle davor** ([welle-19](done/welle-19-results.md)) hat die Stufe *Wichtig* geliefert; die
+**Die Welle davor** ([welle-19](welle-19-results.md)) hat die Stufe *Wichtig* geliefert; die
 Ideen (#13, #17, #18) warten auf einen eigenen Trigger unter *Nächste Wellen* der
-[Roadmap](in-progress/roadmap.md).
+[Roadmap](../in-progress/roadmap.md).
 
 ## 2. Trigger (Welle startet)
 
@@ -69,7 +69,7 @@ Mensch ohne Rückfrage sagen kann, ob er eingetreten ist; ein Datum darf erwähn
 werden, aber nie Trigger sein. Und der **Start**-Trigger ist **kein Ergebnis
 dieser Welle**: Steht er in der Slice-Liste unten, ist er falsch platziert.
 
-- [welle-19](done/welle-19-results.md) liegt in `done/` (die Zeile *Nice to have* unter
+- [welle-19](welle-19-results.md) liegt in `done/` (die Zeile *Nice to have* unter
   *Nächste Wellen* nennt genau das).
 - Die Issues #22 und #24 liegen vor, mit reproduzierbarem Ist gegen `v0.24.0`; ihre Einstufung als
   *Nice to have* steht in #25.
@@ -89,7 +89,7 @@ Zielschicht, die #24 neu bestimmt, speist `wrong-direction`, `cycle`, `import-un
 
 - Alle Slices aus §4 liegen in `done/`.
 - `make ci` Exit 0 auf dem finalen Stand — Ausgabe in eine Datei, Exit-Code getrennt geprüft, nie in
-  eine Pipe (Replay-Ersatz laut [MR-028](../../../harness/conventions.md#mr-028)).
+  eine Pipe (Replay-Ersatz laut [MR-028](../../../../harness/conventions.md#mr-028)).
 - **Gegenprobe vorwärts (Kombination):** ein Beispielbaum in der Form der Issues, mit beiden Änderungen
   und allen Schlüsseln der Welle davor geschaltet (`cycles`, `allowed_imports`, `implements`,
   `strings: ignore`), ergibt den gewünschten Befund je Issue — gesehen am Befund, nicht am Exit-Code.
@@ -106,7 +106,7 @@ Zielschicht, die #24 neu bestimmt, speist `wrong-direction`, `cycle`, `import-un
 - Ergebnis-Notiz `done/welle-20-results.md` geschrieben.
 
 **Kein Teil des Closure-Triggers:** das Release und das Schließen der Issues auf GitHub. Beides ist eine
-Maintainer-Aktion nach außen ([`docs/user/releasing.md`](../../user/releasing.md)); bis dahin sammelt
+Maintainer-Aktion nach außen ([`docs/user/releasing.md`](../../../user/releasing.md)); bis dahin sammelt
 `CHANGELOG.md` die Änderungen unter `[Unreleased]`.
 
 ## 4. Slices in dieser Welle
@@ -117,8 +117,8 @@ Lifecycle-Verzeichnis und wird hier **nicht** gespiegelt.
 
 | Slice | Titel | Bezug |
 |---|---|---|
-| [slice-248](done/slice-248-construct-leak-treffer.md) | `construct-leak` nennt den getroffenen Text | #22 |
-| [slice-235](done/slice-235-ziel-glob-doppelstern-mitte.md) | Zielschicht über Globs mit `**` in der Mitte (Opt-in) | #24 |
+| [slice-248](slice-248-construct-leak-treffer.md) | `construct-leak` nennt den getroffenen Text | #22 |
+| [slice-235](slice-235-ziel-glob-doppelstern-mitte.md) | Zielschicht über Globs mit `**` in der Mitte (Opt-in) | #24 |
 
 **Reihenfolge:** slice-248 zuerst — ein kleiner Wortlaut-Slice ohne ADR; slice-235 danach, mit
 Folge-ADR und Eingriff in die Zielauflösung (der größere der beiden).
@@ -129,12 +129,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Roadmap-Struktur: fünf Abschnitte.
 
 - Blockiert: die Ideen-Welle (#13, #17, #18). Ihr Slice
-  [slice-231](open/slice-231-befund-datensatz-anforderung.md) macht den Treffer aus #22 zu einem Feld
+  [slice-231](../open/slice-231-befund-datensatz-anforderung.md) macht den Treffer aus #22 zu einem Feld
   im Bericht; dazu muss die Meldung den Treffer schon tragen.
-- Wird blockiert von: keiner Welle. [welle-19](done/welle-19-results.md) liegt in `done/`.
-  [slice-045](open/slice-045-intern-extern-dateimenge.md) (Ziel-seitige Abdeckung) bleibt
+- Wird blockiert von: keiner Welle. [welle-19](welle-19-results.md) liegt in `done/`.
+  [slice-045](../open/slice-045-intern-extern-dateimenge.md) (Ziel-seitige Abdeckung) bleibt
   trigger-gebunden; slice-235 berührt Ziele, deren Datei gefunden wird, und löst ihren Trigger nicht aus.
-  [slice-225](open/slice-225-lint-pin-und-go-direktive-1272.md) (wellenlos, wartet auf ein Lint-Release)
+  [slice-225](../open/slice-225-lint-pin-und-go-direktive-1272.md) (wellenlos, wartet auf ein Lint-Release)
   kreuzt diese Welle nicht.
 
 ## 6. Out-of-Scope für diese Welle
