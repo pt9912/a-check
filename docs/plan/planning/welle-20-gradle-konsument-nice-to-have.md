@@ -34,9 +34,11 @@ Befund, oder ein benannter Teil ist begründet zurückgeschnitten.**
 Befund, Zeile, Regel und Exit-Code bleiben. Zwei Dinge ändern sich, beide benannt:
 
 - #24 schaltet sich nur über einen neuen Schlüssel ein (Maintainer-Entscheid 2026-12-01: „Option statt
-  Verhaltensänderung“); das widerspricht dem Ziel-Teil von
-  [ADR-0013](../adr/0013-layerof-laengster-praefix.md) und bekommt eine Folge-ADR mit `Supersedes`
-  ([`AGENTS.md`](../../../AGENTS.md) §3.5).
+  Verhaltensänderung“); die Folge-ADR
+  [ADR-0054](../adr/0054-zielschicht-aus-der-gefundenen-datei.md) ergänzt
+  [ADR-0013](../adr/0013-layerof-laengster-praefix.md) und
+  [ADR-0028](../adr/0028-ziel-glob-schattenwurf.md) ohne `Supersedes` — beide enthalten keine Entscheidung, die ein
+  Opt-in überschriebe ([`AGENTS.md`](../../../AGENTS.md) §3.5).
 - #22 ändert den **Wortlaut** der Meldung von `construct-leak` bei Regex-Einträgen, ohne Schalter: jeder
   Konsument mit Regex-`constructs` sieht eine längere Zeile. Das ist keine Verhaltensänderung im Sinn
   der Leitplanke, aber eine sichtbare — der CHANGELOG nennt sie unter `Changed`, und die Gegenprobe
@@ -81,7 +83,8 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 
 Das *Mehr* sind zwei Gegenproben über beide Slices zugleich. Sie stehen in keiner einzelnen DoD, weil
 jeder Slice nur seine eigene Änderung sieht — und die beiden berühren Dinge, die einander lesen: die
-Zielschicht, die #24 neu bestimmt, speist `cycle`, `import-unlisted` und `implements`; der Treffer, den
+Zielschicht, die #24 neu bestimmt, speist `wrong-direction`, `cycle`, `import-unlisted` und die lateralen Regeln
+(`implements` liest die Schicht der deklarierenden Datei und ist schon datei-basiert); der Treffer, den
 #22 nennt, kommt aus derselben Zeile, die `strings: ignore` ausblendet.
 
 - Alle Slices aus §4 liegen in `done/`.

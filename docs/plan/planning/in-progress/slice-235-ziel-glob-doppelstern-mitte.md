@@ -70,7 +70,7 @@ Zielauflösung über literale Präfixe ([ADR-0013](../../adr/0013-layerof-laengs
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | ADR, Index, `spec/lastenheft.md` | neu / update | Folge-ADR, Schema |
-| `internal/hexagon/core/rules.go`, `model.go` | update | `fileIndex` trägt die Schicht je Datei; `targetLayer` nimmt sie für einen tragenden Kandidaten; `ResolutionConfig.TargetByFile` |
+| `internal/hexagon/core/rules.go`, `model.go` | update | `fileIndex` trägt je Kandidat die **Menge** der Träger-Schichten (Stufe 3 und 2 wie `strength`); `targetLayer` nimmt die eine Schicht, sonst wie bisher; `ResolutionConfig.TargetByFile` |
 | `internal/adapter/driven/config/config.go` | update | Schalter (wie `strict`: unzitierter Wahrheitswert, nur `fixed-root`) |
 | Tests, Doku | update | Fixture aus #24 |
 
@@ -94,9 +94,17 @@ DoD vollständig, Gates grün, Closure-Notiz mit Lerneintrag.
 - **Der Vertrag ist an einem Konsumenten belegt** (`BEO-SPEC/vertrag-auf-einen-konsumenten-belegt`, 2×):
   nur open-iam trägt `**` in der Mitte. Gegenmaßnahme: die Beispieltabelle der ADR trägt neben den Globs
   aus open-iam die Formen, die ein Konsument haben *könnte* (`**` am Anfang, zwei `**`, `**` neben einem
-  literalen Segment, `*` statt `**`), und die Gegenprobe rückwärts der Welle zeigt an den zwölf übrigen
-  Konfigurationen, dass der Schalter ohne Wirkung bleibt. Wo der Beleg schwach ist, steht es in der
-  Closure-Notiz. — **Ausgang:** wird bei Closure gesetzt.
+  literalen Segment, `*` statt `**`). „Ohne Wirkung an den übrigen Konfigurationen“ wäre ohne den Schlüssel
+  eine Tautologie; gemessen wird **mit** dem Schalter: ein Overlay `target_by_file: true` an allen
+  Konfigurationen mit `fixed-root` (4 von 12), die Differenz der Ausgabe ausgewiesen, auch wo sie null ist.
+  Wo der Beleg schwach ist, steht es in der Closure-Notiz. — **Ausgang:** wird bei Closure gesetzt.
+- **Mehrere Träger je Kandidat** (Überladungen, `Foo.kt` neben `Foo.java`): `fileIndex` führt heute keine
+  Zuordnung Kandidat → Datei. Verschiedene Träger-Schichten sind nicht entscheidbar und fallen auf die
+  Präfix-Auflösung zurück ([ADR-0054](../../adr/0054-zielschicht-aus-der-gefundenen-datei.md) Punkt 3); die
+  Testtabelle trägt die Zeilen 14–17. — **Ausgang:** wird bei Closure gesetzt.
+- **Ein neuer Exit 2** mit dem Schalter (dasselbe Symbol real in zwei Schichten, wo der Rückzug eine Seite
+  verbarg): gewollt als bestehende Regel auf den wirklichen Schichten, aber für einen Konsumenten eine
+  Überraschung. Benannt in ADR, Spezifikation und Handbuch; Zeile 19. — **Ausgang:** wird bei Closure gesetzt.
 - **Mehrdeutige Zielschicht:** ein aufgelöster Pfad trifft mehrere Globs. Die Auswahl folgt der
   Regel von [ADR-0013](../../adr/0013-layerof-laengster-praefix.md) für die Quellseite (längster
   literaler Präfix, bei Gleichstand die zuerst deklarierte) — Quelle und Ziel dürfen dann nicht

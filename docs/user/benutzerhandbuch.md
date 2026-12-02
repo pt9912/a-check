@@ -1220,12 +1220,16 @@ resolution:
 
 Die Schicht der Datei ist dieselbe Zuordnung wie für eine Quelldatei: voller Glob, der spezifischste
 literale Kopf gewinnt, bei Gleichstand die **zuerst deklarierte** Schicht — darum steht `app-internal` vor
-`app`. Drei Dinge ändern sich mit dem Schalter, auch wo kein `**` in der Mitte steht: eine reale Datei in
-**keiner** Schicht ist extern (statt eines Präfix-Treffers irgendwo im Pfad), bei mehreren passenden
-Schichten entscheidet die Deklarationsreihenfolge, und Importe in eine Schicht, die nur ein solcher Glob
-beschreibt, werden **beurteilt** — es können Befunde auftauchen, die vorher fehlten. Ohne eine tragende
-Datei (Paket-Import `a.b.*`, ein Phantom, eine von `exclude` ausgenommene Datei) bleibt die Auflösung
-wie ohne Schalter. Der Wert ist `true` oder `false`, unzitiert; bei einem anderen `mode` als `fixed-root`
+`app`. Vier Dinge ändern sich mit dem Schalter, auch wo kein `**` in der Mitte steht: eine reale Datei in
+**keiner** Schicht ist extern (statt eines Präfix-Treffers irgendwo im Pfad — die Modul-Präfix-Toleranz
+entfällt für ein solches Ziel, wie für Quellen); bei mehreren passenden Schichten gewinnt der längere
+literale Kopf des Globs und erst bei Gleichstand die Deklarationsreihenfolge; Importe in eine Schicht, die nur
+ein solcher Glob beschreibt, werden **beurteilt** — es können Befunde auftauchen, die vorher fehlten; und
+liegt dasselbe Symbol real in **zwei** Schichten (`expect`/`actual` über zwei Module verschiedener
+Schichten), endet der Scan mit Exit-Code 2, auch wo er ohne Schalter grün war. Liegen die Dateien eines
+Kandidaten (`Foo.kt` neben `Foo.java`, Überladungen) in verschiedenen Schichten, bleibt es bei der Auflösung
+wie ohne Schalter. Ohne eine tragende Datei (Paket-Import `a.b.*`, ein Phantom, eine von `exclude`
+ausgenommene Datei) bleibt die Auflösung ebenfalls wie ohne Schalter. Der Wert ist `true` oder `false`, unzitiert; bei einem anderen `mode` als `fixed-root`
 ist `true` ein Konfigurationsfehler (Exit-Code 2). Ein älteres a-check lehnt den Schlüssel ab — den Pin
 vor der Konfiguration heben.
 
