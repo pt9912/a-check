@@ -20,14 +20,25 @@ wechselt nur durch `git mv` (`make slice-mv`).
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Der Vertrag steht für drei Opt-ins aus #14 und eine Korrektur: (a) `coverage: fail` —
-eine Datei der `languages`-Globs außerhalb jeder Schicht (nicht `exclude`, nicht
-`composition_root`) ist ein Befund `layer-unassigned`; (b) `resolution.<sprache>.strict: true`
-— ein `roots`-Eintrag ohne Treffer ist ein Befund; (c) `modules: {marker: …}` — ein Verzeichnis
-mit Markerdatei außerhalb jeder Schicht ist ein Befund `module-undeclared`. **Korrektur:** der
-heutige Abdeckungs-Hinweis übersieht Dateien ohne Importe; das ist ein Fehler im Hinweis selbst
-(er zählt laut [ADR-0029](../../adr/0029-abdeckungs-diagnose-advisory.md) *gescannte* Dateien), und
-seine Behebung ändert keinen Exit-Code.
+**Ziel:** Der Vertrag steht für die Opt-ins aus #14: (a) `coverage: fail` — eine Datei der
+`languages`-Globs oder eine gelesene Build-Datei außerhalb jeder Schicht (nicht `exclude`, nicht
+`composition_root`) ist ein Befund `layer-unassigned`; (b) `resolution.<sprache>.strict: true` — ein
+`roots`-Eintrag ohne gescannte Datei darunter ist ein Befund `root-unmatched`. Neue Anforderung
+[AC-FA-RULE-016](../../../../spec/lastenheft.md#ac-fa-rule-016), Folge-ADR
+[ADR-0052](../../adr/0052-abdeckung-als-befund-opt-in.md).
+
+**Plan-Änderung vor dem Code** (2026-12-02, gemessen, nicht angenommen):
+
+- **Die „Korrektur“ entfällt.** Das Issue meldet, eine schichtlose Datei ohne Importe fehle im
+  Hinweis. Nachgestellt mit dem Beispiel aus dem Issue (`tools/gen/…/Gen.kt`, `object Gen`, ohne
+  Importe) nennen v0.24.0 (der Digest aus dem Issue) und `main` die Datei im Hinweis, Exit 0 —
+  `Extract` behält jede Datei der `languages`-Globs. Es gibt nichts zu korrigieren; der Melder wird
+  bei der Issue-Antwort nach seiner Konfiguration gefragt.
+- **(c) Modul-Marker entfällt** als eigener Schlüssel: `build_edges` liest jede Build-Datei seiner
+  `files`-Globs, auch ohne Kanten, und eine in keiner Schicht zählt zur Abdeckung — mit
+  `coverage: fail` ist sie ein Befund. Begründung und Re-Evaluierungs-Trigger in
+  [ADR-0052](../../adr/0052-abdeckung-als-befund-opt-in.md) Punkt 3. Die Rückführung aus §4 greift
+  damit nicht.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -75,8 +86,9 @@ DoD vollständig, Gates grün, Closure-Notiz mit Lerneintrag.
 ## 6. Risiken und offene Punkte
 
 - **Die Korrektur am Hinweis ändert stderr für Bestands-Konsumenten** (eine importlose Datei
-  erscheint neu im Hinweis). Zulässig, weil Hinweis und Exit-Code getrennt sind; der
-  CHANGELOG nennt sie als `Fixed`. — **Ausgang:** wird bei Closure gesetzt.
+  erscheint neu im Hinweis). — **Ausgang:** wird bei Closure gesetzt.
+- **Der Melder vermisst den Marker-Schlüssel** (er hat ihn gewünscht). — **Ausgang:** wird bei
+  Closure gesetzt.
 
 ## 7. Closure-Notiz
 

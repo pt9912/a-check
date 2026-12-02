@@ -1,6 +1,6 @@
 # Lastenheft — a-check
 
-**Version:** 0.35.0
+**Version:** 0.36.0
 
 **Status:** Draft
 
@@ -607,6 +607,56 @@ durch eine Klasse; die SAM-Umwandlung einer `fun interface` (`Clock { … }` ist
 Deklaration mit Supertyp); Supertyp-Auflösung über Typ-Aliase; eine Kennung je Eintrag (sie gehört
 zu einem eigenen Vorgang).
 
+### AC-FA-RULE-016 — Abdeckung als Befund (Regeln `layer-unassigned`, `root-unmatched`)
+
+<a id="ac-fa-rule-016"></a>
+
+**Ergänzt:** [AC-QA-02](#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze). Eine gescannte Datei in
+keiner Schicht steht im Abdeckungs-Hinweis, ändert aber den Exit-Code nicht; ein `roots`-Eintrag,
+unter dem keine Datei liegt, lässt jeden Import dorthin still extern bleiben. Ein Gate, das „jeder
+Code liegt in einer Schicht" zusagen will, braucht beides als Befund — als Opt-in, damit kein
+bestehendes grünes Gate rot wird.
+
+**Beschreibung:** Ein optionaler Schlüssel **`coverage: fail`** macht jede Datei, die der
+Abdeckungs-Hinweis nennen würde — eine gescannte Datei oder eine gelesene Build-Datei
+([AC-FA-EXTRACT-002](#ac-fa-extract-002)) in keiner Schicht, nicht unter `composition_root`, nicht
+von `exclude` ausgenommen, mit oder ohne Importe —, zu **einem** Befund `layer-unassigned` an ihrer
+ersten Zeile; der Abdeckungs-Hinweis entfällt dann, weil er dieselben Dateien nennen würde. Ein
+optionaler Schlüssel **`strict: true`** in `resolution.<sprache>` macht jeden `roots`-Eintrag, unter
+dem keine gescannte Datei dieser Sprache liegt, zu einem Befund `root-unmatched` an der Zeile des
+Eintrags in `.a-check.yml`. Ohne die Schlüssel bleibt alles, wie es ist.
+
+**Akzeptanzkriterien:**
+
+- **Happy:** Given `coverage: fail` und `tools/gen/src/main/kotlin/dev/example/tools/Gen.kt` ohne
+  Importe in keiner Schicht, when `a-check` läuft, then ein Befund `layer-unassigned` an Zeile 1
+  dieser Datei, kein Abdeckungs-Hinweis und Exit-Code 1.
+- **Happy (`strict`):** Given `resolution.kotlin: {mode: fixed-root, package_base: dev.example,
+  roots: [domain/src/main/kotlin/dev/example, domian/src/main/kotlin/dev/example], strict: true}`
+  und kein Verzeichnis `domian/`, when `a-check` läuft, then ein Befund `root-unmatched` an der
+  Zeile des zweiten Eintrags in `.a-check.yml` und Exit-Code 1.
+- **Boundary:** Given `coverage: fail` und eine schichtlose Datei unter `composition_root` oder in
+  `exclude`, when `a-check` läuft, then kein Befund; given eine Wurzel-`build.gradle.kts` in keiner
+  Schicht, die `build_edges` liest, then ein Befund `layer-unassigned` an ihr; given eine Datei, die
+  als Quelle und als Build-Datei gelesen wird, then genau ein Befund.
+- **Boundary (`strict`):** Given ein `roots`-Eintrag, unter dem nur Dateien einer anderen Sprache
+  oder nur von `exclude` ausgenommene Dateien liegen, when `a-check` läuft, then ein Befund
+  `root-unmatched`; given ein Eintrag, unter dem eine gescannte Datei der Sprache liegt, auch unter
+  `composition_root`, then keiner.
+- **Boundary (ohne Schlüssel):** Given eine Konfiguration ohne `coverage` und ohne `strict`, when
+  `a-check` läuft, then ist die Ausgabe byte-gleich.
+- **Negative:** Given `coverage` mit einem anderen Wert als `fail` (auch leer oder `null`), `strict`
+  mit einem anderen Wert als einem Wahrheitswert, oder `strict: true` bei einem `mode` außer
+  `fixed-root` oder ohne `roots`, when `a-check` lädt, then Exit-Code **2**.
+- **Determinismus:** Given derselbe Baum, when `a-check` zweimal läuft, then ist die Ausgabe
+  byte-identisch ([AC-QA-01](#ac-qa-01--determinismus)).
+
+**Out-of-Scope:** die Ziel-Seite (ein Import, dessen Ziel auf keine Schicht auflöst) — sie ist von
+repo-externem Code nicht trennbar; ein eigener Schlüssel für Modul-Marker (`modules: {marker: …}`)
+— ein Modul, dessen Build-Datei `build_edges` liest und das in keiner Schicht liegt, ist mit
+`coverage: fail` schon ein Befund `layer-unassigned`; ein `roots`-Eintrag, durch den kein Import
+auflöst — ein Modul, das niemand importiert (die äußerste Schicht), ist kein Fehler.
+
 ### AC-FA-EXTRACT-001 — Sprach-Backends für die Import-Extraktion
 
 **Beschreibung:** Pro Sprache liefert ein Backend die Menge „welche
@@ -929,6 +979,8 @@ Ein optionaler **`allowed_imports`**-Block (Schicht → erlaubte Einträge) und 
 an jeder Schicht regelt [AC-FA-RULE-014](#ac-fa-rule-014).
 Ein optionaler Schlüssel **`cycles: fail`** schaltet die Zyklus-Regel ein
 ([AC-FA-RULE-013](#ac-fa-rule-013)).
+Ein optionaler Schlüssel **`coverage: fail`** und `strict: true` in `resolution.<sprache>` machen
+Abdeckungs-Lücken zu Befunden ([AC-FA-RULE-016](#ac-fa-rule-016)).
 Ein optionaler **`build_edges`**-Block liest Projektkanten und Koordinaten aus Build-Dateien als
 zweite Kanten-Quelle ([AC-FA-EXTRACT-002](#ac-fa-extract-002)); fehlt er, gibt es nur Import-Kanten.
 Ein optionaler `resolution`-Block deklariert **je Sprache**, wie Import-Symbole auf Schichten
@@ -1252,3 +1304,4 @@ eine Zeile hier (Baseline-Regelwerk `grundlagen-source-precedence.md` §Spec-Str
 | 0.33.0 | 2026-12-01 | **CR „Zyklen zwischen Schichten“** (GitHub-Issue #21) — neu **`AC-FA-RULE-013`**: mit `cycles: fail` ist jede Gruppe von Schichten, die einander über **beobachtete** Kanten (Importe, Build-Kanten) gegenseitig erreichen, **ein** Befund `cycle` — auch wenn jede Kante erlaubt ist; die Meldung nennt einen Zyklus mit je einer Fundstelle, bei größerer Gruppe alle Schichten. Kanten in einer Schicht, aus schichtlosen Dateien und aus `composition_root` zählen nicht. `--print-graph` nennt auf stderr einen Zyklus der konfigurierten Kanten. Ohne Schlüssel unverändert. `AC-FA-CONF-001` verweist auf den Schlüssel. |
 | 0.34.0 | 2026-12-01 | **CR „Listen je Schicht“** (GitHub-Issue #16) — neu **`AC-FA-RULE-014`**: `forbidden_constructs` wirkt an jeder Schicht (außerhalb `port` Befund `forbidden-construct`, an Ports weiter `port-impurity`); neuer Block `allowed_imports` (Schicht → genaue Einträge, Präfix nur mit Trenner am Ende, oder volle RE2): jedes Import-Symbol einer Quelldatei auf ein Ziel ohne Schicht, den kein Eintrag trifft, ist `import-unlisted`; Importe in eigene Schichten regelt weiter die Richtung, Build-Koordinaten bleiben bei `tech`, `composition_root` ist ausgenommen. Fail-closed für beide Listen. `AC-FA-RULE-011` Out-of-Scope verweist auf die neue Anforderung, `AC-FA-CONF-001` auf den Block. |
 | 0.35.0 | 2026-12-01 | **CR „JVM-Textmodell (Kotlin)“** (GitHub-Issues #20, #19) — neu **`AC-FA-EXTRACT-003`**: mit `qualified_names: [kotlin]` sind voll qualifizierte Namen außerhalb von Kommentaren, Zeichenketten und der `package`-/`import`-Zeilen Kanten, wenn sie mit `package_base` beginnen oder ein `tech`-Muster treffen; Symbol bis zum ersten großgeschriebenen Segment, je Datei einmal, ein Import geht vor; ein über Zeilenumbrüche verteilter Name zählt nur mit Typ im ersten Teil, sonst steht er im Hinweis, wenn er zusammengesetzt träfe. Neu **`AC-FA-RULE-015`** (`implements`): Klassen, `object`s und `enum`s in Kotlin, deren Supertyp eine Schnittstelle aus einer Schicht `iface_layer` ist, in einer Schicht `impl_layer`, sind ein Befund; Supertypen in Kotlins Reihenfolge aufgelöst (umschließende Deklarationen, Import, Paket, Stern-Import, zuletzt ausgeschrieben), fremde nicht beurteilt. Java für beide ausdrücklich ausgeschlossen. `AC-FA-CONF-001` verweist auf beide Schlüssel. |
+| 0.36.0 | 2026-12-02 | **CR „Abdeckung als Befund“** (GitHub-Issue #14) — neu **`AC-FA-RULE-016`**: mit `coverage: fail` ist jede Datei, die der Abdeckungs-Hinweis nennen würde (gescannte Datei oder gelesene Build-Datei in keiner Schicht, nicht `composition_root`, nicht `exclude`, mit oder ohne Importe), ein Befund `layer-unassigned`, und der Hinweis entfällt; mit `strict: true` in `resolution.<sprache>` ist ein `roots`-Eintrag ohne gescannte Datei dieser Sprache darunter ein Befund `root-unmatched` an seiner Zeile in `.a-check.yml`. Ein eigener Schlüssel für Modul-Marker entfällt: `build_edges` mit `coverage: fail` deckt ihn. Ohne die Schlüssel unverändert. `AC-FA-CONF-001` verweist auf beide Schlüssel. |

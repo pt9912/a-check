@@ -8,6 +8,16 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 ### Added
 
+- **Abdeckung als Befund:** mit `coverage: fail` ist jede Datei, die bisher nur im
+  Abdeckungs-Hinweis stand — eine gescannte Datei oder eine von `build_edges` gelesene Build-Datei in
+  keiner Schicht, nicht unter `composition_root`, nicht in `exclude` —, ein Befund `layer-unassigned`
+  an Zeile 1, auch ohne Importe; der Hinweis entfällt dann. Mit `strict: true` in
+  `resolution.<sprache>` (nur `mode: fixed-root` mit `roots`) ist ein `roots`-Eintrag, unter dem keine
+  gescannte Datei der Sprache liegt, ein Befund `root-unmatched` an seiner Zeile in `.a-check.yml` —
+  ein vertippter Root bleibt nicht mehr still. Für Module genügt `build_edges`: eine
+  `build.gradle.kts` in keiner Schicht ist mit `coverage: fail` ein Befund; die Wurzel-Build-Datei
+  gehört dann nach `composition_root`. Ohne die Schlüssel ändert sich nichts. Lastenheft 0.36.0
+  (AC-FA-RULE-016), Spezifikation 0.47.0. (#14)
 - **Kotlin: voll qualifizierte Namen und Schnittstellen-Herkunft:** mit `qualified_names: [kotlin]`
   wird ein ausgeschriebener Name wie `dev.example.adapters.persistence.JdbcOrderRepository` ohne
   `import` zur Kante wie ein Import — außerhalb von Kommentaren und Zeichenketten, wenn er mit dem
