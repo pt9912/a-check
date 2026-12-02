@@ -61,6 +61,14 @@ func TestCoverage_StrictRoot(t *testing.T) {
 	if code, out, _ := runCycles(t, strings.Replace(cfg, "strict: true", "strict: false", 1), covTree()); code != 0 || out != "" {
 		t.Fatalf("strict: false: exit %d out %q", code, out)
 	}
+	// AC-FA-RULE-016 Boundary (strict): a root with only an excluded file below is
+	// a finding; the root stays put, the exclude takes its only file
+	ex := strings.Replace(covCfg, "    roots:\n", "    strict: true\n    roots:\n", 1) + "exclude: [\"ports/**\"]\n"
+	code, out, errs = runCycles(t, ex, covTree())
+	want = ".a-check.yml:16: root-unmatched: resolution.kotlin: unter dem roots-Eintrag ports/src/main/kotlin/dev/example liegt keine gescannte Datei\n"
+	if code != 1 || out != want {
+		t.Fatalf("nur exclude darunter: exit %d\nout %q\nwant %q\nerr %q", code, out, want, errs)
+	}
 }
 
 // TestCoverage_BuildFile — AC-FA-RULE-016 Boundary: a root build.gradle.kts in no

@@ -100,7 +100,7 @@ type ResolutionConfig struct {
 	PackageBase string
 	Strict      bool     // strict: true — a roots entry without a scanned file below is a finding (AC-FA-RULE-016, ADR-0052)
 	RootsRaw    []string // the roots entries as written, for the root-unmatched message
-	RootLines   []int    // the .a-check.yml line of each roots entry (parallel to RootsRaw)
+	RootLines   []int    // the .a-check.yml line of each kept roots entry (parallel to RootsRaw; a null entry is dropped from both)
 }
 
 // Layer is a named architectural layer with repo-relative path globs and an

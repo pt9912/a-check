@@ -800,9 +800,9 @@ func TestQualifiedNames(t *testing.T) {
 	}
 }
 
-// TestCoverageAndStrict — AC-FA-RULE-016: coverage: fail and strict load; every
-// other value and strict without fixed-root roots is Exit 2 (ADR-0052 point 4);
-// each roots entry keeps its line and its spelling.
+// TestCoverageAndStrict — AC-FA-RULE-016: coverage: fail and strict load; the
+// listed other values and strict without roots are load errors (Exit 2 in the
+// CLI, ADR-0052 point 4); each roots entry keeps its line and its spelling.
 func TestCoverageAndStrict(t *testing.T) {
 	kt := strings.Replace(fcBase, `go: ["**/*.go"]`, `kotlin: ["**/*.kt"]`, 1)
 	res := "resolution:\n  kotlin:\n    mode: fixed-root\n    strict: %s\n    roots:\n      - ./a/\n      - b\n"
@@ -834,6 +834,13 @@ func TestCoverageAndStrict(t *testing.T) {
 		"strict leer":     {kt + fmt.Sprintf(res, ""), "strict: ungültiger Wert"},
 		"strict null":     {kt + fmt.Sprintf(res, "null"), "strict: ungültiger Wert"},
 		"strict Liste":    {kt + fmt.Sprintf(res, "[true]"), "strict: ungültiger Wert"},
+		"strict Tag zitiert": {kt + fmt.Sprintf(res, `!!bool "true"`), "strict: ungültiger Wert"},
+		"strict Tag yes":  {kt + fmt.Sprintf(res, "!!bool yes"), "strict: ungültiger Wert"},
+		"strict Tag 1":    {kt + fmt.Sprintf(res, "!!bool 1"), "strict: ungültiger Wert"},
+		"strict Tag leer": {kt + fmt.Sprintf(res, `!!bool ""`), "strict: ungültiger Wert"},
+		"strict Tag str":  {kt + fmt.Sprintf(res, "!!str true"), "strict: ungültiger Wert"},
+		"roots Skalar":    {kt + "resolution:\n  kotlin: {mode: fixed-root, roots: src}\n", "cannot unmarshal"},
+		"roots Mapping":   {kt + "resolution:\n  kotlin: {mode: fixed-root, roots: {a: b}}\n", "cannot unmarshal"},
 		"strict ohne roots": {kt + "resolution:\n  kotlin: {mode: fixed-root, package_base: x, strict: true}\n", "braucht mode fixed-root mit roots"},
 		"strict path":     {kt + "resolution:\n  kotlin: {mode: path, strict: true}\n", "braucht mode fixed-root mit roots"},
 		"strict relative": {kt + "resolution:\n  kotlin: {mode: relative, strict: true}\n", "braucht mode fixed-root mit roots"},
@@ -844,5 +851,11 @@ func TestCoverageAndStrict(t *testing.T) {
 	}
 	if _, err := New().Load(write(t, kt+"resolution:\n  kotlin: {mode: path, strict: false}\n")); err != nil {
 		t.Fatalf("strict: false bei mode path muss laden: %v", err)
+	}
+	// a null entry is dropped from values and lines alike; an alias keeps its own line
+	nul := kt + "resolution:\n  kotlin:\n    mode: fixed-root\n    roots:\n      - ~\n      - &r a\n      -\n      - *r\n      - &n ~\n      - *n\n"
+	m, err = New().Load(write(t, nul))
+	if rc := m.Resolution["kotlin"]; err != nil || !reflect.DeepEqual(rc.RootsRaw, []string{"a", "a"}) || !reflect.DeepEqual(rc.RootLines, []int{15, 17}) {
+		t.Fatalf("Null-Eintrag: %+v err %v", m.Resolution["kotlin"], err)
 	}
 }

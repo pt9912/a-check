@@ -69,21 +69,31 @@ type yamlResolution struct {
 	Mode        string    `yaml:"mode"`
 	Roots       yamlRoots `yaml:"roots"`
 	PackageBase string    `yaml:"package_base"`
-	Strict      yaml.Node `yaml:"strict"` // root-unmatched (ADR-0052); roh, damit nur ein unzitiertes true/false gilt
+	Strict      yaml.Node `yaml:"strict"` // root-unmatched (ADR-0052); roh, damit nur ein unzitiertes true oder false gilt
 }
 
-// yamlRoots decodes roots like a []string and keeps each entry's line for the
-// finding root-unmatched (ADR-0052 point 2).
+// yamlRoots decodes roots like a []string — same errors, a null entry dropped
+// as yaml.v3 drops it — and keeps the line of each kept entry, parallel to the
+// values, for the finding root-unmatched (ADR-0052 point 2).
 type yamlRoots struct {
 	vals  []string
 	lines []int
 }
 
 func (r *yamlRoots) UnmarshalYAML(n *yaml.Node) error {
-	if err := n.Decode(&r.vals); err != nil {
+	var whole []string
+	if err := n.Decode(&whole); err != nil {
 		return err
 	}
 	for _, c := range n.Content {
+		if c.ShortTag() == "!!null" { // also an alias to null: ShortTag follows it
+			continue
+		}
+		var s string
+		if err := c.Decode(&s); err != nil {
+			return err
+		}
+		r.vals = append(r.vals, s)
 		r.lines = append(r.lines, c.Line)
 	}
 	return nil
@@ -619,15 +629,18 @@ func validateMode(mode string, hasRoots, hasBase bool, lang, path string) error 
 }
 
 // decodeStrict reads resolution.<lang>.strict (AC-FA-RULE-016, ADR-0052 point
-// 4): only an unquoted YAML boolean counts — empty, null, "true" or yes are an
-// error, though yaml.v3 would decode yes into a bool —, and strict: true needs
-// roots, else it could never report. Roots imply mode fixed-root: validateMode
-// rejects them for path and relative before this runs.
+// 4): only an unquoted true or false (any case) counts — empty, null, "true",
+// yes or a forced tag like !!bool yes are an error, though yaml.v3 would decode
+// some of them into a bool —, and strict: true needs roots, else it could never
+// report. Roots imply mode fixed-root: validateMode rejects them for path and
+// relative before this runs.
 func decodeStrict(n yaml.Node, hasRoots bool, lang, path string) (bool, error) {
 	if n.Kind == 0 {
 		return false, nil
 	}
-	if n.Kind != yaml.ScalarNode || n.Tag != "!!bool" {
+	quoted := n.Style&(yaml.DoubleQuotedStyle|yaml.SingleQuotedStyle) != 0
+	isBool := strings.EqualFold(n.Value, "true") || strings.EqualFold(n.Value, "false")
+	if n.Kind != yaml.ScalarNode || n.Tag != "!!bool" || quoted || !isBool {
 		return false, fmt.Errorf("%s: resolution[%q].strict: ungültiger Wert %q (true|false)", path, lang, n.Value)
 	}
 	on := strings.EqualFold(n.Value, "true")

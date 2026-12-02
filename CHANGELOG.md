@@ -17,7 +17,7 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
   ein vertippter Root bleibt nicht mehr still. Für Module genügt `build_edges`: eine
   `build.gradle.kts` in keiner Schicht ist mit `coverage: fail` ein Befund; die Wurzel-Build-Datei
   gehört dann nach `composition_root`. Ohne die Schlüssel ändert sich nichts. Lastenheft 0.36.0
-  (AC-FA-RULE-016), Spezifikation 0.47.0. (#14)
+  (AC-FA-RULE-016), Spezifikation 0.48.0. (#14)
 - **Kotlin: voll qualifizierte Namen und Schnittstellen-Herkunft:** mit `qualified_names: [kotlin]`
   wird ein ausgeschriebener Name wie `dev.example.adapters.persistence.JdbcOrderRepository` ohne
   `import` zur Kante wie ein Import — außerhalb von Kommentaren und Zeichenketten, wenn er mit dem

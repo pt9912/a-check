@@ -955,7 +955,10 @@ resolution:
     mode: fixed-root
     package_base: dev.example
     strict: true                     # ein roots-Eintrag ohne Datei darunter wird ein Befund
-    roots: ["domain/src/main/kotlin/dev/example", "ports/src/main/kotlin/dev/example"]
+    roots:
+      - domain/src/main/kotlin/dev/example
+      - ports/src/main/kotlin/dev/example
+      - domian/src/main/kotlin/dev/example   # Tippfehler
 ```
 
 Mit `coverage: fail` ist jede Datei, die der Hinweis nennen würde, ein Befund `layer-unassigned` an
@@ -975,10 +978,10 @@ tools/gen/src/main/kotlin/dev/example/tools/Gen.kt:1: layer-unassigned: Datei li
 `root-unmatched` an seiner Zeile in `.a-check.yml`. Verglichen wird wie in der Auflösung:
 `./domain/src/` und `domain/src` sind dieselbe Wurzel. Das gilt auch für eine einzige Wurzel, und
 auch für eine Wurzel, die Sie für ein Modul ohne Quelltext vorab eintragen — wer `strict` nutzt,
-trägt eine Wurzel mit dem ersten Quelltext ein:
+trägt eine Wurzel mit dem ersten Quelltext ein. Für das Beispiel oben, als ganze Datei gelesen:
 
 ```text
-.a-check.yml:17: root-unmatched: resolution.kotlin: unter dem roots-Eintrag domian/src/main/kotlin/dev/example liegt keine gescannte Datei
+.a-check.yml:10: root-unmatched: resolution.kotlin: unter dem roots-Eintrag domian/src/main/kotlin/dev/example liegt keine gescannte Datei
 ```
 
 Ohne die beiden Schlüssel ändert sich nichts; ein älteres a-check lehnt sie ab — den Pin vor der

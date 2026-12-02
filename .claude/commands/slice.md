@@ -34,8 +34,10 @@ Rückkehr, Baumfreiheit) — `BEO-SPEC/anforderung-legt-ausgabe-ohne-ausgabecode
 **Legt sie die Bedeutung eines bestehenden Konfigurationswerts fest** (eine Wurzel, ein Glob, ein
 Muster), wird sie aus dem Code geschrieben, der den Wert heute auslegt — Normalisierung,
 Schreibweisen, die dort gleich sind (`./a/` und `a`), Sonderfälle wie die einzige Wurzel —, und jede
-Begründung, die über die Wirkung des Werts spricht, wird an diesem Code gemessen
-— `BEO-SPEC/eingabe-vertrag-ohne-auslegenden-code`, `seit slice-242`.
+Begründung, die über die Wirkung des Werts spricht, wird an diesem Code gemessen. Zu diesem Code
+gehört der **Decoder**: was die YAML-Bibliothek vorher entscheidet — ein Null-Eintrag fällt still
+heraus, ein Alias, ein erzwungener Tag (`!!bool "true"`) —, bekommt je einen Testfall
+— `BEO-SPEC/eingabe-vertrag-ohne-auslegenden-code`, 2×, `seit slice-242`, Decoder `seit slice-243`.
 **Beschreibt sie eine Lexik oder Grammatik einer fremden Sprache** (Zeichenketten, Vorlagen,
 Aufruf-Formen, Blöcke), wird sie vor dem Commit gegen die Spezifikation der Sprache und gegen reale
 Dateien **mindestens zweier** Konsumenten gegengeprobt — `BEO-SPEC/lexik-vertrag-ohne-sprach-gegenprobe`,

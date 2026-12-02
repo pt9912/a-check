@@ -32,18 +32,20 @@ func TestCoverageFindings(t *testing.T) {
 
 // TestRootFindings — AC-FA-RULE-016 strict: a roots entry without a scanned file
 // of its language below; compared cleaned (path.Clean), named as written,
-// byte-identical findings once, languages sorted, nothing without strict.
+// byte-identical findings once, an entry on two lines at each, a file under
+// composition_root covers its root, nothing without strict.
 func TestRootFindings(t *testing.T) {
 	files := []FileImports{
 		{Path: "domain/src/main/kotlin/dev/example/domain/Order.kt", Language: "kotlin"},
 		{Path: "java/src/Main.java", Language: "java"},
 		{Path: "exact.kt", Language: "kotlin"},
+		{Path: "cmd/main.kt", Language: "kotlin"},
 	}
 	kt := ResolutionConfig{Mode: "fixed-root", Strict: true,
-		RootsRaw:  []string{"./domain/src/main/kotlin/dev/example/", "domian/src", "java/src", "java/src", "../outside", "exact.kt", "domain/src/main/kotlin/dev/exam"},
-		RootLines: []int{3, 4, 5, 5, 6, 7, 8}}
+		RootsRaw:  []string{"./domain/src/main/kotlin/dev/example/", "domian/src", "java/src", "java/src", "../outside", "exact.kt", "domain/src/main/kotlin/dev/exam", "domian/src", "cmd"},
+		RootLines: []int{3, 4, 5, 5, 6, 7, 8, 9, 11}}
 	jv := ResolutionConfig{Mode: "fixed-root", Strict: true, RootsRaw: []string{"."}, RootLines: []int{10}}
-	m := Model{Resolution: map[string]ResolutionConfig{"kotlin": kt, "java": jv}}
+	m := Model{Resolution: map[string]ResolutionConfig{"kotlin": kt, "java": jv}, CompositionRoot: []string{"cmd/**"}}
 	msg := func(e string) string {
 		return "resolution.kotlin: unter dem roots-Eintrag " + e + " liegt keine gescannte Datei"
 	}
@@ -52,6 +54,7 @@ func TestRootFindings(t *testing.T) {
 		{Path: ".a-check.yml", Line: 5, Rule: "root-unmatched", Msg: msg("java/src")},
 		{Path: ".a-check.yml", Line: 6, Rule: "root-unmatched", Msg: msg("../outside")},
 		{Path: ".a-check.yml", Line: 8, Rule: "root-unmatched", Msg: msg("domain/src/main/kotlin/dev/exam")},
+		{Path: ".a-check.yml", Line: 9, Rule: "root-unmatched", Msg: msg("domian/src")},
 	}
 	if got := RootFindings(m, files, ".a-check.yml"); !reflect.DeepEqual(got, want) {
 		t.Fatalf("got  %+v\nwant %+v", got, want)
