@@ -71,6 +71,9 @@ func constructFindings(m Model, f FileImports, inCompositionRoot bool) []Finding
 		if inCompositionRoot {
 			msg += " (composition_root: forbid)"
 		}
+		if h.Text != "" {
+			msg += ", Treffer: " + oneLine(h.Text) // one line, reversibly, like the shape messages (SPEC-RULE-001)
+		}
 		fs = append(fs, Finding{f.Path, h.Line, "construct-leak", msg})
 	}
 	return fs
@@ -1313,11 +1316,11 @@ func NewConstruct(pattern string, zones []string, match, compositionRoot string)
 	if err != nil {
 		return Construct{}, err
 	}
-	matcher, err := compileMatch(kind, pattern, match)
+	re, err := compileRegexp(kind, pattern, match)
 	if err != nil {
 		return Construct{}, err
 	}
-	return Construct{Pattern: pattern, Zones: zones, ForbidCompositionRoot: forbid, match: matcher}, nil
+	return Construct{Pattern: pattern, Zones: zones, ForbidCompositionRoot: forbid, re: re}, nil
 }
 
 // validateZones rejects an empty zone list or a blank zone entry — both were
@@ -1354,6 +1357,16 @@ func parseCompositionRoot(kind, pattern, v string) (bool, error) {
 // unanchored RE2 for "regex" (ADR-0015 — linear, no backtracking), an error for
 // an unknown mode or an uncompilable expression.
 func compileMatch(kind, pattern, match string) (func(string) bool, error) {
+	re, err := compileRegexp(kind, pattern, match)
+	if re == nil {
+		return nil, err
+	}
+	return re.MatchString, nil
+}
+
+// compileRegexp is compileMatch's compiled pattern: nil for substring, the RE2
+// expression for regex. A constructs entry keeps it to name the text it hit.
+func compileRegexp(kind, pattern, match string) (*regexp.Regexp, error) {
 	switch match {
 	case "", "substring":
 		return nil, nil
@@ -1362,7 +1375,7 @@ func compileMatch(kind, pattern, match string) (func(string) bool, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%s %q: ungültige Regex: %w", kind, pattern, err)
 		}
-		return re.MatchString, nil
+		return re, nil
 	default:
 		return nil, fmt.Errorf("%s %q: ungültiges match %q (substring|regex)", kind, pattern, match)
 	}
@@ -1383,15 +1396,27 @@ func (c Construct) inZone(filePath string) bool { return inAnyZone(filePath, c.Z
 // zoneLabel names all allowed zones in declaration order for the finding message.
 func (c Construct) zoneLabel() string { return strings.Join(c.Zones, "|") }
 
-// Matches reports whether a raw source line hits this construct's pattern: the
-// compiled regexp when set, otherwise a substring test. Exported because the
-// extraction adapter does the line scan (SPEC-EXTRACT-001) while the pattern
-// semantics stay here, next to NewConstruct.
-func (c Construct) Matches(line string) bool {
-	if c.match != nil {
-		return c.match(line)
+// Find reports whether a raw source line hits this construct's pattern: the
+// compiled regexp when set, otherwise a substring test. For a regex entry it also
+// returns the first, leftmost match — the text construct-leak names (AC-FA-RULE-011);
+// it is "" for a substring entry (the text would be the pattern) and for an empty
+// match. Exported because the extraction adapter does the line scan
+// (SPEC-EXTRACT-001) while the pattern semantics stay here, next to NewConstruct.
+func (c Construct) Find(line string) (text string, ok bool) {
+	if c.re != nil {
+		loc := c.re.FindStringIndex(line)
+		if loc == nil {
+			return "", false
+		}
+		return line[loc[0]:loc[1]], true
 	}
-	return c.Pattern != "" && strings.Contains(line, c.Pattern)
+	return "", c.Pattern != "" && strings.Contains(line, c.Pattern)
+}
+
+// Matches reports whether a raw source line hits this construct's pattern.
+func (c Construct) Matches(line string) bool {
+	_, ok := c.Find(line)
+	return ok
 }
 
 // inAnyZone reports whether the path contains any of the zone fragments — the

@@ -6,7 +6,10 @@
 // types.
 package core
 
-import "sort"
+import (
+	"regexp"
+	"sort"
+)
 
 // Import is one extracted import or construct hit with its source line.
 type Import struct {
@@ -29,6 +32,7 @@ type ConstructHit struct {
 	Entry int
 	Line  int
 	Form  string // for an entry with strings: ignore whose file was not masked: why (ADR-0053 point 5); "" otherwise
+	Text  string // match: regex — the first match in the matched line, "" when empty or for substring (AC-FA-RULE-011)
 }
 
 // Limit is one import line whose SPELLING keeps it from becoming a judged edge,
@@ -159,7 +163,7 @@ type Construct struct {
 	Zones                 []string
 	ForbidCompositionRoot bool
 	IgnoreStrings         bool              // strings: ignore — matched against the source with its strings masked (ADR-0053)
-	match                 func(string) bool // compiled matcher; nil ⇒ substring on Pattern
+	re                    *regexp.Regexp    // compiled pattern for match: regex; nil ⇒ substring on Pattern
 }
 
 // Model is the resolved architecture model decoded from `.a-check.yml`.

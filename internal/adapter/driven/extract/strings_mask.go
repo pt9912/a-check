@@ -52,8 +52,8 @@ func constructHits(prepared, raw, lang string, cs []core.Construct) []core.Const
 			lines, f = masked, form
 		}
 		for i, ln := range lines {
-			if cs[e].Matches(ln) {
-				out = append(out, core.ConstructHit{Entry: e, Line: i + 1, Form: f})
+			if text, ok := cs[e].Find(ln); ok {
+				out = append(out, core.ConstructHit{Entry: e, Line: i + 1, Form: f, Text: text})
 			}
 		}
 	}

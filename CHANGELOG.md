@@ -6,6 +6,15 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Changed
+
+- **`construct-leak` nennt den getroffenen Text:** bei einem `constructs`-Eintrag mit `match: regex` endet
+  die Meldung jetzt auf `, Treffer: <text>` — etwa `Konstrukt java\.sql\.[A-Za-z]+ außerhalb persistence,
+  Treffer: java.sql.ResultSet`. Der erste Treffer der Zeile; mit `strings: ignore` aus der Zeile ohne
+  Zeichenketten. **Der Wortlaut ändert sich für jeden Konsumenten mit Regex-`constructs`, ohne Schalter**;
+  Befund, Zeile, Regel und Exit-Code bleiben, `match: substring` ist byte-gleich. Lastenheft 0.38.0
+  (AC-FA-RULE-011), Spezifikation 0.50.0. (#22)
+
 ## [0.25.0] - 2026-12-02
 
 ### Added

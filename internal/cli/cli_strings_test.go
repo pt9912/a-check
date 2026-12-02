@@ -36,7 +36,7 @@ func strTree() map[string]string {
 func TestStrings_Issue23(t *testing.T) {
 	cfg := strings.Replace(strCfg, "%s", ", strings: ignore", 1)
 	code, out, errs := runCycles(t, cfg, strTree())
-	javaLine := "domain/src/main/java/dev/example/domain/Text.java:3: construct-leak: Konstrukt java\\.sql\\.[A-Za-z]+ außerhalb persistence\n"
+	javaLine := "domain/src/main/java/dev/example/domain/Text.java:3: construct-leak: Konstrukt java\\.sql\\.[A-Za-z]+ außerhalb persistence, Treffer: java.sql.Connection\n"
 	if code != 1 || out != javaLine {
 		t.Fatalf("ignore: exit %d\nout %q\nerr %q", code, out, errs)
 	}

@@ -1,6 +1,6 @@
 # Benutzerhandbuch: a-check
 
-**Handbuch-Version:** 1.55 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-02 ·
+**Handbuch-Version:** 1.56 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-02 ·
 **Autor:** pt9912 (Maintainer)
 
 ---
@@ -239,6 +239,11 @@ einer Ursache steht weiter, solange ein nicht quittierter Glob sie trägt.
   pinnt, hebt den Pin **zuerst** auf das Release, das den Schlüssel kennt, und nimmt ihn danach in
   die Konfiguration auf.
 
+**Weitere Hinweise, je bei ihrem Schlüssel in Abschnitt 4:** der Hinweis des **Kotlin-Textmodells**
+(`qualified_names`, `implements`), der Hinweis zu **`strings: ignore`** (`constructs`) und der
+**Build-Hinweis** (`build_edges`). Alle sind wie die vier oben advisory: stderr, nach der
+Zusammenfassung, der Exit-Code bleibt unberührt, ab zehn Zeilen gekürzt mit Restzahl.
+
 ## 3. Aufgaben
 
 ### 3.1 a-check lokal ausführen
@@ -355,7 +360,7 @@ Jeder Befund nennt die Regel. Die Regeln und ihre Behebung:
 | `port-impurity` | Ein Port importiert einen Adapter oder ein Framework/Tech, oder enthält ein per `forbidden_constructs` (Abschnitt 4) verbotenes Konstrukt. Domänentypen des Kerns darf ein Port referenzieren. | Den Port von Adapter-/Tech-Importen befreien (Kern-Referenzen sind erlaubt). |
 | `port-direction-mismatch` | Ein Adapter importiert einen Port der *nicht passenden* Seite (beide Richtungen deklariert). Das Vokabular hängt an der Rolle: Ports sind `inbound`/`outbound`, Adapter `driving`/`driven`. Zusammen gehören `driving`↔`inbound` und `driven`↔`outbound` — ein treibender Adapter spricht nur eingehende Ports. **Kategorisch** (Kante hebt nicht auf). | Den Import über die passende Seite führen (z. B. über die `app`-Schicht), oder die Schicht-`direction` korrigieren. Ohne `direction` greift die Regel nicht. |
 | `port-locality` | Eine `app`-Datei importiert einen **im App-Baum geschachtelten** Port **außerhalb dessen Scope-Verzeichnis** — use-case-lokal (`…/createorder/ports`) ⊂ business-area (`…/order/ports`) ⊂ app-weit (`…/ports`). **Kategorisch.** Nur `app`-Importeure. Bei **klassischem Hexagonal** (Ports als Geschwister der App, `…/ports` neben `…/services`) ist die Regel **inert**. | Den Port auf die passende Ebene heben („so gemeinsam wie nötig") oder den fremden slice-lokalen Port nicht importieren. |
-| `construct-leak` | Ein per `constructs` (Abschnitt 4) deklariertes **Roh-Text-Muster** steht außerhalb seiner erlaubten Zone — z. B. ein `dlopen(`-**Aufruf** außerhalb des Plugin-Adapters. Gilt **scan-weit**, auch in Dateien ohne Schicht; Treffer in Kommentaren zählen nicht. | Das Konstrukt in seine Zone verlagern (oder hinter einen Port führen). Ist die Stelle legitim, die Zone im `constructs`-Eintrag erweitern (`adapter` nimmt auch eine Liste). |
+| `construct-leak` | Ein per `constructs` (Abschnitt 4) deklariertes **Roh-Text-Muster** steht außerhalb seiner erlaubten Zone — z. B. ein `dlopen(`-**Aufruf** außerhalb des Plugin-Adapters. Gilt **scan-weit**, auch in Dateien ohne Schicht; Treffer in Kommentaren zählen nicht. Bei `match: regex` nennt die Meldung den **getroffenen Text** (`…, Treffer: java.sql.ResultSet`). | Das Konstrukt in seine Zone verlagern (oder hinter einen Port führen). Ist die Stelle legitim, die Zone im `constructs`-Eintrag erweitern (`adapter` nimmt auch eine Liste). |
 | `shape-unlisted` | Eine per `shapes` (Abschnitt 4) geprüfte Datei enthält eine Anweisung, die keinem `allow`-Eintrag entspricht — etwa eine zusätzliche Abhängigkeit in der Build-Datei des Fachkern-Moduls, gleich in welcher Schreibweise. Geprüft wird nach der Normalisierung des Dialekts — bei `kotlin` zählen Kommentare, Leerraum und Umbrüche nicht, bei `gomod` trennt ein Zeilenumbruch Anweisungen —; ein Block ist eine Anweisung. | Die Anweisung entfernen. Ist sie legitim, den `allow`-Eintrag ergänzen — bei einem Block den ganzen Block in seiner neuen Form. |
 | `shape-differs` | Eine per `shapes` mit `mode: exact` geprüfte Datei weicht von ihrer Sollform-Datei ab; gemeldet wird die **erste** abweichende, zusätzliche oder fehlende Anweisung. | Die Datei an die Sollform angleichen — oder, wenn die Änderung gewollt ist, die Sollform-Datei mitziehen. |
 | `shape-unused` | Ein `allow`-Eintrag eines `shapes`-Eintrags mit `unused: fail` trifft in keiner Datei; der Befund zeigt auf seine Zeile in der `.a-check.yml`. | Den Eintrag streichen — er erlaubt etwas, das nicht mehr vorkommt. |
@@ -677,7 +682,15 @@ constructs:
     composition_root: forbid                 # auch die Verdrahtung darf nicht laden
 ```
 
-Jedes Vorkommen **außerhalb** aller Zonen ist ein Befund `construct-leak` (Exit-Code 1). Vier
+Jedes Vorkommen **außerhalb** aller Zonen ist ein Befund `construct-leak` (Exit-Code 1). Bei einem
+Eintrag mit `match: regex` nennt die Meldung neben dem Muster den **getroffenen Text** — den ersten
+Treffer der Zeile, mit `strings: ignore` aus der Zeile ohne Zeichenketten:
+
+```text
+domain/src/main/kotlin/dev/example/domain/Row.kt:4: construct-leak: Konstrukt java\.sql\.[A-Za-z]+ außerhalb persistence, Treffer: java.sql.ResultSet
+```
+
+Bei `match: substring` bleibt die Meldung wie sie war (der Treffer wäre das Muster selbst). Vier
 Eigenschaften sind wichtig:
 
 - **Scan-weit.** Die Prüfung gilt für **jede** gescannte Datei — auch für Dateien, die in
@@ -1456,3 +1469,4 @@ und die [Spezifikation](../../spec/spezifikation.md); ein Überblick steht in de
 | 1.53 | 2026-12-01 | §3.4 Regel **`implements`**; §4 neuer Absatz **„Woher implementierte Schnittstellen kommen (`implements`)“**: Supertypen von Kotlin-Klassen, `object`s und `enum`s, Auflösung in Kotlins Reihenfolge, Befund für eine Schnittstelle aus `iface_layer` in `impl_layer`, Mehrdeutigkeit im Hinweis des Kotlin-Textmodells; Glossar und Optionalblock-Liste ergänzt. |
 | 1.54 | 2026-12-02 | §4 neuer Absatz **„Abdeckung als Befund (`coverage: fail`, `strict`)“**: mit `coverage: fail` ist jede Datei des Abdeckungs-Hinweises ein Befund `layer-unassigned` (auch ohne Importe, Build-Dateien aus `build_edges` eingeschlossen), der Hinweis entfällt; mit `strict: true` an `resolution.<sprache>` ist ein `roots`-Eintrag ohne Datei darunter ein Befund `root-unmatched`. §2 verweist vom Hinweis auf den Schalter; §3.4-Tabelle, Glossar und Optionalblock-Liste ergänzt. |
 | 1.55 | 2026-12-02 | §4 `constructs`: neuer Schalter **`strings: match|ignore`** — mit `ignore` blendet a-check in Kotlin- und Go-Dateien Zeichenketten und Zeichen-Literale vor dem Abgleich aus (Kotlin-Vorlagen-Ausdrücke bleiben Code, Zeichenketten in ihnen nicht); Go-Import-Pfade sind Zeichenketten; andere Sprachen und nicht zerlegbare Dateien stehen im neuen Hinweis. Die Aussage „Zeichenketten bleiben in allen Sprachen die Grenze“ ist entsprechend eingegrenzt. |
+| 1.56 | 2026-12-02 | §4 `constructs`: bei `match: regex` nennt `construct-leak` den **getroffenen Text** (`…, Treffer: <text>`; mit `strings: ignore` aus der Zeile ohne Zeichenketten; `match: substring` unverändert); §3.4-Zeile ergänzt. §2 verweist auf die drei Hinweise, die bisher nur bei ihrem Schlüssel standen (Kotlin-Textmodell, `strings: ignore`, Build). |

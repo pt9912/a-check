@@ -66,12 +66,39 @@ func TestStringsIgnore_Table(t *testing.T) {
 	}
 }
 
+// TestConstructHits_Text — AC-FA-RULE-011 (Treffer-Text): the hit carries the first
+// match of the line the entry matched against — the prepared line, or with
+// strings: ignore the line without its strings.
+func TestConstructHits_Text(t *testing.T) {
+	src := "val m = \"java.sql.Connection\"; val c: java.sql.ResultSet\nval d: java.sql.Driver java.sql.Types // java.sql.Comment"
+	plain := javaSQL(t, false)
+	text := func(cs []core.Construct) []string {
+		var out []string
+		for _, h := range constructHits(prepSource("kotlin", src), src, "kotlin", cs) {
+			out = append(out, h.Text)
+		}
+		return out
+	}
+	if got, want := text(plain), []string{"java.sql.", "java.sql."}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("ohne ignore: got %q, want %q", got, want)
+	}
+	re, _ := core.NewConstruct(`java\.sql\.[A-Za-z]+`, []string{"persistence"}, "regex", "")
+	ignore := re
+	ignore.IgnoreStrings = true
+	if got, want := text([]core.Construct{re}), []string{"java.sql.Connection", "java.sql.Driver"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("Regex, erster Treffer je Zeile: got %q, want %q", got, want)
+	}
+	if got, want := text([]core.Construct{ignore}), []string{"java.sql.ResultSet", "java.sql.Driver"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("Regex mit ignore, ohne Zeichenketten: got %q, want %q", got, want)
+	}
+}
+
 // TestStringsIgnore_WithoutSwitch — without strings: ignore a hit in a string
 // stays and carries no form (ADR-0053 point 7).
 func TestStringsIgnore_WithoutSwitch(t *testing.T) {
 	src := `val text = "java.sql.Connection"`
 	hits := constructHits(prepSource("kotlin", src), src, "kotlin", javaSQL(t, false))
-	if want := []core.ConstructHit{{Entry: 0, Line: 1}}; !reflect.DeepEqual(hits, want) {
+	if want := []core.ConstructHit{{Entry: 0, Line: 1, Text: "java.sql."}}; !reflect.DeepEqual(hits, want) {
 		t.Fatalf("got %+v, want %+v", hits, want)
 	}
 }
