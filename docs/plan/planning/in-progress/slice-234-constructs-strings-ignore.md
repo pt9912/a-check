@@ -6,7 +6,7 @@ wechselt nur durch `git mv` (`make slice-mv`).
 
 **Welle:** welle-19 — [Welle-Plan](../welle-19-gradle-konsument-wuensche.md).
 
-**Bezug:** GitHub-Issue #23; [AC-FA-RULE-011](../../../../spec/lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak); [ADR-0034](../../adr/0034-stripcomments-string-literale.md) (Kommentar-Strip überspringt Zeichenketten).
+**Bezug:** GitHub-Issue #23; [AC-FA-RULE-011](../../../../spec/lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak); [ADR-0034](../../adr/0034-stripcomments-string-literale.md) (Kommentar-Strip überspringt Zeichenketten). Neu: [ADR-0053](../../adr/0053-constructs-zeichenketten-kotlin.md) (Proposed).
 
 **Berührte Spec-Stellen:** [SPEC-EXTRACT-001](../../../../spec/spezifikation.md#spec-extract-001--import-extraktion) (Quell-Vorbereitung), [SPEC-CONF-001](../../../../spec/spezifikation.md#spec-conf-001--konfigurationsschema).
 
@@ -24,6 +24,8 @@ wechselt nur durch `git mv` (`make slice-mv`).
 der ganz in einem Zeichenketten-Literal liegt; ohne den Schalter bleibt das Verhalten wie heute. Was
 die Heuristik nicht sicher als Zeichenkette erkennt, steht im Grenz-Hinweis. Die ADR legt die
 Erkennung je Sprache fest, mit Beispieltabelle.
+
+**Zuschnitt auf Kotlin** (2026-12-02, Entscheidung mit Begründung in [ADR-0053](../../adr/0053-constructs-zeichenketten-kotlin.md)): der Schalter wirkt nur in Kotlin, dem einzigen Bedarf (#23, open-iam); jede andere Sprache bräuchte einen eigenen Lexer und wird im Hinweis offen ausgewiesen. Die DoD-Zeile „gegengeprobt an den Literal-Regeln jeder unterstützten Sprache“ gilt damit für Kotlin — gemessen: der Lexer zerlegt jede gescannte Kotlin-Datei von d-migrate (2788) und open-iam (220).
 
 **Plan-Änderung** (2026-12-02, die Rückführung aus §4 trat ein): Die heutige Erkennung
 (`copyLiteral`) kennt ein Anführungszeichen, `\`-Escape und den Backtick — keine Rohstrings
@@ -44,10 +46,10 @@ Umsetzung trägt slice-249.
 ## 2. Definition of Done
 
 - [ ] Anforderung (Änderung an [AC-FA-RULE-011](../../../../spec/lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak),
-      drei Pfade, Versions-Bump) und ADR zur Zeichenketten-Erkennung je Sprache — gegengeprobt an
-      den Literal-Regeln jeder unterstützten Sprache (Kotlin-Rohstrings und `${…}`-Vorlagen,
-      Java-Textblöcke, Go-Rohstrings, Python-Dreifach-Anführung, C#-Verbatim/Interpolation,
-      TS-Templates), Zeichen für Zeichen, nicht aus dem Gedächtnis.
+      drei Pfade, Versions-Bump) und ADR zur Zeichenketten-Erkennung in Kotlin mit Beispieltabelle —
+      gegengeprobt an den Literal-Regeln von Kotlin (Rohstrings, `$`-Präfix, `${…}`- und `$name`-Vorlagen,
+      Zeichen-Literale, Backtick-Bezeichner) und an zwei Konsumenten; die übrigen Sprachen offen
+      ausgewiesen.
 - [ ] Spezifikation geschärft (Beispieltabelle je Sprache) und CHANGELOG `[Unreleased]`.
 - [ ] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.

@@ -1,6 +1,6 @@
 # Lastenheft — a-check
 
-**Version:** 0.36.0
+**Version:** 0.37.0
 
 **Status:** Draft
 
@@ -350,9 +350,13 @@ Kommentare mitsieht). **Python** wird bewusst nicht C-gestrippt
 auch ein Treffer im `#`-Kommentar — ausgewiesene Grenze
 ([AC-QA-02](#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)), weil ein `#`-Strip ein `#` im
 String-Literal mitverschlucken und einen echten Treffer **verbergen** würde (False-Green wiegt
-schwerer als Falsch-Rot). Text-Heuristik, kein Parser: Treffer in String-Literalen bleiben in
-allen Sprachen die dokumentierte Grenze
-([AC-QA-02](#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)).
+schwerer als Falsch-Rot). Text-Heuristik, kein Parser: Treffer in String-Literalen bleiben die
+dokumentierte Grenze ([AC-QA-02](#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)) — außer mit
+dem optionalen Schalter **`strings: ignore`** je Eintrag (Default `match`): dann wird in
+**Kotlin**-Dateien der Text jeder Zeichenkette samt Anführungszeichen vor dem Abgleich ausgeblendet
+(Zeilen bleiben erhalten), während Vorlagen-Ausdrücke (`${…}`, `$name`) Code bleiben. In jeder anderen
+Sprache und in einer Kotlin-Datei, die sich nicht in Zeichenketten zerlegen lässt, wirkt der
+Schalter nicht: jeder Treffer bleibt ein Befund, und ein eigener Hinweis nennt ihn mit dem Grund.
 
 **Akzeptanzkriterien:**
 
@@ -361,9 +365,14 @@ allen Sprachen die dokumentierte Grenze
 - **Boundary (Composition Root):** Given das Muster in der deklarierten Composition Root, when der Eintrag `composition_root: forbid` trägt, then ein Befund; mit dem Default `allow` **kein** Befund.
 - **Boundary (Kommentar):** Given ein Treffer, der ausschließlich in einem Kommentar einer **C-Syntax-Sprache** (`//`, `/* */`) steht, when `a-check` läuft, then **kein** Befund (deklarierte Divergenz zur `grep`-Referenz); Given denselben Treffer in einem **Python-`#`-Kommentar**, then ein Befund — Python wird nicht C-gestrippt, die Grenze wird ausgewiesen ([AC-QA-02](#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)).
 - **Negative:** Given ein Eintrag mit leerem/fehlendem `pattern` oder `adapter`, unbekanntem `match`-/`composition_root`-Wert oder einer als Regex nicht kompilierbaren `pattern`, when `a-check` lädt, then Exit-Code 2 (fail-closed, Muster der 0.14.0-Härtung von [AC-FA-RULE-003](#ac-fa-rule-003--tech-kapselung-regel-tech-leak)).
+- **Happy (`strings: ignore`):** Given ein Eintrag (`pattern: 'java\.sql\.[A-Za-z]+'`, `match: regex`, Zone `persistence`, `strings: ignore`) und in `domain/…/Hinweis.kt` die Zeilen `// java.sql.Connection im Kommentar` und `val text = "Bitte nicht java.sql.Connection verwenden"`, when `a-check` läuft, then kein Befund; given zusätzlich `val c: java.sql.Connection? = null`, then genau ein Befund an dieser Zeile.
+- **Boundary (Vorlage):** Given `strings: ignore` und `"${java.sql.Connection::class.simpleName} fehlt"`, when `a-check` läuft, then ein Befund — der Vorlagen-Ausdruck ist Code; given ein mehrzeiliger Rohstring (`"""…"""`) mit dem Muster, then kein Befund, und Befunde nach ihm tragen ihre richtige Zeile.
+- **Boundary (nicht erkannt):** Given `strings: ignore` und das Muster in einer Zeichenkette einer **Java**-Datei oder einer Kotlin-Datei mit einer offenen Zeichenkette am Dateiende, when `a-check` läuft, then ein Befund und eine Zeile im Hinweis, die Datei, Zeile und Grund nennt; der Exit-Code ist 1 wie ohne Schalter.
+- **Boundary (ohne Schalter):** Given eine Konfiguration ohne `strings`, when `a-check` läuft, then ist die Ausgabe byte-gleich.
+- **Negative (`strings`):** Given ein `constructs`-Eintrag mit `strings` außerhalb `{match, ignore}`, when `a-check` lädt, then Exit-Code 2.
 - **Determinismus:** Given zwei `constructs`-Muster, die **dieselbe Zeile** derselben Datei treffen und beide außerhalb ihrer Zone liegen, when `a-check` läuft, then zwei Befunde in stabiler, byte-identisch reproduzierbarer Reihenfolge ([AC-QA-01](#ac-qa-01--determinismus)).
 
-**Out-of-Scope:** kein Parser — String-Literale bleiben Text-Heuristik ([AC-QA-02](#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)); keine RE2-fremden Features (Lookaround/Backreferences); keine Auto-Inferenz von Zonen; ein **Verbot je Schicht** (Muster in bestimmten Schichten verboten, anderswo egal) und eine fail-closed **Import-Allowlist** je Schicht — beide regelt [AC-FA-RULE-014](#ac-fa-rule-014); eine eigene **Graph-Kante** für `constructs` ([AC-FA-CLI-002](#ac-fa-cli-002--architektur-graph-ausgabe) zeigt Nicht-Kanten-Semantik als Legende, nicht als Verbindung).
+**Out-of-Scope:** kein Parser — String-Literale bleiben Text-Heuristik ([AC-QA-02](#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)), außer dem Kotlin-Schalter `strings: ignore`; das Ausblenden von Zeichenketten in einer anderen Sprache als Kotlin (jede braucht eine eigene Zerlegung: Rohstrings, Textblöcke, Verbatim, Lifetimes); `strings` an `forbidden_constructs` oder `shapes`; keine RE2-fremden Features (Lookaround/Backreferences); keine Auto-Inferenz von Zonen; ein **Verbot je Schicht** (Muster in bestimmten Schichten verboten, anderswo egal) und eine fail-closed **Import-Allowlist** je Schicht — beide regelt [AC-FA-RULE-014](#ac-fa-rule-014); eine eigene **Graph-Kante** für `constructs` ([AC-FA-CLI-002](#ac-fa-cli-002--architektur-graph-ausgabe) zeigt Nicht-Kanten-Semantik als Legende, nicht als Verbindung).
 
 ### AC-FA-RULE-012 — Sollform je Datei (Regel `shapes`)
 
@@ -967,8 +976,8 @@ Test-Dateien wie `**/*_test.go` oder generierter Code — die Glob-Engine der
 fehlt er, wird jede `languages`-Glob-Datei gescannt (bisheriges Verhalten).
 Ein optionaler **`constructs`**-Block deklariert Roh-Text-Muster mit ihrer erlaubten Zone
 (`{pattern, adapter}` — `adapter` als Pfad oder Pfad-Liste — mit optionalem
-`match: substring|regex` und `composition_root: allow|forbid`, dieselbe Scoping-Mechanik wie
-`tech`, [AC-FA-RULE-011](#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak)); fehlt er,
+`match: substring|regex`, `composition_root: allow|forbid` und `strings: match|ignore`, dieselbe
+Scoping-Mechanik wie `tech`, [AC-FA-RULE-011](#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak)); fehlt er,
 entfällt die Regel `construct-leak`.
 Ein optionaler **`shapes`**-Block deklariert je Eintrag eine Datei-Menge mit ihrer **Sollform**
 (`{files, dialect, mode}` mit `allow` und optionalem `unused: fail` bei `mode: allow-statements`
@@ -1307,3 +1316,4 @@ eine Zeile hier (Baseline-Regelwerk `grundlagen-source-precedence.md` §Spec-Str
 | 0.34.0 | 2026-12-01 | **CR „Listen je Schicht“** (GitHub-Issue #16) — neu **`AC-FA-RULE-014`**: `forbidden_constructs` wirkt an jeder Schicht (außerhalb `port` Befund `forbidden-construct`, an Ports weiter `port-impurity`); neuer Block `allowed_imports` (Schicht → genaue Einträge, Präfix nur mit Trenner am Ende, oder volle RE2): jedes Import-Symbol einer Quelldatei auf ein Ziel ohne Schicht, den kein Eintrag trifft, ist `import-unlisted`; Importe in eigene Schichten regelt weiter die Richtung, Build-Koordinaten bleiben bei `tech`, `composition_root` ist ausgenommen. Fail-closed für beide Listen. `AC-FA-RULE-011` Out-of-Scope verweist auf die neue Anforderung, `AC-FA-CONF-001` auf den Block. |
 | 0.35.0 | 2026-12-01 | **CR „JVM-Textmodell (Kotlin)“** (GitHub-Issues #20, #19) — neu **`AC-FA-EXTRACT-003`**: mit `qualified_names: [kotlin]` sind voll qualifizierte Namen außerhalb von Kommentaren, Zeichenketten und der `package`-/`import`-Zeilen Kanten, wenn sie mit `package_base` beginnen oder ein `tech`-Muster treffen; Symbol bis zum ersten großgeschriebenen Segment, je Datei einmal, ein Import geht vor; ein über Zeilenumbrüche verteilter Name zählt nur mit Typ im ersten Teil, sonst steht er im Hinweis, wenn er zusammengesetzt träfe. Neu **`AC-FA-RULE-015`** (`implements`): Klassen, `object`s und `enum`s in Kotlin, deren Supertyp eine Schnittstelle aus einer Schicht `iface_layer` ist, in einer Schicht `impl_layer`, sind ein Befund; Supertypen in Kotlins Reihenfolge aufgelöst (umschließende Deklarationen, Import, Paket, Stern-Import, zuletzt ausgeschrieben), fremde nicht beurteilt. Java für beide ausdrücklich ausgeschlossen. `AC-FA-CONF-001` verweist auf beide Schlüssel. |
 | 0.36.0 | 2026-12-02 | **CR „Abdeckung als Befund“** (GitHub-Issue #14) — neu **`AC-FA-RULE-016`**: mit `coverage: fail` ist jede Datei, die der Abdeckungs-Hinweis nennen würde (gescannte Datei oder gelesene Build-Datei in keiner Schicht, nicht `composition_root`, nicht `exclude`, mit oder ohne Importe), ein Befund `layer-unassigned`, und der Hinweis entfällt; mit `strict: true` in `resolution.<sprache>` ist ein `roots`-Eintrag ohne gescannte Datei dieser Sprache darunter ein Befund `root-unmatched` an seiner Zeile in `.a-check.yml`. Ein eigener Schlüssel für Modul-Marker entfällt: `build_edges` mit `coverage: fail` deckt ihn. Ohne die Schlüssel unverändert. `AC-FA-CONF-001` verweist auf beide Schlüssel. |
+| 0.37.0 | 2026-12-02 | **CR „`constructs` nimmt Zeichenketten aus“** (GitHub-Issue #23) — **`AC-FA-RULE-011`** erweitert: ein `constructs`-Eintrag trägt optional `strings: match|ignore` (Default `match`); mit `ignore` wird in Kotlin-Dateien der Text jeder Zeichenkette samt Anführungszeichen vor dem Abgleich ausgeblendet, Vorlagen-Ausdrücke bleiben Code. In anderen Sprachen und in einer nicht zerlegbaren Kotlin-Datei bleibt jeder Treffer ein Befund und steht mit dem Grund in einem eigenen Hinweis. Ohne den Schlüssel unverändert. Out-of-Scope: andere Sprachen, `forbidden_constructs`, `shapes`. `AC-FA-CONF-001` nennt den Schlüssel. |
