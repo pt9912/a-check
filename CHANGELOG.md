@@ -6,6 +6,8 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-02
+
 ### Added
 
 - **Zielschicht über Globs mit `**` in der Mitte (Opt-in):** mit `target_by_file: true` an
