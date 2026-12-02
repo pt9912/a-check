@@ -115,7 +115,7 @@ Lifecycle-Verzeichnis und wird hier **nicht** gespiegelt.
 | Slice | Titel | Bezug |
 |---|---|---|
 | [slice-248](done/slice-248-construct-leak-treffer.md) | `construct-leak` nennt den getroffenen Text | #22 |
-| [slice-235](next/slice-235-ziel-glob-doppelstern-mitte.md) | Zielschicht über Globs mit `**` in der Mitte (Opt-in) | #24 |
+| [slice-235](in-progress/slice-235-ziel-glob-doppelstern-mitte.md) | Zielschicht über Globs mit `**` in der Mitte (Opt-in) | #24 |
 
 **Reihenfolge:** slice-248 zuerst — ein kleiner Wortlaut-Slice ohne ADR; slice-235 danach, mit
 Folge-ADR und Eingriff in die Zielauflösung (der größere der beiden).
