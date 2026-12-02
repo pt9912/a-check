@@ -20,19 +20,25 @@ wechselt nur durch `git mv` (`make slice-mv`).
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Der Vertrag steht: ein `constructs`-Eintrag mit `strings: ignore` meldet keinen Treffer,
-der ganz in einem Zeichenketten-Literal liegt; ohne den Schalter bleibt das Verhalten wie heute. Was
-die Heuristik nicht sicher als Zeichenkette erkennt, steht im Grenz-Hinweis. Die ADR legt die
-Erkennung je Sprache fest, mit Beispieltabelle.
+**Ziel:** Der Vertrag steht: ein `constructs`-Eintrag mit `strings: ignore` blendet in Kotlin- und
+Go-Dateien Zeichenketten vor dem Abgleich aus; ohne den Schalter bleibt das Verhalten wie heute. Wo
+der Schalter nicht wirkt (andere Sprachen, nicht zerlegbare Dateien), steht der Treffer, der ein Befund
+wird, in einem eigenen Hinweis. Die ADR legt die Zerlegung je Sprache fest, mit Beispieltabelle.
 
-**Zuschnitt auf Kotlin** (2026-12-02, Entscheidung mit Begründung in [ADR-0053](../../adr/0053-constructs-zeichenketten-kotlin.md)): der Schalter wirkt nur in Kotlin, dem einzigen Bedarf (#23, open-iam); jede andere Sprache bräuchte einen eigenen Lexer und wird im Hinweis offen ausgewiesen. Die DoD-Zeile „gegengeprobt an den Literal-Regeln jeder unterstützten Sprache“ gilt damit für Kotlin — gemessen: der Lexer zerlegt jede gescannte Kotlin-Datei von d-migrate (2788) und open-iam (220).
+**Plan-Änderungen vor dem Code** (2026-12-02):
 
-**Plan-Änderung** (2026-12-02, die Rückführung aus §4 trat ein): Die heutige Erkennung
-(`copyLiteral`) kennt ein Anführungszeichen, `\`-Escape und den Backtick — keine Rohstrings
-(`"""`), keine Vorlagen (`${…}`), keine Textblöcke, kein C#-Verbatim, keine Python-Dreifach-Anführung
-(Python wird gar nicht vorbereitet), und ein `'` als Rust-Lifetime öffnet dort eine Zeichenkette.
-Das ist je Sprache mehr als ein Sonderfall; Anforderung und Umsetzung sind deshalb getrennt — die
-Umsetzung trägt slice-249.
+- **Anforderung und Umsetzung getrennt.** Die Rückführung aus §4 (`in-progress` → `next`) wurde
+  nicht gefahren; ihr Anlass trat ein, und statt den Slice zurückzugeben, trägt er nur noch Vertrag
+  und ADR, die Umsetzung slice-249. Anlass: die heutige Erkennung (`copyLiteral`) kennt ein
+  Anführungszeichen, `\`-Escape und den Backtick — keine Rohstrings (`"""`), keine Vorlagen
+  (`${…}`), keine Textblöcke, kein C#-Verbatim, keine Python-Dreifach-Anführung, und ein `'` als
+  Rust-Lifetime öffnet dort eine Zeichenkette.
+- **Zuschnitt auf Kotlin und Go** (Begründung in
+  [ADR-0053](../../adr/0053-constructs-zeichenketten-kotlin.md)): nur für sie gibt es einen echten,
+  fail-closed Zerleger ohne neue Abhängigkeit — den Lexer von `shapes` und `go/scanner` (Go:
+  Maintainer-Wort 2026-12-02). Gemessen zerlegt der Kotlin-Lexer jede `.kt`/`.kts`-Datei von
+  d-migrate (2839) und open-iam (357), `go/scanner` jede Go-Datei von d-check (182), pg-change-feed
+  (358) und m-trace (236). Die übrigen sechs Sprachen weist der Hinweis offen aus.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -46,11 +52,12 @@ Umsetzung trägt slice-249.
 ## 2. Definition of Done
 
 - [ ] Anforderung (Änderung an [AC-FA-RULE-011](../../../../spec/lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak),
-      drei Pfade, Versions-Bump) und ADR zur Zeichenketten-Erkennung in Kotlin mit Beispieltabelle —
-      gegengeprobt an den Literal-Regeln von Kotlin (Rohstrings, `$`-Präfix, `${…}`- und `$name`-Vorlagen,
-      Zeichen-Literale, Backtick-Bezeichner) und an zwei Konsumenten; die übrigen Sprachen offen
-      ausgewiesen.
-- [ ] Spezifikation geschärft (Beispieltabelle je Sprache) und CHANGELOG `[Unreleased]`.
+      drei Pfade, Versions-Bump) und ADR zur Zeichenketten-Erkennung in Kotlin und Go mit
+      Beispieltabelle — gegengeprobt an den Literal-Regeln beider Sprachen (Kotlin: Rohstrings,
+      `$`-Präfix, `${…}`- und `$name`-Vorlagen, Zeichen-Literale, Backtick-Bezeichner; Go:
+      interpretierte und Roh-Zeichenketten, Zeichen-Literale) und an je zwei Konsumenten; die übrigen
+      Sprachen offen ausgewiesen.
+- [ ] Spezifikation geschärft und CHANGELOG `[Unreleased]`.
 - [ ] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register fortgeschrieben (oder „keine Beobachtung" notiert).
@@ -63,7 +70,7 @@ Umsetzung trägt slice-249.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/lastenheft.md`, ADR, Index | update / neu | Vertrag |
-| `spec/spezifikation.md`, `CHANGELOG.md` | update | Erkennung je Sprache, Beispieltabelle |
+| `spec/spezifikation.md`, `CHANGELOG.md` | update | Zerlegung für Kotlin und Go, Hinweis |
 
 ## 4. Trigger
 
@@ -82,8 +89,8 @@ DoD vollständig, Gates grün, Closure-Notiz mit Lerneintrag.
 
 - **Fehlrichtung der Lexik:** eine falsch erkannte Zeichenkette verschluckt Code, ein Verstoß
   wird still grün. Die ADR richtet sich an der Leitplanke von [ADR-0034](../../adr/0034-stripcomments-string-literale.md)
-  aus (im Zweifel melden), und jede Sprache bekommt eine Gegenprobe gegen ihre Literal-Regeln
-  (`BEO-SPEC/lexik-vertrag-ohne-sprach-gegenprobe`, 2×). — **Ausgang:** wird bei Closure gesetzt.
+  aus (im Zweifel melden), und jede Sprache, in der der Schalter wirkt, bekommt eine Gegenprobe gegen
+  ihre Literal-Regeln (`BEO-SPEC/lexik-vertrag-ohne-sprach-gegenprobe`, 5×, verkörpert). — **Ausgang:** wird bei Closure gesetzt.
 
 ## 7. Closure-Notiz
 
@@ -95,9 +102,9 @@ welle-19.*
 **Vorgelagert — Sub-Area-Wahl prüfen:** `SPEC` (Achsen 1, 2, 3 ✓), `ADR` (1, 2, 3 ✓), `ADAPT`
 (2, 3 ✓), `USER` (2, 3 ✓).
 
-**Vorgelagert — offene Beobachtungen sichten** (2026-12-01): `BEO-SPEC/lexik-vertrag-ohne-sprach-gegenprobe`
-(2×) trifft diesen Slice direkt — er schreibt einen Lexik-Vertrag; ein dritter Beleg wäre eine
-Lücke mit eigenem Folge-Slice. `BEO-SPEC/vertrag-auf-einen-konsumenten-belegt` (2×) und
+**Vorgelagert — offene Beobachtungen sichten** (2026-12-02): `BEO-SPEC/lexik-vertrag-ohne-sprach-gegenprobe`
+(5×, verkörpert in `.claude/commands/slice.md`) trifft diesen Slice direkt — er schreibt einen
+Lexik-Vertrag; die verkörperte Regel verlangt Gegenprobe an der Sprache und zwei Konsumenten. `BEO-SPEC/vertrag-auf-einen-konsumenten-belegt` (2×) und
 `BEO-USER/readme-hinkt-der-vertragsaenderung-nach` (1×) ebenso berührt; §6 führt die
 Gegenmaßnahmen.
 

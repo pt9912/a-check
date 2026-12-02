@@ -8,11 +8,12 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 ### Added
 
-- **`constructs` nimmt Zeichenketten aus (Kotlin):** ein `constructs`-Eintrag mit `strings: ignore`
-  meldet in Kotlin-Dateien keinen Treffer mehr, der im Text einer Zeichenkette steht — etwa eine
-  Fehlermeldung, die `java.sql.Connection` nennt. Vorlagen-Ausdrücke (`${…}`, `$name`) bleiben Code und
-  melden weiter. In anderen Sprachen und in einer Kotlin-Datei, die sich nicht zerlegen lässt, wirkt der
-  Schalter nicht: der Treffer bleibt ein Befund und steht mit dem Grund in einem eigenen Hinweis.
+- **`constructs` nimmt Zeichenketten aus (Kotlin, Go):** ein `constructs`-Eintrag mit `strings: ignore`
+  meldet in Kotlin- und Go-Dateien keinen Treffer mehr, der in einer Zeichenkette steht — etwa eine
+  Fehlermeldung, die `java.sql.Connection` nennt. Kotlin-Vorlagen-Ausdrücke (`${…}`, `$name`) bleiben
+  Code und melden weiter, eine Zeichenkette in ihnen nicht. In anderen Sprachen und in einer Datei, die
+  sich nicht zerlegen lässt, wirkt der Schalter nicht: ein Treffer, der ein Befund wird, bleibt es und
+  steht mit dem Grund in einem eigenen Hinweis.
   Ohne den Schlüssel ändert sich nichts. Lastenheft 0.37.0 (AC-FA-RULE-011), Spezifikation 0.49.0. (#23)
 - **Abdeckung als Befund:** mit `coverage: fail` ist jede Datei, die bisher nur im
   Abdeckungs-Hinweis stand — eine gescannte Datei oder eine von `build_edges` gelesene Build-Datei in
