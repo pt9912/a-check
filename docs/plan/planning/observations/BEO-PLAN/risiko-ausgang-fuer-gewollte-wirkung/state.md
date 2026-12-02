@@ -1,5 +1,1 @@
-**Stand:** offen
-
-die Umformulierung ist inhaltlich richtig (eine gewollte Wirkung war nie ein Risiko), aber sie fällt jedes Mal erst am Sensor auf. Zu klären ist, ob §6 solche Punkte überhaupt führen soll oder ob sie in den Closure-Trigger gehören
-
-**Dritter Beleg mit slice-248** — ab 3× braucht der Eintrag einen Ausgang; er wird im Lese-Schritt der Closure von welle-20 zugewiesen (die zwei verwandten Einträge `risiko-eingetreten-und-im-slice-aufgeloest` stehen bei 2×).
+**Stand:** verkörpert in [`.claude/commands/slice.md`](../../../../../../.claude/commands/slice.md) §Zum Abschluss (`seit welle-20`) — eine gewollte Wirkung trägt den Ausgang *entfallen*, gestrichen mit Begründung. Kein Sensor nötig: `make verify-risiko-ausgaenge` weist die falsche Form bereits ab (Dreier-Menge); ob die Wirkung *gewollt* ist, ist ein Urteil.

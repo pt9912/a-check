@@ -1,1 +1,1 @@
-**Stand:** offen
+**Stand:** verkörpert in [`.claude/commands/slice.md`](../../../../../../.claude/commands/slice.md) §Vor der ersten Änderung (`seit welle-20`) — Formen, die ein Konsument haben könnte, und die Messung mit dem Schlüssel statt ohne. Kein Sensor möglich: ob eine Form „möglich“ ist, ist ein Urteil.
