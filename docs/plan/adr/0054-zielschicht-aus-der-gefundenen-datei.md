@@ -25,7 +25,7 @@ Segment-Folge im aufgelösten Kandidaten (`segIndex`) und kann einen Glob mit Wi
 Beide Dokumente enthalten damit keine Aussage, die ein Opt-in überschriebe; deshalb steht oben kein `Supersedes`.
 
 **Gemessen:** Von den 12 lokalen Konsumenten-Konfigurationen (Stand 2026-12-02) trägt
-**eine** — open-iam, 10 Globs — ein `**` in der Mitte eines Schicht-Globs, und nur 4 nutzen `mode: fixed-root`, also den
+**eine** — open-iam, 10 Globs — ein `**` in der Mitte eines Schicht-Globs, und nur 3 nutzen `mode: fixed-root`, also den
 einzigen Modus, in dem der Schalter einschaltbar ist. open-iam vermerkt die Grenze in seiner `.a-check.yml` und fängt
 die Kante mit einem `constructs`-Muster (`\.adapter\.driv(ing|en)\.`) ab. Der Bedarf ist an **einem** Konsumenten
 belegt (`BEO-SPEC/vertrag-auf-einen-konsumenten-belegt`); die Gegenmaßnahme steht unter Konsequenzen.
@@ -140,7 +140,7 @@ der Vertrag — die Umsetzung macht die Tabelle zur Testtabelle und bestätigt s
 - **Der Vertrag ist an einem Konsumenten belegt.** Die Beispieltabelle trägt deshalb auch die Formen, die ein Konsument
   haben könnte, aber keiner der lokalen hat (Zeilen 7–12). „Ohne Wirkung an den übrigen Konfigurationen“ wäre ohne den
   Schlüssel eine Tautologie; die ehrliche Messung ist die **mit** dem Schalter: ein Overlay `target_by_file: true` an
-  allen Konfigurationen mit `fixed-root` (4 von 12), die Differenz der Ausgabe ausgewiesen — auch dort, wo sie null ist.
+  allen Konfigurationen mit `fixed-root` (3 von 12), die Differenz der Ausgabe ausgewiesen — auch dort, wo sie null ist.
 - **Kein neuer Hinweis:** wer den Schalter einschaltet und kein Ziel in eine Schicht nur über `**` erreicht, sieht keinen
   Unterschied. Das ist ehrlich, aber still; die Messung zeigt, ob das in der Praxis trägt.
 

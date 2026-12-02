@@ -952,12 +952,23 @@ type fileIndex struct {
 	// decls maps a directory to the set of top-level declaration names of the
 	// files scanned there (ADR-0023); only a declaration-aware backend fills it.
 	decls map[string]map[string]struct{}
+	// fileCarriers maps an extensionless file path to the layers of the files
+	// that have it; declCarriers maps a directory and a declaration name to the
+	// layers of the files declaring it ("" is a file in no layer). They answer
+	// target_by_file: which layer a candidate's carrier files lie in (ADR-0054).
+	fileCarriers map[string]layerSet
+	declCarriers map[string]map[string]layerSet
 }
 
+// layerSet is a set of layer names; "" stands for "in no layer".
+type layerSet map[string]struct{}
+
 func newFileIndex(files []FileImports) fileIndex {
-	idx := fileIndex{stripped: map[string]struct{}{}, dirs: map[string]struct{}{}, decls: map[string]map[string]struct{}{}}
+	idx := fileIndex{stripped: map[string]struct{}{}, dirs: map[string]struct{}{}, decls: map[string]map[string]struct{}{},
+		fileCarriers: map[string]layerSet{}, declCarriers: map[string]map[string]layerSet{}}
 	for _, f := range files {
 		idx.stripped[stripExt(f.Path)] = struct{}{}
+		addCarrier(idx.fileCarriers, stripExt(f.Path), f.Layer)
 		for d := path.Dir(f.Path); d != "." && d != "/" && d != ""; d = path.Dir(d) {
 			idx.dirs[d] = struct{}{}
 		}
@@ -968,8 +979,14 @@ func newFileIndex(files []FileImports) fileIndex {
 				names = map[string]struct{}{}
 				idx.decls[dir] = names
 			}
+			carriers := idx.declCarriers[dir]
+			if carriers == nil {
+				carriers = map[string]layerSet{}
+				idx.declCarriers[dir] = carriers
+			}
 			for _, n := range f.Declarations {
 				names[n] = struct{}{}
+				addCarrier(carriers, n, f.Layer)
 			}
 		}
 	}
@@ -1019,6 +1036,40 @@ func (idx fileIndex) strength(cand string) int {
 		return 1
 	}
 	return 0
+}
+
+// addCarrier records that a file in layer carries key.
+func addCarrier(m map[string]layerSet, key, layer string) {
+	set := m[key]
+	if set == nil {
+		set = layerSet{}
+		m[key] = set
+	}
+	set[layer] = struct{}{}
+}
+
+// carrierLayer returns the one layer the files carrying cand lie in — the same
+// two tiers strength weighs: files declaring the symbol, else files of that
+// name without extension (ADR-0054 point 2). ok is false with no carrier (a
+// directory-only or phantom candidate) and when the carriers lie in different
+// layers: then the candidate is not decidable by file. The layer may be "":
+// every carrier lies in no layer.
+func (idx fileIndex) carrierLayer(cand string) (layer string, ok bool) {
+	if strings.HasSuffix(cand, "/") {
+		return "", false // a package import names a directory, no file
+	}
+	c := path.Clean(cand)
+	set := idx.declCarriers[path.Dir(c)][path.Base(c)]
+	if len(set) == 0 {
+		set = idx.fileCarriers[c]
+	}
+	if len(set) != 1 {
+		return "", false
+	}
+	for l := range set {
+		return l, true
+	}
+	return "", false
 }
 
 // denotes reports whether a candidate is backed by the scan at all (any tier).
@@ -1101,7 +1152,7 @@ func targetLayer(imp, srcPath string, layers []Layer, res ResolutionConfig, idx 
 	cands, weak := filterReal(resolveImport(imp, srcPath, res), res, idx)
 	best, bestCand, bestLen := "", "", -1
 	for _, cand := range cands {
-		l, n := layerOfCand(cand, layers)
+		l, n := layerOfTarget(cand, layers, res, idx)
 		switch {
 		case l == "":
 			// candidate matches no layer: external, contributes nothing
@@ -1119,6 +1170,23 @@ func targetLayer(imp, srcPath string, layers []Layer, res ResolutionConfig, idx 
 		}
 	}
 	return best, bestCand, nil
+}
+
+// fileEvidence is the specificity a candidate carried by a file reports: it
+// beats every literal prefix length, so among candidates of one layer the one a
+// file carries is the one kept (ADR-0054 point 4).
+const fileEvidence = 1 << 30
+
+// layerOfTarget is the layer of ONE candidate: with target_by_file the layer of
+// the files that carry it, where they agree (ADR-0054 points 2–3); otherwise,
+// and for a candidate no file carries, layerOfCand's literal prefixes.
+func layerOfTarget(cand string, layers []Layer, res ResolutionConfig, idx fileIndex) (string, int) {
+	if res.TargetByFile {
+		if l, ok := idx.carrierLayer(cand); ok {
+			return l, fileEvidence
+		}
+	}
+	return layerOfCand(cand, layers)
 }
 
 // layerOfCand returns the layer of ONE resolved candidate and its literal glob

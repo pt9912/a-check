@@ -71,6 +71,7 @@ type yamlResolution struct {
 	Roots       yamlRoots `yaml:"roots"`
 	PackageBase string    `yaml:"package_base"`
 	Strict      yaml.Node `yaml:"strict"` // root-unmatched (ADR-0052); roh, damit nur ein unzitiertes true oder false gilt
+	TargetByFile yaml.Node `yaml:"target_by_file"` // Zielschicht aus der Datei (ADR-0054); roh wie strict
 }
 
 // yamlRoots decodes roots like a []string — same errors, a null entry dropped
@@ -605,8 +606,12 @@ func resolutionEntry(lang string, r yamlResolution, langs map[string][]string, p
 	if err != nil {
 		return core.ResolutionConfig{}, err
 	}
+	byFile, err := decodeTargetByFile(r.TargetByFile, mode, lang, path)
+	if err != nil {
+		return core.ResolutionConfig{}, err
+	}
 	return core.ResolutionConfig{Mode: mode, Roots: roots, PackageBase: r.PackageBase,
-		Strict: strict, RootsRaw: r.Roots.vals, RootLines: r.Roots.lines}, nil
+		Strict: strict, TargetByFile: byFile, RootsRaw: r.Roots.vals, RootLines: r.Roots.lines}, nil
 }
 
 // validateMode checks a resolution mode against roots and package_base
@@ -641,19 +646,44 @@ func validateMode(mode string, hasRoots, hasBase bool, lang, path string) error 
 // report. Roots imply mode fixed-root: validateMode rejects them for path and
 // relative before this runs.
 func decodeStrict(n yaml.Node, hasRoots bool, lang, path string) (bool, error) {
+	on, err := decodeBoolSwitch(n, "strict", lang, path)
+	if err != nil {
+		return false, err
+	}
+	if on && !hasRoots {
+		return false, fmt.Errorf("%s: resolution[%q].strict: true braucht mode fixed-root mit roots", path, lang)
+	}
+	return on, nil
+}
+
+// decodeTargetByFile reads resolution.<lang>.target_by_file (AC-FA-CONF-001,
+// ADR-0054 point 1): the same strict boolean as strict, and true only with mode
+// fixed-root — only there is the candidate a file path of the scan. A missing mode
+// is path.
+func decodeTargetByFile(n yaml.Node, mode, lang, path string) (bool, error) {
+	on, err := decodeBoolSwitch(n, "target_by_file", lang, path)
+	if err != nil {
+		return false, err
+	}
+	if on && mode != "fixed-root" {
+		return false, fmt.Errorf("%s: resolution[%q].target_by_file: true braucht mode fixed-root", path, lang)
+	}
+	return on, nil
+}
+
+// decodeBoolSwitch reads an optional switch of a resolution entry: absent is
+// false; only an unquoted true or false (any case) is a value — empty, null,
+// "true", yes, an alias, a list or a forced tag like !!bool yes are an error.
+func decodeBoolSwitch(n yaml.Node, key, lang, path string) (bool, error) {
 	if n.Kind == 0 {
 		return false, nil
 	}
 	quoted := n.Style&(yaml.DoubleQuotedStyle|yaml.SingleQuotedStyle) != 0
 	isBool := strings.EqualFold(n.Value, "true") || strings.EqualFold(n.Value, "false")
 	if n.Kind != yaml.ScalarNode || n.Tag != "!!bool" || quoted || !isBool {
-		return false, fmt.Errorf("%s: resolution[%q].strict: ungültiger Wert %q (true|false)", path, lang, n.Value)
+		return false, fmt.Errorf("%s: resolution[%q].%s: ungültiger Wert %q (true|false)", path, lang, key, n.Value)
 	}
-	on := strings.EqualFold(n.Value, "true")
-	if on && !hasRoots {
-		return false, fmt.Errorf("%s: resolution[%q].strict: true braucht mode fixed-root mit roots", path, lang)
-	}
-	return on, nil
+	return strings.EqualFold(n.Value, "true"), nil
 }
 
 // cleanRoots trims trailing slashes and rejects empty roots (config footgun,

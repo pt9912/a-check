@@ -96,7 +96,7 @@ DoD vollständig, Gates grün, Closure-Notiz mit Lerneintrag.
   aus open-iam die Formen, die ein Konsument haben *könnte* (`**` am Anfang, zwei `**`, `**` neben einem
   literalen Segment, `*` statt `**`). „Ohne Wirkung an den übrigen Konfigurationen“ wäre ohne den Schlüssel
   eine Tautologie; gemessen wird **mit** dem Schalter: ein Overlay `target_by_file: true` an allen
-  Konfigurationen mit `fixed-root` (4 von 12), die Differenz der Ausgabe ausgewiesen, auch wo sie null ist.
+  Konfigurationen mit `fixed-root` (3 von 12), die Differenz der Ausgabe ausgewiesen, auch wo sie null ist.
   Wo der Beleg schwach ist, steht es in der Closure-Notiz. — **Ausgang:** wird bei Closure gesetzt.
 - **Mehrere Träger je Kandidat** (Überladungen, `Foo.kt` neben `Foo.java`): `fileIndex` führt heute keine
   Zuordnung Kandidat → Datei. Verschiedene Träger-Schichten sind nicht entscheidbar und fallen auf die

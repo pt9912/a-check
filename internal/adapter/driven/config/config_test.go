@@ -871,3 +871,39 @@ func TestConstructsStrings(t *testing.T) {
 		}
 	}
 }
+
+// TestTargetByFile — AC-FA-CONF-001 (ADR-0054 point 1): target_by_file loads
+// as an unquoted true or false in any case, only with mode fixed-root (roots
+// are not needed); every other value or mode is a load error (Exit 2 in the CLI).
+func TestTargetByFile(t *testing.T) {
+	kt := strings.Replace(fcBase, `go: ["**/*.go"]`, `kotlin: ["**/*.kt"]`, 1)
+	res := "resolution:\n  kotlin:\n    mode: fixed-root\n    package_base: dev.example\n    target_by_file: %s\n"
+	for v, on := range map[string]bool{"true": true, "True": true, "TRUE": true, "false": false, "False": false} {
+		m, err := New().Load(write(t, kt+fmt.Sprintf(res, v)))
+		if err != nil || m.Resolution["kotlin"].TargetByFile != on {
+			t.Fatalf("target_by_file: %s: %v erwartet, got %v err %v", v, on, m.Resolution["kotlin"].TargetByFile, err)
+		}
+	}
+	if m, err := New().Load(write(t, kt+"resolution:\n  kotlin: {mode: fixed-root, package_base: x}\n")); err != nil || m.Resolution["kotlin"].TargetByFile {
+		t.Fatalf("ohne Schlüssel: aus erwartet, got %+v err %v", m.Resolution["kotlin"], err)
+	}
+	for name, c := range map[string][2]string{
+		"zitiert":  {kt + fmt.Sprintf(res, `"true"`), "target_by_file: ungültiger Wert"},
+		"yes":      {kt + fmt.Sprintf(res, "yes"), "target_by_file: ungültiger Wert"},
+		"leer":     {kt + fmt.Sprintf(res, ""), "target_by_file: ungültiger Wert"},
+		"null":     {kt + fmt.Sprintf(res, "~"), "target_by_file: ungültiger Wert"},
+		"Liste":    {kt + fmt.Sprintf(res, "[true]"), "target_by_file: ungültiger Wert"},
+		"Tag yes":  {kt + fmt.Sprintf(res, "!!bool yes"), "target_by_file: ungültiger Wert"},
+		"Alias":    {kt + "resolution:\n  kotlin:\n    mode: fixed-root\n    package_base: x\n    strict: &s false\n    target_by_file: *s\n", "target_by_file: ungültiger Wert"},
+		"path":     {kt + "resolution:\n  kotlin: {mode: path, target_by_file: true}\n", "target_by_file: true braucht mode fixed-root"},
+		"relative": {kt + "resolution:\n  kotlin: {mode: relative, target_by_file: true}\n", "target_by_file: true braucht mode fixed-root"},
+		"ohne mode": {kt + "resolution:\n  kotlin: {target_by_file: true}\n", "target_by_file: true braucht mode fixed-root"},
+	} {
+		if _, err := New().Load(write(t, c[0])); err == nil || !strings.Contains(err.Error(), c[1]) {
+			t.Errorf("%s: Fehler mit %q erwartet, got %v", name, c[1], err)
+		}
+	}
+	if _, err := New().Load(write(t, kt+"resolution:\n  kotlin: {mode: path, target_by_file: false}\n")); err != nil {
+		t.Fatalf("target_by_file: false bei mode path muss laden: %v", err)
+	}
+}
