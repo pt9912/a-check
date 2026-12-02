@@ -355,7 +355,8 @@ dokumentierte Grenze ([AC-QA-02](#ac-qa-02--hermetik-und-ehrliche-heuristik-gren
 dem optionalen Schalter **`strings: ignore`** je Eintrag (Default `match`): dann wird in
 **Kotlin**- und **Go**-Dateien jede Zeichenkette und jedes Zeichen-Literal samt Anführungszeichen vor
 dem Abgleich ausgeblendet (Zeilen bleiben erhalten); in Kotlin bleiben Vorlagen-Ausdrücke (`${…}`,
-`$name`) Code, eine Zeichenkette in ihnen ist wieder eine Zeichenkette. Für diesen Eintrag ist die
+`$name`) Code, eine Zeichenkette in ihnen ist wieder eine Zeichenkette; in Go ist auch ein Import-Pfad
+eine Zeichenkette. Für diesen Eintrag ist die
 Quell-Vorbereitung damit eine eigene. In jeder anderen Sprache und in einer Kotlin- oder Go-Datei,
 die sich nicht in Zeichenketten zerlegen lässt, wirkt der Schalter nicht: jeder Treffer, der ein
 Befund wird, bleibt es, und ein eigener Hinweis nennt ihn mit dem Grund.

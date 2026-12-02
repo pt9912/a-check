@@ -1,6 +1,6 @@
 # ADR-0053 — `constructs` blendet Zeichenketten auf Wunsch aus, in Kotlin und Go, mit einem echten Zerleger je Sprache (löst in ADR-0027 „String-Literale bleiben die bestehende Grenze" für `strings: ignore` ab)
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Datum:** 2026-12-02
 - **Supersedes:** [ADR-0027](0027-constructs-roh-text-monopol.md) — die Aussage „String-Literale bleiben die bestehende Grenze" gilt nicht mehr für einen Eintrag mit `strings: ignore` in einer Kotlin- oder Go-Datei; alles Übrige gilt weiter
 - **Autor:** Claude im Auftrag von pt9912 (Maintainer-Wort 2026-12-01: Welle ohne Abnahme-Halt, Entscheidungen mit Begründung; 2026-12-02: „für go könnte man es machen")
@@ -31,13 +31,13 @@ Echte Zerleger gibt es für zwei Sprachen:
   Zeichen-Literale und Backtick-Bezeichner; eine offene Zeichenkette ist bei ihm ein Fehler.
   **Gemessen:** er zerlegt jede `.kt`- und `.kts`-Datei von d-migrate (2839, davon 1312 im Scan) und
   open-iam (357, davon 54 im Scan); das Instrument zeigte an einer Datei mit offener Zeichenkette rot.
-  Vorlagen sind dort häufig (d-migrate: 860 Dateien mit `${` in einer Zeichenkette, 1488
-  Zeichenketten in Vorlagen).
+  Vorlagen sind dort häufig (d-migrate: gut 900 Dateien mit Vorlagen — zwei Zähler des Reviews:
+  901 und 905 —, 756 Zeichenketten in Vorlagen-Ausdrücken).
 - **Go:** der Scanner der Standardbibliothek (`go/scanner`) — exakt, ohne neue Abhängigkeit (a-check
   hat genau eine, `yaml.v3`), und er meldet Fehler, statt zu raten. **Gemessen** in Docker mit dem
-  Toolchain-Image des Repos: er zerlegt jede Go-Datei von d-check (182), pg-change-feed (358) und
-  m-trace (236) ohne Fehler; an einer Datei mit offener Zeichenkette meldete er
-  `string literal not terminated`.
+  Toolchain-Image des Repos: er zerlegt jede Go-Datei der Bäume von d-check, pg-change-feed und
+  m-trace (182, 358, 236; davon im Scan 70, 358, 125) ohne Fehler; an einer offenen Zeichenkette
+  und drei weiteren Fehlerarten meldete er einen Fehler.
 
 Für die übrigen sechs Sprachen gibt es keinen solchen Zerleger: Chroma (reiner Go-Code) ist ein
 Hervorheber, der rät und nie „nicht zerlegbar" sagt; tree-sitter braucht cgo und verträgt sich nicht
@@ -57,7 +57,9 @@ mit dem statischen distroless-Binary.
    Inhalt bis zur passenden `}`) und eine einfache Vorlage — der Bezeichner nach mindestens `n` `$`
    (ein Buchstabe oder `_`, dann Buchstaben, Ziffern, `_`, Unicode wie in Kotlin); die `$` selbst sind
    Text. Eine Zeichenkette **in** einem Vorlagen-Ausdruck ist wieder eine Zeichenkette und wird
-   ausgeblendet, ihre Vorlagen wieder nach derselben Regel. Ein Backtick-Bezeichner ist Code.
+   ausgeblendet, ihre Vorlagen wieder nach derselben Regel. Code ist auch ein Backtick-Bezeichner
+   außerhalb einer Zeichenkette und als Vorlage `` $`name` `` (nach mindestens `n` `$`); ein Backtick
+   im übrigen Text einer Zeichenkette ist Text.
 4. **Go**, mit `go/scanner`: interpretierte (`"…"`) und Roh-Zeichenketten (`` `…` ``), Zeichen-Literale
    `'…'`.
 5. **Nicht zerlegbar oder andere Sprache:** Meldet der Zerleger einen Fehler, oder ist die Datei weder
@@ -68,7 +70,8 @@ mit dem statischen distroless-Binary.
 6. **Der Hinweis** entsteht wie seine Nachbarn: der Kern entscheidet, welche Treffer Befund werden
    (die Regel `construct-leak`), und liefert die Fundstellen mit Form; die Ausgabe schreibt eine
    Funktion neben `writeTextModelNotice` und `writeBuildNotice` in `internal/cli/cli.go`, nach dem
-   Hinweis des Kotlin-Textmodells und vor dem Build-Hinweis, in deren Form: Kopfzeile, je Fundstelle
+   Hinweis des Kotlin-Textmodells und vor dem Build-Hinweis, in deren Form: Kopfzeile
+   `Hinweis: <n> Zeile(n) mit Treffern von strings: ignore stehen in Dateien, deren Zeichenketten a-check nicht ausblendet:`, je Fundstelle
    `  <pfad>:<zeile>: <form>`, sortiert nach (Pfad, Zeile, Form), byte-gleiche Zeilen einmal — zwei
    `ignore`-Einträge mit Treffer auf derselben Zeile ergeben **eine** Zeile, und `<n>` zählt die Zeilen
    nach dieser Entdoppelung —, ab zehn gekürzt mit Restzahl (die gemeinsame Konstante `noticeLimit`),
@@ -88,18 +91,34 @@ außerhalb der Zone) — die Umsetzung macht sie zur Testtabelle:
 | Kotlin: `val m = "${java.sql.Connection::class.simpleName} fehlt"` | Befund (Vorlagen-Ausdruck ist Code) |
 | Kotlin: `val m = "${f("java.sql.Connection")}"` | kein Befund (Zeichenkette in der Vorlage) |
 | Kotlin: `val m = "Typ $java.sql.Connection"` | kein Befund (`java` ist die Vorlage, `.sql.Connection` Text) |
-| Kotlin: `pg: "jdbc:…?password=${'$'}{PG_PASS}"` gefolgt von `val c: java.sql.Connection` (d-migrate, `ConnectionConfigParserTest.kt:24`) | Befund nur in der zweiten Zeile (`'$'` ist ein Zeichen-Literal in der Vorlage, `{PG_PASS}` Text) |
-| Kotlin: `"\$ErrorActionPreference='Stop'"` gefolgt von `java.sql.Connection` als Code (d-migrate, `ShelloutKeychainBackend.kt:123`) | Befund nur am Code (`\$` ist Text, `'Stop'` in der Zeichenkette kein Zeichen-Literal) |
+| Kotlin: `val u = "pw=${'$'}{java.sql.Connection}"` (Form aus d-migrate, `ConnectionConfigParserTest.kt:24`, um das Muster ergänzt) | kein Befund (`'$'` ist ein Zeichen-Literal in der Vorlage, `{java.sql.Connection}` danach Text; als Vorlage gelesen wäre es Code) |
+| Kotlin: `val p = "\${java.sql.Connection}"` (Form aus d-migrate, `ShelloutKeychainBackend.kt:123`) | kein Befund (`\$` ist Text, `{…}` also keine Vorlage) |
+| Kotlin: `val s = "'Stop' java.sql.Connection"` | kein Befund (`'` in einer Zeichenkette öffnet kein Zeichen-Literal) |
 | Kotlin: `val q = """` / `  java.sql.Connection` / `"""` und danach `val c: java.sql.Connection` | Befund nur an der Zeile nach dem Rohstring, mit ihrer richtigen Nummer |
 | Kotlin: `val m = $$"""${java.sql.Connection}"""` | kein Befund (bei `$$` ist `${` Text) |
 | Kotlin: `val q = "a\" java.sql.Connection"` | kein Befund (`\"` beendet nicht) |
 | Kotlin: `val c = '"'; val d: java.sql.Connection` | Befund (das Zeichen-Literal endet am zweiten `'`) |
 | Go: `` msg := `java.sql.Connection` `` | kein Befund |
-| Go: `s := "java.sql.\"Connection\""` | kein Befund |
+| Go: `s := "\"java.sql.Connection"` | kein Befund (`\"` beendet nicht; als Ende gelesen wäre der Rest Code) |
+| Go: `c := '"'; x := java.sql.Connection` | Befund (das Zeichen-Literal endet am zweiten `'`) |
+| Go: `import "java.sql.Connection/x"` | kein Befund (ein Import-Pfad ist in Go eine Zeichenkette, Konsequenzen) |
 | Go: `` r := `zeile` `` über zwei Zeilen, danach `x := java.sql.Connection` | Befund an der Code-Zeile, mit ihrer richtigen Nummer |
 | Kotlin- oder Go-Datei mit offener Zeichenkette, Treffer davor | Befund und Hinweis `Datei für Zeichenketten nicht lesbar` |
 | Java: `String s = "java.sql.Connection";` | Befund und Hinweis `Zeichenketten in java nicht erkannt` |
 | derselbe Kotlin-Treffer in einer Zeichenkette ohne `strings` | Befund (wie heute) |
+| Java, zwei `ignore`-Einträge treffen dieselbe Zeile | zwei Befunde, **eine** Hinweiszeile, `<n>` = 1 |
+
+**Umschreibung von Randfällen** (Kotlin; was nach dem Ausblenden als Code stehen bleibt — unabhängig
+vom Muster, darum ohne Befund-Spalte):
+
+| Zeichenkette | bleibt als Code |
+|---|---|
+| `"$1"`, `"$"`, `"$ "`, `"$."` | nichts (`$` vor keinem Bezeichner ist Text) |
+| `"$_"`, `"$ä"` | `_` bzw. `ä` |
+| `$$"$$$x"` | `x` (die letzten zwei `$` sind die Vorlage, das erste `$` Text) |
+| `` "$`a b`" `` | `` `a b` `` (Backtick-Vorlage) |
+| `` "a `b` c" `` | nichts (Backtick im Text) |
+| `""""x"""` | nichts (Rohstring, dessen Inhalt mit `"` beginnt) |
 
 ## Verglichene Alternativen
 
@@ -120,6 +139,11 @@ außerhalb der Zone) — die Umsetzung macht sie zur Testtabelle:
   Name aus dem Monopol, den Code über eine Zeichenkette nutzt (`Class.forName("java.sql.Driver")`,
   Reflection, `ServiceLoader`-Namen). Gemessen kommt das im Produktivcode von d-migrate und open-iam
   nicht vor; wer es fürchtet, lässt den Schalter für diesen Eintrag weg.
+- **Go-Importe sind Zeichenketten.** Ein Eintrag mit `strings: ignore` trifft in Go keinen Import-Pfad
+  mehr. Gemessen bei ci-runners: das Muster `github[.]com/aws/` trifft 21 Zeilen, alle
+  Import-Zeichenketten — mit dem Schalter wären es 0. Ein Muster, das Importe treffen soll, bekommt den
+  Schalter nicht (oder gehört nach `tech`); das Handbuch sagt es. In Kotlin sind Importe keine
+  Zeichenketten.
 - Ein Muster, das Anführungszeichen enthält (`"jdbc:`), trifft mit `ignore` in einer Zeichenkette nichts
   mehr — gewollt: der ganze Literal-Text samt Begrenzern ist ausgenommen.
 - Eine einfache Vorlage `$name` bleibt Code; ein Muster, das nur einen Bezeichner trifft, kann darin
@@ -147,3 +171,5 @@ macht (Katalog in der Closure-Notiz des umsetzenden Slice); ohne `strings` byte-
 |---|---|---|
 | 2026-12-02 | Proposed | slice-234 |
 | 2026-12-02 | Nach dem Review geschärft (vier Nutzer des Lexers, Zeichenketten in Vorlagen, erzeugende Stelle des Hinweises, reale Tabellenzeilen, Namen als Zeichenkette); Go aufgenommen (Maintainer-Wort) | Review-Report `2026-12-02-slice-234-constructs-strings-ignore-anforderung` |
+| 2026-12-02 | Nach dem Delta-Review geschärft (Go-Importe als Konsequenz, unterscheidende Tabellenzeilen, Randfälle der Umschreibung, Kopfzeile zählt Zeilen, Backtick-Abgrenzung, Zahlen der Scan-Menge); Datei umbenannt | Review-Report `2026-12-02-slice-234-constructs-strings-ignore-anforderung-delta` |
+| 2026-12-02 | Accepted — mit dem Commit, der den Review schließt | slice-234 (Closure) |

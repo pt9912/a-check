@@ -13,7 +13,8 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
   Fehlermeldung, die `java.sql.Connection` nennt. Kotlin-Vorlagen-Ausdrücke (`${…}`, `$name`) bleiben
   Code und melden weiter, eine Zeichenkette in ihnen nicht. In anderen Sprachen und in einer Datei, die
   sich nicht zerlegen lässt, wirkt der Schalter nicht: ein Treffer, der ein Befund wird, bleibt es und
-  steht mit dem Grund in einem eigenen Hinweis.
+  steht mit dem Grund in einem eigenen Hinweis. In Go ist auch ein Import-Pfad eine Zeichenkette: ein
+  Muster, das Importe treffen soll, bekommt den Schalter nicht.
   Ohne den Schlüssel ändert sich nichts. Lastenheft 0.37.0 (AC-FA-RULE-011), Spezifikation 0.49.0. (#23)
 - **Abdeckung als Befund:** mit `coverage: fail` ist jede Datei, die bisher nur im
   Abdeckungs-Hinweis stand — eine gescannte Datei oder eine von `build_edges` gelesene Build-Datei in

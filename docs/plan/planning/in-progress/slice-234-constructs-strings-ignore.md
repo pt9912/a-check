@@ -6,7 +6,7 @@ wechselt nur durch `git mv` (`make slice-mv`).
 
 **Welle:** welle-19 — [Welle-Plan](../welle-19-gradle-konsument-wuensche.md).
 
-**Bezug:** GitHub-Issue #23; [AC-FA-RULE-011](../../../../spec/lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak); [ADR-0034](../../adr/0034-stripcomments-string-literale.md) (Kommentar-Strip überspringt Zeichenketten). Neu: [ADR-0053](../../adr/0053-constructs-zeichenketten-kotlin.md) (Proposed).
+**Bezug:** GitHub-Issue #23; [AC-FA-RULE-011](../../../../spec/lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak); [ADR-0034](../../adr/0034-stripcomments-string-literale.md) (Kommentar-Strip überspringt Zeichenketten). Neu: [ADR-0053](../../adr/0053-constructs-zeichenketten-ausblenden.md) (Proposed).
 
 **Berührte Spec-Stellen:** [SPEC-EXTRACT-001](../../../../spec/spezifikation.md#spec-extract-001--import-extraktion) (Quell-Vorbereitung), [SPEC-CONF-001](../../../../spec/spezifikation.md#spec-conf-001--konfigurationsschema).
 
@@ -14,7 +14,7 @@ wechselt nur durch `git mv` (`make slice-mv`).
 
 **Autor:** Claude. **Datum:** 2026-12-01.
 
-**Lerneintrag — Form:** wird bei Closure benannt.
+**Lerneintrag — Form:** geschärfte Regel.
 
 ---
 
@@ -34,7 +34,7 @@ wird, in einem eigenen Hinweis. Die ADR legt die Zerlegung je Sprache fest, mit 
   (`${…}`), keine Textblöcke, kein C#-Verbatim, keine Python-Dreifach-Anführung, und ein `'` als
   Rust-Lifetime öffnet dort eine Zeichenkette.
 - **Zuschnitt auf Kotlin und Go** (Begründung in
-  [ADR-0053](../../adr/0053-constructs-zeichenketten-kotlin.md)): nur für sie gibt es einen echten,
+  [ADR-0053](../../adr/0053-constructs-zeichenketten-ausblenden.md)): nur für sie gibt es einen echten,
   fail-closed Zerleger ohne neue Abhängigkeit — den Lexer von `shapes` und `go/scanner` (Go:
   Maintainer-Wort 2026-12-02). Gemessen zerlegt der Kotlin-Lexer jede `.kt`/`.kts`-Datei von
   d-migrate (2839) und open-iam (357), `go/scanner` jede Go-Datei von d-check (182), pg-change-feed
@@ -51,17 +51,17 @@ wird, in einem eigenen Hinweis. Die ADR legt die Zerlegung je Sprache fest, mit 
 
 ## 2. Definition of Done
 
-- [ ] Anforderung (Änderung an [AC-FA-RULE-011](../../../../spec/lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak),
+- [x] Anforderung (Änderung an [AC-FA-RULE-011](../../../../spec/lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak),
       drei Pfade, Versions-Bump) und ADR zur Zeichenketten-Erkennung in Kotlin und Go mit
       Beispieltabelle — gegengeprobt an den Literal-Regeln beider Sprachen (Kotlin: Rohstrings,
       `$`-Präfix, `${…}`- und `$name`-Vorlagen, Zeichen-Literale, Backtick-Bezeichner; Go:
       interpretierte und Roh-Zeichenketten, Zeichen-Literale) und an je zwei Konsumenten; die übrigen
       Sprachen offen ausgewiesen.
-- [ ] Spezifikation geschärft und CHANGELOG `[Unreleased]`.
-- [ ] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben (oder „keine Beobachtung" notiert).
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+- [x] Spezifikation geschärft und CHANGELOG `[Unreleased]`.
+- [x] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben (oder „keine Beobachtung" notiert).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang.
 
 `make gates` und `make verify` grün — Ausgabe in eine Datei, Exit-Code getrennt geprüft.
 
@@ -90,12 +90,58 @@ DoD vollständig, Gates grün, Closure-Notiz mit Lerneintrag.
 - **Fehlrichtung der Lexik:** eine falsch erkannte Zeichenkette verschluckt Code, ein Verstoß
   wird still grün. Die ADR richtet sich an der Leitplanke von [ADR-0034](../../adr/0034-stripcomments-string-literale.md)
   aus (im Zweifel melden), und jede Sprache, in der der Schalter wirkt, bekommt eine Gegenprobe gegen
-  ihre Literal-Regeln (`BEO-SPEC/lexik-vertrag-ohne-sprach-gegenprobe`, 5×, verkörpert). — **Ausgang:** wird bei Closure gesetzt.
+  ihre Literal-Regeln (`BEO-SPEC/lexik-vertrag-ohne-sprach-gegenprobe`, 5×, verkörpert). — **Ausgang:**
+  *entfallen*, gestrichen mit Begründung: für den Vertrag gegengeprobt — zwei Reviews fanden keine Form,
+  in der Code verschluckt würde, und keine falsche Tabellenzeile; die Kotlin- und Go-Lexik ist an der
+  Sprachspezifikation und an je zwei Konsumenten gemessen. Das Risiko der Umsetzung führt slice-249 §6
+  als eigenes.
 
 ## 7. Closure-Notiz
 
-*Wird vor dem `git mv` nach `done/` geschrieben. Die drei Paarungen trägt die Closure der
-welle-19.*
+**Lerneintrag — Form: geschärfte Regel.** Der Delta-Review fand drei Zeilen der Beispieltabelle, die
+reale Konsumenten-Zeilen zitierten, deren Ergebnis aber nicht von der Bedingung abhing, die sie belegen
+sollten — keine Mutation hätte die daraus gemachte Testtabelle rot gemacht (N-2). Dritter Beleg für
+`BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung`, eine Stufe früher als bisher. Geschärft in
+`.claude/commands/slice.md`: schon jede Zeile der Beispieltabelle ist so gewählt, dass eine falsche
+Lesart ihr Ergebnis ändert.
+
+**Geliefert:** [AC-FA-RULE-011](../../../../spec/lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak)
+erweitert (Lastenheft 0.37.0), [ADR-0053](../../adr/0053-constructs-zeichenketten-ausblenden.md)
+(Accepted mit diesem Commit, löst in [ADR-0027](../../adr/0027-constructs-roh-text-monopol.md) die
+Zeichenketten-Grenze für `strings: ignore` ab), Spezifikation 0.49.0, CHANGELOG; slice-249 und der
+Welle-Plan auf Kotlin und Go nachgezogen.
+
+**Belege:** `make gates` grün. Gegenprobe Kotlin: der Lexer zerlegt jede `.kt`/`.kts`-Datei von
+d-migrate (2839) und open-iam (357), das Instrument rot an einer offenen Zeichenkette. Gegenprobe Go
+in Docker mit dem Toolchain-Image: `go/scanner` zerlegt jede Go-Datei von d-check, pg-change-feed und
+m-trace (im Scan 70, 358, 125), rot an vier Fehlerarten. Wirkung an den Konsumenten: open-iam (9
+`constructs`-Einträge) unverändert 0 Befunde; ci-runners verlöre mit dem Schalter seine 21
+Import-Treffer — als Konsequenz benannt.
+
+**Review:** [erster](../../../reviews/2026-12-02-slice-234-constructs-strings-ignore-anforderung.md)
+(1 HIGH, 6 MEDIUM, 7 LOW), [Delta](../../../reviews/2026-12-02-slice-234-constructs-strings-ignore-anforderung-delta.md)
+(3 MEDIUM, 4 LOW) — alle behoben; F-17/F-18 und N-8 (Hinweise an die Umsetzung: Positionen im Lexer,
+Wagenrücklauf in Go-Roh-Zeichenketten, `//line`, Handbuch) übernimmt slice-249.
+
+**Was hat funktioniert:** die Messung vor dem Vertrag — sie zeigte, dass der Kommentar-Entferner nicht
+trägt, und dass Vorlagen so häufig sind, dass der Schalter ohne ihre Unterscheidung wirkungslos wäre.
+
+**Was ging anders als geplant:** Anforderung und Umsetzung getrennt (slice-249); Zuschnitt auf Kotlin,
+dann Go dazu (Maintainer-Frage nach Bibliotheken); [ADR-0053](../../adr/0053-constructs-zeichenketten-ausblenden.md) vor `Accepted` umbenannt.
+
+**Steering-Loop-Eintrag:** geschärfte Regel — liegt in `.claude/commands/slice.md` §Vor der ersten
+Änderung (`seit slice-234`). Auslöser: `BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung` (3×).
+
+**Beobachtungs-Register (`../observations/`):** `evidence/slice-234.md` in
+`BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung` (3×, Stand verkörpert).
+
+**Folge-Slices:** slice-249 (Umsetzung, schon in der Welle).
+
+**Risiken aus §6:** das eine Risiko trägt den Ausgang *entfallen* (gestrichen mit Begründung).
+
+**Drei Paarungen:** trägt die Closure der welle-19 (das Repo führt eine offene Welle).
+
+**Trigger-Audit der aktiven MR:** [`MR-016`](../../../../harness/conventions.md#mr-016) [`MR-019`](../../../../harness/conventions.md#mr-019) [`MR-025`](../../../../harness/conventions.md#mr-025) [`MR-027`](../../../../harness/conventions.md#mr-027) [`MR-028`](../../../../harness/conventions.md#mr-028) [`MR-029`](../../../../harness/conventions.md#mr-029) [`MR-030`](../../../../harness/conventions.md#mr-030) — 0 offen (geprüft 2026-12-02).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

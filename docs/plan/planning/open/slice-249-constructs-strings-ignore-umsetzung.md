@@ -6,7 +6,7 @@ wechselt nur durch `git mv` (`make slice-mv`).
 
 **Welle:** welle-19 — [Welle-Plan](../welle-19-gradle-konsument-wuensche.md).
 
-**Bezug:** GitHub-Issue #23; [AC-FA-RULE-011](../../../../spec/lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak); [ADR-0053](../../adr/0053-constructs-zeichenketten-kotlin.md) (aus slice-234).
+**Bezug:** GitHub-Issue #23; [AC-FA-RULE-011](../../../../spec/lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak); [ADR-0053](../../adr/0053-constructs-zeichenketten-ausblenden.md) (aus slice-234).
 
 **Berührte Spec-Stellen:** [SPEC-EXTRACT-001](../../../../spec/spezifikation.md#spec-extract-001--import-extraktion), [SPEC-CONF-001](../../../../spec/spezifikation.md#spec-conf-001--konfigurationsschema), [SPEC-CLI-001](../../../../spec/spezifikation.md#spec-cli-001--aufruf-scan-wurzel-und-exit-codes) — nachgezogen, wo die Umsetzung präzisiert.
 
@@ -22,7 +22,7 @@ wechselt nur durch `git mv` (`make slice-mv`).
 
 **Ziel:** Ein `constructs`-Eintrag mit `strings: ignore` blendet in Kotlin- (Lexer von `shapes`) und
 Go-Dateien (`go/scanner`) Zeichenketten vor dem Abgleich aus, wie
-[ADR-0053](../../adr/0053-constructs-zeichenketten-kotlin.md) es festlegt; in anderen Sprachen und
+[ADR-0053](../../adr/0053-constructs-zeichenketten-ausblenden.md) es festlegt; in anderen Sprachen und
 nicht zerlegbaren Dateien steht jeder Treffer, der ein Befund wird, im neuen Hinweis. Ohne den
 Schalter bleibt die Ausgabe byte-gleich.
 

@@ -277,9 +277,12 @@ Zeichenketten sind `"…"` und `"""…"""`, auch mit `n` führenden `$` (`$$"…
 samt Inhalt bis zur passenden `}` — und eine einfache Vorlage: der Bezeichner nach mindestens `n` `$`
 (ein Buchstabe oder `_`, dann Buchstaben, Ziffern und `_`, Unicode wie in Kotlin; die `$` selbst
 werden ausgeblendet). Eine Zeichenkette **in** einem Vorlagen-Ausdruck ist wieder eine Zeichenkette
-und wird ausgeblendet, ihre Vorlagen wieder nach derselben Regel. Ein Backtick-Bezeichner ist Code.
+und wird ausgeblendet, ihre Vorlagen wieder nach derselben Regel. Code ist auch ein Backtick-Bezeichner
+außerhalb einer Zeichenkette und als Vorlage `` $`name` `` (nach mindestens `n` `$`); ein Backtick im
+übrigen Text einer Zeichenkette ist Text.
 **Go** wird mit dem Scanner der Go-Standardbibliothek zerlegt: Zeichenketten sind interpretierte
-(`"…"`) und Roh-Zeichenketten (`` `…` ``), Zeichen-Literale `'…'`; Vorlagen gibt es nicht. Meldet der
+(`"…"`) und Roh-Zeichenketten (`` `…` ``), Zeichen-Literale `'…'`; Vorlagen gibt es nicht. Auch ein
+Import-Pfad ist in Go eine Zeichenkette und wird ausgeblendet. Meldet der
 Zerleger der Sprache einen Fehler — eine offene Zeichenkette, ein offener Kommentar, ein unzulässiges
 Zeichen —, oder ist die Datei weder Kotlin noch Go, gleicht der Eintrag die Vorbereitung aus Schritt 4
 ungekürzt ab, und jeder Treffer trägt eine **Form** für den Hinweis aus
@@ -814,7 +817,7 @@ Präzisiert [AC-FA-CLI-001](lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-
   Kotlin-Textmodells und **vor** dem Build-Hinweis, nur mit einem `constructs`-Eintrag mit
   `strings: ignore`): jeder Treffer mit Form ([SPEC-EXTRACT-001](#spec-extract-001--import-extraktion),
   *Konstrukt-Treffer*), der ein Befund `construct-leak` wird — Kopfzeile
-  `Hinweis: <n> Treffer mit strings: ignore stehen in Dateien, deren Zeichenketten a-check nicht ausblendet:`,
+  `Hinweis: <n> Zeile(n) mit Treffern von strings: ignore stehen in Dateien, deren Zeichenketten a-check nicht ausblendet:`,
   je Fundstelle `  <pfad>:<zeile>: <form>`, sortiert nach (Pfad, Zeile, Form), byte-gleiche Zeilen
   einmal (zwei Einträge mit Treffer auf derselben Zeile ergeben eine Zeile; `<n>` zählt die Zeilen
   nach dieser Entdoppelung, vor der Kürzung), ab **zehn** gekürzt mit `  … und <n> weitere`, zuletzt
