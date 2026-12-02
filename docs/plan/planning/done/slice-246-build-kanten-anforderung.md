@@ -4,7 +4,7 @@
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
 wechselt nur durch `git mv` (`make slice-mv`).
 
-**Welle:** welle-19 — [Welle-Plan](../welle-19-gradle-konsument-wuensche.md).
+**Welle:** welle-19 — [Welle-Plan](welle-19-gradle-konsument-wuensche.md).
 
 **Bezug:** GitHub-Issue #15; [AC-FA-RULE-012](../../../../spec/lastenheft.md#ac-fa-rule-012) (`shapes`, Kombination statt Ersatz), [AC-FA-RULE-003](../../../../spec/lastenheft.md#ac-fa-rule-003--tech-kapselung-regel-tech-leak) (`tech`), [AC-QA-02](../../../../spec/lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze).
 

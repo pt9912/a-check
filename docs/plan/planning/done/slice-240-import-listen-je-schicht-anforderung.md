@@ -4,7 +4,7 @@
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
 wechselt nur durch `git mv` (`make slice-mv`).
 
-**Welle:** welle-19 — [Welle-Plan](../welle-19-gradle-konsument-wuensche.md).
+**Welle:** welle-19 — [Welle-Plan](welle-19-gradle-konsument-wuensche.md).
 
 **Bezug:** GitHub-Issue #16; [AC-FA-RULE-004](../../../../spec/lastenheft.md#ac-fa-rule-004--port-disziplin-regel-port-impurity) (`forbidden_constructs`), [AC-FA-RULE-011](../../../../spec/lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak) (Abgrenzung); [ADR-0033](../../adr/0033-forbidden-constructs-fail-closed.md) (Auswertung nur an `port`).
 

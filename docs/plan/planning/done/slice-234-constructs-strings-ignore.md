@@ -4,7 +4,7 @@
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
 wechselt nur durch `git mv` (`make slice-mv`).
 
-**Welle:** welle-19 — [Welle-Plan](../welle-19-gradle-konsument-wuensche.md).
+**Welle:** welle-19 — [Welle-Plan](welle-19-gradle-konsument-wuensche.md).
 
 **Bezug:** GitHub-Issue #23; [AC-FA-RULE-011](../../../../spec/lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak); [ADR-0034](../../adr/0034-stripcomments-string-literale.md) (Kommentar-Strip überspringt Zeichenketten). Neu: [ADR-0053](../../adr/0053-constructs-zeichenketten-ausblenden.md) (Proposed).
 

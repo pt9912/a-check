@@ -40,12 +40,12 @@ gewünschten Befund, oder ein benannter Teil ist begründet zurückgeschnitten.*
 lässt, lässt sie nach der Welle grün. Neue Prüfungen und Strenge-Stufen schalten sich nur über einen
 neuen Schlüssel ein; das gilt ausdrücklich für die zwei Issues, die einer `Accepted`-ADR
 widersprechen (Maintainer-Entscheid 2026-12-01: „als Option anbieten“): #14 gegen
-[ADR-0029](../adr/0029-abdeckungs-diagnose-advisory.md) und #16 gegen
-[ADR-0033](../adr/0033-forbidden-constructs-fail-closed.md). Beide bekommen eine Folge-ADR mit
-`Supersedes`, die nur den betroffenen Punkt ablöst ([`AGENTS.md`](../../../AGENTS.md) §3.5).
+[ADR-0029](../../adr/0029-abdeckungs-diagnose-advisory.md) und #16 gegen
+[ADR-0033](../../adr/0033-forbidden-constructs-fail-closed.md). Beide bekommen eine Folge-ADR mit
+`Supersedes`, die nur den betroffenen Punkt ablöst ([`AGENTS.md`](../../../../AGENTS.md) §3.5).
 
 **Die beiden übrigen Stufen aus #25 sind eigene Wellen** unter *Nächste Wellen* der
-[Roadmap](in-progress/roadmap.md): *Nice to have* (#22, #24) folgt dieser Welle, die Ideen
+[Roadmap](../in-progress/roadmap.md): *Nice to have* (#22, #24) folgt dieser Welle, die Ideen
 (#13, #17, #18) warten auf einen eigenen Trigger.
 
 ## 2. Trigger (Welle startet)
@@ -69,7 +69,7 @@ und in keiner einzelnen DoD stehen können:
 
 - Alle Slices aus §4 liegen in `done/`.
 - `make ci` Exit 0 auf dem finalen Stand — Ausgabe in eine Datei, Exit-Code getrennt geprüft, nie
-  in eine Pipe (Replay-Ersatz laut [MR-028](../../../harness/conventions.md#mr-028)).
+  in eine Pipe (Replay-Ersatz laut [MR-028](../../../../harness/conventions.md#mr-028)).
 - **Gegenprobe vorwärts (Kombination):** ein Beispielbaum in der Form der Issues, mit **allen**
   sieben Änderungen gleichzeitig und allen neuen Schlüsseln geschaltet, ergibt je Issue den
   gewünschten Befund — gesehen am Befund, nicht am Exit-Code. Sie prüft, was eine einzelne
@@ -83,7 +83,7 @@ und in keiner einzelnen DoD stehen können:
 - Ergebnis-Notiz `done/welle-19-results.md` geschrieben.
 
 **Kein Teil des Closure-Triggers:** das Release und das Schließen der Issues auf GitHub. Beides
-ist eine Maintainer-Aktion nach außen ([`docs/user/releasing.md`](../../user/releasing.md)); bis
+ist eine Maintainer-Aktion nach außen ([`docs/user/releasing.md`](../../../user/releasing.md)); bis
 dahin sammelt `CHANGELOG.md` die Änderungen unter `[Unreleased]`.
 
 ## 4. Slices in dieser Welle
@@ -93,23 +93,23 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 | Slice | Titel | Bezug |
 |---|---|---|
-| [slice-246](done/slice-246-build-kanten-anforderung.md) | Build-Kanten: Anforderung und ADR | #15 |
-| [slice-247](done/slice-247-build-kanten.md) | Umsetzung: `build_edges` für `gradle-kotlin` | #15 |
-| [slice-239](done/slice-239-zyklen-zwischen-schichten.md) | Zyklen zwischen Schichten als Regel (Opt-in) | #21 |
-| [slice-240](done/slice-240-import-listen-je-schicht-anforderung.md) | Allow-/Blacklist je Schicht: Anforderung und Folge-ADR | #16 |
-| [slice-241](done/slice-241-import-listen-je-schicht.md) | Umsetzung: `forbidden_constructs` je Rolle, `allowed_imports` | #16 |
-| [slice-236](done/slice-236-jvm-textmodell-anforderung.md) | JVM-Textmodell: Anforderung und ADR (voll qualifizierte Namen, Supertypen) | #20, #19 |
-| [slice-237](done/slice-237-voll-qualifizierte-namen.md) | Umsetzung: voll qualifizierte Namen als Kante | #20 |
-| [slice-238](done/slice-238-implements-regel.md) | Umsetzung: Deklarationsart und Supertypen, Regel `implements` | #19 |
-| [slice-242](done/slice-242-abdeckung-als-befund-anforderung.md) | Abdeckung als Befund: Anforderung und Folge-ADR | #14 |
-| [slice-243](done/slice-243-abdeckung-als-befund.md) | Umsetzung: `coverage: fail`, `strict`-Wurzeln (Modul-Marker durch `build_edges` gedeckt) | #14 |
-| [slice-234](done/slice-234-constructs-strings-ignore.md) | `constructs` nimmt Zeichenketten aus: Anforderung und ADR | #23 |
-| [slice-249](done/slice-249-constructs-strings-ignore-umsetzung.md) | Umsetzung: Zeichenketten in Kotlin und Go ausnehmen | #23 |
+| [slice-246](slice-246-build-kanten-anforderung.md) | Build-Kanten: Anforderung und ADR | #15 |
+| [slice-247](slice-247-build-kanten.md) | Umsetzung: `build_edges` für `gradle-kotlin` | #15 |
+| [slice-239](slice-239-zyklen-zwischen-schichten.md) | Zyklen zwischen Schichten als Regel (Opt-in) | #21 |
+| [slice-240](slice-240-import-listen-je-schicht-anforderung.md) | Allow-/Blacklist je Schicht: Anforderung und Folge-ADR | #16 |
+| [slice-241](slice-241-import-listen-je-schicht.md) | Umsetzung: `forbidden_constructs` je Rolle, `allowed_imports` | #16 |
+| [slice-236](slice-236-jvm-textmodell-anforderung.md) | JVM-Textmodell: Anforderung und ADR (voll qualifizierte Namen, Supertypen) | #20, #19 |
+| [slice-237](slice-237-voll-qualifizierte-namen.md) | Umsetzung: voll qualifizierte Namen als Kante | #20 |
+| [slice-238](slice-238-implements-regel.md) | Umsetzung: Deklarationsart und Supertypen, Regel `implements` | #19 |
+| [slice-242](slice-242-abdeckung-als-befund-anforderung.md) | Abdeckung als Befund: Anforderung und Folge-ADR | #14 |
+| [slice-243](slice-243-abdeckung-als-befund.md) | Umsetzung: `coverage: fail`, `strict`-Wurzeln (Modul-Marker durch `build_edges` gedeckt) | #14 |
+| [slice-234](slice-234-constructs-strings-ignore.md) | `constructs` nimmt Zeichenketten aus: Anforderung und ADR | #23 |
+| [slice-249](slice-249-constructs-strings-ignore-umsetzung.md) | Umsetzung: Zeichenketten in Kotlin und Go ausnehmen | #23 |
 
 **Reihenfolge ist die der Tabelle** — die von #25, mit einer Ausnahme: #20 und #19 teilen den
 Anforderungs-Slice slice-236 (beide erweitern das JVM-Textmodell). Ein Umsetzungs-Slice startet
 erst, wenn sein Anforderungs-Slice in `done/` liegt (Spec führt, Code folgt — Sub-Area `SPEC` ist
-Greenfield). WIP-Limit 1 ([`AGENTS.md`](../../../AGENTS.md) §5): es liegt nie mehr als ein Slice in
+Greenfield). WIP-Limit 1 ([`AGENTS.md`](../../../../AGENTS.md) §5): es liegt nie mehr als ein Slice in
 `in-progress/`.
 
 **Kein Abnahme-Halt, aber kein Selbst-Review:** Jeder Slice bekommt einen unabhängigen Review in
@@ -123,9 +123,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 
 - Blockiert: die Welle *Nice to have* (#22, #24) unter *Nächste Wellen* — ihr Trigger ist der
   Abschluss dieser Welle. Die Zeile *Ziel-seitige Abdeckung*
-  ([slice-045](open/slice-045-intern-extern-dateimenge.md)) bleibt trigger-gebunden; slice-243
+  ([slice-045](../open/slice-045-intern-extern-dateimenge.md)) bleibt trigger-gebunden; slice-243
   berührt ihren Gegenstand nur auf der Quell-Seite und löst ihren Trigger nicht aus.
-- Wird blockiert von: keiner Welle. [slice-225](open/slice-225-lint-pin-und-go-direktive-1272.md)
+- Wird blockiert von: keiner Welle. [slice-225](../open/slice-225-lint-pin-und-go-direktive-1272.md)
   (wellenlos, wartet auf ein Lint-Release) bleibt in `open/` und kreuzt diese Welle nicht.
 
 ## 6. Out-of-Scope für diese Welle
@@ -140,10 +140,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   (Commit `a601795`, zurückgenommen mit `d847dc6`).
 - **Typauflösung** — „ruft auf", inferierte Typen, implizit importierte `java.lang.*`-Typen.
   #19 nennt das selbst „zur Kenntnis, kein Wunsch"; es liegt außerhalb der Text-Heuristik
-  ([ADR-0002](../adr/0002-text-heuristische-extraktion.md)).
+  ([ADR-0002](../../adr/0002-text-heuristische-extraktion.md)).
 - **Build-Werkzeug-Aufrufe und Plugin-Semantik.** #15 liest Projektkanten aus dem Text der
   Build-Datei; was ein Plugin selbst einträgt, bleibt unsichtbar und steht im Hinweis. a-check
-  bleibt hermetisch ([AC-QA-02](../../../spec/lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)).
+  bleibt hermetisch ([AC-QA-02](../../../../spec/lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)).
 - **Andere Build-Dialekte als `gradle-kotlin`** (Groovy-DSL, Maven-POM). Belegt ist ein Konsument
   mit `build.gradle.kts`; ein zweiter Dialekt kommt mit seinem Konsumenten.
 - **Voll qualifizierte Namen außerhalb der JVM-Sprachen.** #20 fragt Kotlin und Java an; in C#

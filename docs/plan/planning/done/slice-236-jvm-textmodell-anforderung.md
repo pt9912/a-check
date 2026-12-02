@@ -4,7 +4,7 @@
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
 wechselt nur durch `git mv` (`make slice-mv`).
 
-**Welle:** welle-19 — [Welle-Plan](../welle-19-gradle-konsument-wuensche.md).
+**Welle:** welle-19 — [Welle-Plan](welle-19-gradle-konsument-wuensche.md).
 
 **Bezug:** GitHub-Issues #20, #19; [AC-FA-EXTRACT-003](../../../../spec/lastenheft.md#ac-fa-extract-003), [AC-FA-RULE-015](../../../../spec/lastenheft.md#ac-fa-rule-015), [ADR-0050](../../adr/0050-kotlin-namen-und-supertypen.md); [AC-FA-EXTRACT-001](../../../../spec/lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion); [ADR-0002](../../adr/0002-text-heuristische-extraktion.md) (Text-Heuristik).
 
