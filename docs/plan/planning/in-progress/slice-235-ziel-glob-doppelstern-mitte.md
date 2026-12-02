@@ -49,19 +49,19 @@ Zielauflösung über literale Präfixe ([ADR-0013](../../adr/0013-layerof-laengs
 
 ## 2. Definition of Done
 
-- [ ] Folge-ADR [ADR-0054](../../adr/0054-zielschicht-aus-der-gefundenen-datei.md) (ergänzt [ADR-0013](../../adr/0013-layerof-laengster-praefix.md) und
+- [x] Folge-ADR [ADR-0054](../../adr/0054-zielschicht-aus-der-gefundenen-datei.md) (ergänzt [ADR-0013](../../adr/0013-layerof-laengster-praefix.md) und
       [ADR-0028](../../adr/0028-ziel-glob-schattenwurf.md), kein `Supersedes`) mit Index-Eintrag und Schema-Änderung an
       [AC-FA-CONF-001](../../../../spec/lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml)
       (Schalter, drei Pfade, Versions-Bump) — gelesen gegen `targetLayer`/`layerOfCand`, `LayerOf` und die
       datei-mengen-bewusste Auflösung im Code; die Beispieltabelle mit gemessenen Werten.
-- [ ] Code: mit Schalter löst `app/**/internal/**` am Beispiel aus #24 auf und meldet
+- [x] Code: mit Schalter löst `app/**/internal/**` am Beispiel aus #24 auf und meldet
       `wrong-direction`; ohne Schalter byte-gleich zu heute (Test, Mutationsprobe am Befund).
-- [ ] Spezifikation, Benutzerhandbuch (§3.4 Grenze, §4), CHANGELOG `[Unreleased]` — das README bleibt: keine neue
+- [x] Spezifikation, Benutzerhandbuch (§3.4 Grenze, §4), CHANGELOG `[Unreleased]` — das README bleibt: keine neue
       Regel, kein neuer Befund-Name.
-- [ ] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben (oder „keine Beobachtung" notiert).
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+- [x] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben (oder „keine Beobachtung" notiert).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang.
 
 `make gates` und `make verify` grün — Ausgabe in eine Datei, Exit-Code getrennt geprüft.
 
@@ -97,23 +97,79 @@ DoD vollständig, Gates grün, Closure-Notiz mit Lerneintrag.
   literalen Segment, `*` statt `**`). „Ohne Wirkung an den übrigen Konfigurationen“ wäre ohne den Schlüssel
   eine Tautologie; gemessen wird **mit** dem Schalter: ein Overlay `target_by_file: true` an allen
   Konfigurationen mit `fixed-root` (3 von 12), die Differenz der Ausgabe ausgewiesen, auch wo sie null ist.
-  Wo der Beleg schwach ist, steht es in der Closure-Notiz. — **Ausgang:** wird bei Closure gesetzt.
+  Wo der Beleg schwach ist, steht es in der Closure-Notiz. — **Ausgang:** *weiter offen* — Beobachtungs-Register `BEO-SPEC/vertrag-auf-einen-konsumenten-belegt` (dritter Beleg, `evidence/slice-235.md`); der Ausgang wird im Lese-Schritt der Closure von welle-20 zugewiesen.
 - **Mehrere Träger je Kandidat** (Überladungen, `Foo.kt` neben `Foo.java`): `fileIndex` führt heute keine
   Zuordnung Kandidat → Datei. Verschiedene Träger-Schichten sind nicht entscheidbar und fallen auf die
   Präfix-Auflösung zurück ([ADR-0054](../../adr/0054-zielschicht-aus-der-gefundenen-datei.md) Punkt 3); die
-  Testtabelle trägt die Zeilen 14–17. — **Ausgang:** wird bei Closure gesetzt.
+  Testtabelle trägt die Zeilen 14–17. — **Ausgang:** *entfallen*, gestrichen mit Begründung: die Träger-Menge ist umgesetzt, die Zeilen 14, 14b, 15, 15b, 15c, 16 und 17 sind Tests, und die Mutationen F, G, Q, R und T sind an ihnen rot.
 - **Ein neuer Exit 2** mit dem Schalter (dasselbe Symbol real in zwei Schichten, wo der Rückzug eine Seite
   verbarg): gewollt als bestehende Regel auf den wirklichen Schichten, aber für einen Konsumenten eine
-  Überraschung. Benannt in ADR, Spezifikation und Handbuch; Zeile 19. — **Ausgang:** wird bei Closure gesetzt.
+  Überraschung. Benannt in ADR, Spezifikation und Handbuch; Zeile 19. — **Ausgang:** *entfallen*, gestrichen mit Begründung: der Exit 2 ist die gewollte Wirkung der bestehenden Regel auf den wirklichen Schichten, in ADR, Spezifikation, Handbuch und CHANGELOG benannt und mit `TestTargetByFile_Ambiguous` belegt. Vierter Beleg für `BEO-PLAN/risiko-ausgang-fuer-gewollte-wirkung`.
 - **Mehrdeutige Zielschicht:** ein aufgelöster Pfad trifft mehrere Globs. Die Auswahl folgt der
   Regel von [ADR-0013](../../adr/0013-layerof-laengster-praefix.md) für die Quellseite (längster
   literaler Präfix, bei Gleichstand die zuerst deklarierte) — Quelle und Ziel dürfen dann nicht
-  auseinanderlaufen (Test). — **Ausgang:** wird bei Closure gesetzt.
+  auseinanderlaufen (Test). — **Ausgang:** *entfallen*, gestrichen mit Begründung: Quelle und Ziel gehen durch dieselbe Zuordnung (`FileImports.Layer` aus `LayerOf`); die Zeilen 8 und 11 der Testtabelle und die Mutation A sind der Beleg.
 
 ## 7. Closure-Notiz
 
-*Wird vor dem `git mv` nach `done/` geschrieben. Die drei Paarungen trägt die Closure der
-welle-20.*
+**Lerneintrag — Form: benannte Spec-Lücke.** Der Vertrag des Slice stützte sich auf eine Aussage des Bestands, die der
+Code nicht trägt: [SPEC-CONF-001](../../../../spec/spezifikation.md#spec-conf-001--konfigurationsschema) und [ADR-0023](../../adr/0023-deklarations-bewusste-mehr-wurzel-aufloesung.md) führen
+eine gleichnamige Kotlin-Datei, die das Symbol nicht deklariert, als Paketverzeichnis-Evidenz (fail-open), `strength`
+als Datei-Evidenz (fail-closed). Dieser Vertrag hält sich an den Code; welche Seite gilt, ist offen — als
+`BEO-SPEC/bestandsvertrag-weicht-vom-code-ab` (1×) im Register geführt. Daneben ein zweiter, kleinerer Fund
+(`BEO-SPEC/vertragstabelle-und-testtabelle-laufen-auseinander`, 1×): eine Zeile der ADR-Tabelle nannte einen Wert
+„gemessen“, den der Code nicht lieferte, und die Testerwartung wurde geändert, die ADR nicht (Review F-1, HIGH).
+
+**Geliefert:** `resolution.<sprache>.target_by_file`
+([AC-FA-CONF-001](../../../../spec/lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml), Lastenheft 0.39.0,
+Spezifikation 0.51.0, [ADR-0054](../../adr/0054-zielschicht-aus-der-gefundenen-datei.md) `Accepted`): `fileIndex` mit
+Träger-Schichten je Kandidat, `carrierLayer`, `layerOfTarget` und `fileEvidence` (`rules.go`),
+`ResolutionConfig.TargetByFile` (`model.go`), `decodeBoolSwitch`/`decodeTargetByFile` (`config.go`); Benutzerhandbuch
+1.57, CHANGELOG `Added`.
+
+**Belege:** `make gates` grün. **Katalog der Mutationen** (aus den Sätzen der ADR abgeleitet, je rot): A Schalter
+ignoriert · B ohne Deklarations-Träger · C ohne Datei-Träger · D Stufe 2 vor 3 · E Paket-Import trägt · F mehrere
+Schichten: irgendeine · G mehrere Schichten: extern · H Schicht „“ fällt zurück · I/J Beleg-Wert · K mode-Prüfung weg ·
+L Schalter nicht übernommen · M immer false · N Anführung erlaubt · O Groß/Klein exakt · P Tag nicht geprüft · Q/R
+Träger ohne Schicht · S Diagnose ohne Schalter · T eine Schicht neben keiner · U spätere Wurzel bei Gleichstand.
+Vier davon (E, G, I, J) überlebten zuerst, drei (S, T, U) fand erst der Review; N ist nur am gemeinsamen Dekoder-Test
+(`TestCoverageAndStrict`) rot, weil der Tag-Check einen zitierten Wert ohnehin abweist. **Messung am Konsumenten:**
+Overlay `target_by_file: true` an den **drei** `fixed-root`-Konfigurationen (b-cad, d-migrate, open-iam; nicht vier,
+wie der Plan annahm): Ausgabe byte-gleich — **schwach**, weil dort kein Befund vorliegt, und b-cad scheitert schon
+ohne den Schalter an einer unabhängigen Konfigurations-Eigenheit (Exit 2). Die Wirkung zeigt nur die open-iam-Kopie mit
+eingebautem Verstoß: ohne Schalter nur der `construct-leak`-Notnagel, mit Schalter zusätzlich `lateral-adapter`.
+
+**Review:** [Report Vertrag](../../../reviews/2026-12-02-slice-235-ziel-glob-doppelstern-mitte-anforderung.md) (0 HIGH,
+6 MEDIUM, 7 LOW, 3 INFO, eingearbeitet) und [Report Umsetzung](../../../reviews/2026-12-02-slice-235-ziel-glob-doppelstern-mitte-umsetzung.md)
+(1 HIGH, 3 MEDIUM, 4 LOW, 3 INFO). F-1 bis F-9 behoben. F-10 bleibt benannt: eine Schicht `""` neben einer Schicht `X`
+über **zwei Kandidaten** ergibt `X` ohne Exit 2, und Zeile 22 (nur `package_base`) ist nur im Dekoder getestet; beides
+ohne Konsument, der es braucht. F-11 (die Commit-Message nannte 24 statt 23 Zeilen) ohne Aktion.
+
+**Was hat funktioniert:** der Probe-Baum am Image vor dem Vertrag (die Spalte „ohne Schalter“ ist größtenteils
+gemessen) und der Verstoß in der open-iam-Kopie als einzige Wirkungs-Probe.
+
+**Was ging anders als geplant:** der Vertrag brauchte zwei Review-Runden und die Umsetzung eine; die Annahme „vier
+`fixed-root`-Konfigurationen“ stand in ADR und Plan, ohne gezählt zu sein.
+
+**Steering-Loop-Eintrag:** benannte Spec-Lücke — `BEO-SPEC/bestandsvertrag-weicht-vom-code-ab` (1×, offen). Die vier
+Belege in `BEO-PLAN/zielsatz-nach-plan-aenderung-nicht-nachgezogen` und der sechste in
+`BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung` stehen bei verkörperten Einträgen; die Begründung „kein Sensor“ steht
+im `state.md` des ersten.
+
+**Beobachtungs-Register (`../observations/`):** `evidence/slice-235.md` in `BEO-SPEC/vertrag-auf-einen-konsumenten-belegt`
+(3×, offen — der Ausgang wird im Lese-Schritt der welle-20 zugewiesen), `BEO-PLAN/zielsatz-nach-plan-aenderung-nicht-nachgezogen`
+(4×), `BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung` (6×), `BEO-PLAN/risiko-ausgang-fuer-gewollte-wirkung` (4×, offen)
+und die neuen Einträge `BEO-SPEC/bestandsvertrag-weicht-vom-code-ab` und
+`BEO-SPEC/vertragstabelle-und-testtabelle-laufen-auseinander` (je 1×).
+
+**Folge-Slices:** keine.
+
+**Risiken aus §6:** das erste *weiter offen* im Beobachtungs-Register, die drei übrigen *entfallen*, gestrichen mit
+Begründung.
+
+**Drei Paarungen:** trägt die Closure der welle-20 (das Repo führt eine offene Welle).
+
+**Trigger-Audit der aktiven MR:** [`MR-016`](../../../../harness/conventions.md#mr-016) [`MR-019`](../../../../harness/conventions.md#mr-019) [`MR-025`](../../../../harness/conventions.md#mr-025) [`MR-027`](../../../../harness/conventions.md#mr-027) [`MR-028`](../../../../harness/conventions.md#mr-028) [`MR-029`](../../../../harness/conventions.md#mr-029) [`MR-030`](../../../../harness/conventions.md#mr-030) — 0 offen (geprüft 2026-12-02).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
