@@ -66,9 +66,27 @@ type yamlMarkers struct {
 
 // yamlResolution is one language's import-resolution config (ADR-0016).
 type yamlResolution struct {
-	Mode        string   `yaml:"mode"`
-	Roots       []string `yaml:"roots"`
-	PackageBase string   `yaml:"package_base"`
+	Mode        string    `yaml:"mode"`
+	Roots       yamlRoots `yaml:"roots"`
+	PackageBase string    `yaml:"package_base"`
+	Strict      yaml.Node `yaml:"strict"` // root-unmatched (ADR-0052); roh, damit nur ein unzitiertes true/false gilt
+}
+
+// yamlRoots decodes roots like a []string and keeps each entry's line for the
+// finding root-unmatched (ADR-0052 point 2).
+type yamlRoots struct {
+	vals  []string
+	lines []int
+}
+
+func (r *yamlRoots) UnmarshalYAML(n *yaml.Node) error {
+	if err := n.Decode(&r.vals); err != nil {
+		return err
+	}
+	for _, c := range n.Content {
+		r.lines = append(r.lines, c.Line)
+	}
+	return nil
 }
 
 // yamlLayer is the object form of a layers entry (`{globs, role, direction}`,
@@ -101,6 +119,7 @@ type yamlConfig struct {
 	BuildEdges      *yamlBuildEdges           `yaml:"build_edges"` // Kanten aus Build-Dateien (ADR-0046)
 	AllowedImports  map[string][]yaml.Node    `yaml:"allowed_imports"` // erlaubte fremde Importe je Schicht (ADR-0049)
 	Cycles          yaml.Node                 `yaml:"cycles"`      // Zyklen zwischen Schichten (ADR-0048); roh, damit leer und null von fehlend unterscheidbar sind
+	Coverage        yaml.Node                 `yaml:"coverage"`    // Abdeckung als Befund (ADR-0052); roh wie cycles
 	QualifiedNames  yaml.Node                 `yaml:"qualified_names"` // voll qualifizierte Namen als Kanten (ADR-0050); roh wie cycles
 	Implements      yaml.Node                 `yaml:"implements"`      // Herkunft implementierter Schnittstellen (ADR-0050); roh, damit eine leere Liste ein Fehler ist
 }
@@ -242,6 +261,12 @@ func decodeSwitches(m *core.Model, yc yamlConfig, path string) error {
 			return fmt.Errorf("%s: cycles: ungültiger Wert %q (fail)", path, yc.Cycles.Value)
 		}
 		m.Cycles = true
+	}
+	if yc.Coverage.Kind != 0 {
+		if yc.Coverage.Kind != yaml.ScalarNode || yc.Coverage.Tag != "!!str" || yc.Coverage.Value != "fail" {
+			return fmt.Errorf("%s: coverage: ungültiger Wert %q (fail)", path, yc.Coverage.Value)
+		}
+		m.Coverage = true
 	}
 	qn, err := decodeQualifiedNames(yc.QualifiedNames, yc.Languages, path)
 	if err != nil {
@@ -553,29 +578,63 @@ func resolutionEntry(lang string, r yamlResolution, langs map[string][]string, p
 	if mode == "" {
 		mode = "path"
 	}
-	switch mode {
-	case "path":
-		if len(r.Roots) > 0 || r.PackageBase != "" {
-			return core.ResolutionConfig{}, fmt.Errorf("%s: resolution[%q]: mode path duldet kein roots/package_base", path, lang)
-		}
-	case "fixed-root":
-		if len(r.Roots) == 0 && r.PackageBase == "" {
-			return core.ResolutionConfig{}, fmt.Errorf("%s: resolution[%q]: mode fixed-root braucht roots und/oder package_base", path, lang)
-		}
-	case "relative":
-		if len(r.Roots) > 0 || r.PackageBase != "" {
-			return core.ResolutionConfig{}, fmt.Errorf("%s: resolution[%q]: mode relative duldet kein roots/package_base", path, lang)
-		}
-	case "namespace":
-		return core.ResolutionConfig{}, fmt.Errorf("%s: resolution[%q].mode %q ist reserviert (Folge-ADR, noch nicht implementiert)", path, lang, mode)
-	default:
-		return core.ResolutionConfig{}, fmt.Errorf("%s: resolution[%q].mode %q ungültig (path|fixed-root|relative)", path, lang, mode)
+	if err := validateMode(mode, len(r.Roots.vals) > 0, r.PackageBase != "", lang, path); err != nil {
+		return core.ResolutionConfig{}, err
 	}
-	roots, err := cleanRoots(r.Roots, lang, path)
+	roots, err := cleanRoots(r.Roots.vals, lang, path)
 	if err != nil {
 		return core.ResolutionConfig{}, err
 	}
-	return core.ResolutionConfig{Mode: mode, Roots: roots, PackageBase: r.PackageBase}, nil
+	strict, err := decodeStrict(r.Strict, len(roots) > 0, lang, path)
+	if err != nil {
+		return core.ResolutionConfig{}, err
+	}
+	return core.ResolutionConfig{Mode: mode, Roots: roots, PackageBase: r.PackageBase,
+		Strict: strict, RootsRaw: r.Roots.vals, RootLines: r.Roots.lines}, nil
+}
+
+// validateMode checks a resolution mode against roots and package_base
+// (ADR-0016/ADR-0017): path and relative take neither, fixed-root needs one,
+// namespace is reserved.
+func validateMode(mode string, hasRoots, hasBase bool, lang, path string) error {
+	switch mode {
+	case "path":
+		if hasRoots || hasBase {
+			return fmt.Errorf("%s: resolution[%q]: mode path duldet kein roots/package_base", path, lang)
+		}
+	case "fixed-root":
+		if !hasRoots && !hasBase {
+			return fmt.Errorf("%s: resolution[%q]: mode fixed-root braucht roots und/oder package_base", path, lang)
+		}
+	case "relative":
+		if hasRoots || hasBase {
+			return fmt.Errorf("%s: resolution[%q]: mode relative duldet kein roots/package_base", path, lang)
+		}
+	case "namespace":
+		return fmt.Errorf("%s: resolution[%q].mode %q ist reserviert (Folge-ADR, noch nicht implementiert)", path, lang, mode)
+	default:
+		return fmt.Errorf("%s: resolution[%q].mode %q ungültig (path|fixed-root|relative)", path, lang, mode)
+	}
+	return nil
+}
+
+// decodeStrict reads resolution.<lang>.strict (AC-FA-RULE-016, ADR-0052 point
+// 4): only an unquoted YAML boolean counts — empty, null, "true" or yes are an
+// error, though yaml.v3 would decode yes into a bool —, and strict: true needs
+// roots, else it could never report. Roots imply mode fixed-root: validateMode
+// rejects them for path and relative before this runs.
+func decodeStrict(n yaml.Node, hasRoots bool, lang, path string) (bool, error) {
+	if n.Kind == 0 {
+		return false, nil
+	}
+	if n.Kind != yaml.ScalarNode || n.Tag != "!!bool" {
+		return false, fmt.Errorf("%s: resolution[%q].strict: ungültiger Wert %q (true|false)", path, lang, n.Value)
+	}
+	on := strings.EqualFold(n.Value, "true")
+	if on && !hasRoots {
+		return false, fmt.Errorf("%s: resolution[%q].strict: true braucht mode fixed-root mit roots", path, lang)
+	}
+	return on, nil
 }
 
 // cleanRoots trims trailing slashes and rejects empty roots (config footgun,

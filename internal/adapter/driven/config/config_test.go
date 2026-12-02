@@ -1,8 +1,10 @@
 package config
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -795,5 +797,52 @@ func TestQualifiedNames(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "qualified_names") || !strings.Contains(err.Error(), c[1]) {
 			t.Errorf("%s: Fehler mit %q erwartet, got %v", name, c[1], err)
 		}
+	}
+}
+
+// TestCoverageAndStrict — AC-FA-RULE-016: coverage: fail and strict load; every
+// other value and strict without fixed-root roots is Exit 2 (ADR-0052 point 4);
+// each roots entry keeps its line and its spelling.
+func TestCoverageAndStrict(t *testing.T) {
+	kt := strings.Replace(fcBase, `go: ["**/*.go"]`, `kotlin: ["**/*.kt"]`, 1)
+	res := "resolution:\n  kotlin:\n    mode: fixed-root\n    strict: %s\n    roots:\n      - ./a/\n      - b\n"
+	m, err := New().Load(write(t, kt+"coverage: fail\n"+fmt.Sprintf(res, "true")))
+	if err != nil || !m.Coverage {
+		t.Fatalf("laden: coverage=%v err=%v", m.Coverage, err)
+	}
+	rc := m.Resolution["kotlin"]
+	if !rc.Strict || !reflect.DeepEqual(rc.RootsRaw, []string{"./a/", "b"}) || !reflect.DeepEqual(rc.RootLines, []int{16, 17}) ||
+		!reflect.DeepEqual(rc.Roots, []string{"./a", "b"}) {
+		t.Fatalf("strict/roots: %+v", rc)
+	}
+	for v, on := range map[string]bool{"false": false, "False": false, "True": true, "TRUE": true} {
+		m, err := New().Load(write(t, kt+fmt.Sprintf(res, v)))
+		if err != nil || m.Resolution["kotlin"].Strict != on {
+			t.Fatalf("strict: %s: Strict=%v erwartet, got %v err %v", v, on, m.Resolution["kotlin"].Strict, err)
+		}
+	}
+	if m, _ := New().Load(write(t, kt)); m.Coverage {
+		t.Fatal("ohne Schlüssel: coverage aus erwartet")
+	}
+	for name, c := range map[string][2]string{
+		"coverage warn":   {kt + "coverage: warn\n", "coverage: ungültiger Wert"},
+		"coverage leer":   {kt + "coverage:\n", "coverage: ungültiger Wert"},
+		"coverage null":   {kt + "coverage: ~\n", "coverage: ungültiger Wert"},
+		"coverage Liste":  {kt + "coverage: [fail]\n", "coverage: ungültiger Wert"},
+		"strict zitiert":  {kt + fmt.Sprintf(res, `"true"`), "strict: ungültiger Wert"},
+		"strict yes":      {kt + fmt.Sprintf(res, "yes"), "strict: ungültiger Wert"},
+		"strict leer":     {kt + fmt.Sprintf(res, ""), "strict: ungültiger Wert"},
+		"strict null":     {kt + fmt.Sprintf(res, "null"), "strict: ungültiger Wert"},
+		"strict Liste":    {kt + fmt.Sprintf(res, "[true]"), "strict: ungültiger Wert"},
+		"strict ohne roots": {kt + "resolution:\n  kotlin: {mode: fixed-root, package_base: x, strict: true}\n", "braucht mode fixed-root mit roots"},
+		"strict path":     {kt + "resolution:\n  kotlin: {mode: path, strict: true}\n", "braucht mode fixed-root mit roots"},
+		"strict relative": {kt + "resolution:\n  kotlin: {mode: relative, strict: true}\n", "braucht mode fixed-root mit roots"},
+	} {
+		if _, err := New().Load(write(t, c[0])); err == nil || !strings.Contains(err.Error(), c[1]) {
+			t.Errorf("%s: Fehler mit %q erwartet, got %v", name, c[1], err)
+		}
+	}
+	if _, err := New().Load(write(t, kt+"resolution:\n  kotlin: {mode: path, strict: false}\n")); err != nil {
+		t.Fatalf("strict: false bei mode path muss laden: %v", err)
 	}
 }

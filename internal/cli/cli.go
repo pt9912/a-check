@@ -126,7 +126,10 @@ func Run(args []string, out, errw io.Writer) int {
 		return 2
 	}
 	code := report.New(out, errw).Report(res.findings)
-	writeCoverageNotice(errw, core.UncoveredFiles(m, append(append([]core.FileImports{}, res.files...), res.buildFiles...)))
+	if !m.Coverage {
+		// with coverage: fail the same files are findings layer-unassigned (ADR-0052 point 1)
+		writeCoverageNotice(errw, core.UncoveredFiles(m, append(append([]core.FileImports{}, res.files...), res.buildFiles...)))
+	}
 	writeLimitNotice(errw, core.HeuristicLimits(m, res.files))
 	writeTextModelNotice(errw, core.TextModelNotes(res.files, res.textNotes...))
 	writeBuildNotice(errw, res.buildNotes)
@@ -178,6 +181,8 @@ func scan(root string, m core.Model) (scanResult, error) {
 	implFindings, textNotes := core.ImplementsFindings(m, files)
 	findings = append(findings, implFindings...)
 	findings = append(findings, core.EvaluateShapes(m, shapes, ".a-check.yml")...)
+	findings = append(findings, core.CoverageFindings(m, append(append([]core.FileImports{}, files...), buildFiles...))...)
+	findings = append(findings, core.RootFindings(m, files, ".a-check.yml")...)
 	core.SortFindings(findings)
 	return scanResult{files: files, buildFiles: buildFiles, buildNotes: buildNotes, textNotes: textNotes, findings: findings}, nil
 }

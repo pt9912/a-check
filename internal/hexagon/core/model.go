@@ -98,6 +98,9 @@ type ResolutionConfig struct {
 	Mode        string
 	Roots       []string
 	PackageBase string
+	Strict      bool     // strict: true — a roots entry without a scanned file below is a finding (AC-FA-RULE-016, ADR-0052)
+	RootsRaw    []string // the roots entries as written, for the root-unmatched message
+	RootLines   []int    // the .a-check.yml line of each roots entry (parallel to RootsRaw)
 }
 
 // Layer is a named architectural layer with repo-relative path globs and an
@@ -175,6 +178,7 @@ type Model struct {
 	Shapes          []Shape                     // per-file statement allowlists (AC-FA-RULE-012, ADR-0041)
 	BuildEdges      *BuildEdges                 // edges from build files (AC-FA-EXTRACT-002, ADR-0046); nil without the block
 	Cycles          bool                        // cycles: fail — the rule cycle is on (AC-FA-RULE-013, ADR-0048)
+	Coverage        bool                        // coverage: fail — the rule layer-unassigned is on, the coverage notice off (AC-FA-RULE-016, ADR-0052)
 	QualifiedNames  bool                        // qualified_names: [kotlin] — names without import are edges (AC-FA-EXTRACT-003, ADR-0050)
 	Implements      []ImplementsEntry           // where implemented interfaces may come from (AC-FA-RULE-015, ADR-0050)
 }

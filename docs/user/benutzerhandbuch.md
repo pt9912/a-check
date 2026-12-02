@@ -1,6 +1,6 @@
 # Benutzerhandbuch: a-check
 
-**Handbuch-Version:** 1.53 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-01 ·
+**Handbuch-Version:** 1.54 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-02 ·
 **Autor:** pt9912 (Maintainer)
 
 ---
@@ -126,7 +126,8 @@ deklarieren Sie es in `layers`; gehört es nicht dazu (Werkzeuge, Generate), neh
 `exclude` auf. Ist Ihr Baum vollständig gedeckt, erscheint der Hinweis **nicht**.
 Nicht mitgezählt werden `composition_root`-Dateien (die sind bestimmungsgemäß schichtlos) und
 `exclude`-Dateien (die werden nie gescannt). Ab zehn Dateien wird die Liste gekürzt und die
-Restzahl genannt.
+Restzahl genannt. Soll jede solche Datei das Gate rot machen, schalten Sie `coverage: fail` ein
+(Abschnitt 4): dann ist jede ein Befund `layer-unassigned`, und der Hinweis entfällt.
 
 **Und ein Grenz-Hinweis.** a-check extrahiert Importe text-heuristisch; einige gültige
 Schreibweisen führt es deshalb zu keiner prüfbaren Kante. Trifft es solche Zeilen, nennt es sie
@@ -362,6 +363,8 @@ Jeder Befund nennt die Regel. Die Regeln und ihre Behebung:
 | `import-unlisted` | Eine Schicht mit `allowed_imports` (Abschnitt 4) importiert etwas Fremdes, das keiner ihrer Einträge erlaubt. | Den Import entfernen — oder, wenn er legitim ist, den Eintrag ergänzen. |
 | `wrong-direction` | Ein Import läuft entgegen einer erlaubten Schicht-Kante. | Die Kante in `edges` aufnehmen (falls legitim) oder den Import umdrehen. |
 | `cycle` | Nur mit `cycles: fail` (Abschnitt 4): eine Gruppe von Schichten erreicht einander über die Kanten des Codes gegenseitig — auch wenn jede Kante erlaubt ist. Die Meldung nennt einen kürzesten Zyklus mit je einer Fundstelle. | Eine Richtung auflösen: die Rückkante über einen Port oder eine gemeinsame tiefere Schicht führen; danach die nicht mehr gebrauchte Kante aus `edges` streichen. |
+| `layer-unassigned` | Nur mit `coverage: fail` (Abschnitt 4): eine gescannte Datei oder eine von `build_edges` gelesene Build-Datei liegt in keiner Schicht — auch ohne Importe. Gemeldet an Zeile 1. | Die Datei einer Schicht zuordnen, in `exclude` aufnehmen oder — wenn sie nur verdrahtet, wie die Wurzel-`build.gradle.kts` — in `composition_root`. |
+| `root-unmatched` | Nur mit `strict: true` in `resolution.<sprache>` (Abschnitt 4): unter einem `roots`-Eintrag liegt keine gescannte Datei dieser Sprache. Gemeldet an der Zeile des Eintrags in `.a-check.yml`. | Den Eintrag korrigieren (Tippfehler, verschobenes Modul) oder streichen; eine Wurzel für ein Modul ohne Quelltext erst mit dem ersten Quelltext eintragen. |
 | `implements` | Nur mit `implements` (Abschnitt 4): eine Kotlin-Klasse, ein `object` oder `enum` in einer Schicht, die `impl_layer` trifft, implementiert eine Schnittstelle aus einer Schicht, die `iface_layer` trifft — auch wenn der Import erlaubt ist. Die Meldung nennt Klasse, Schnittstelle und beide Schichten. | Die Schnittstelle in die Port-Schicht verschieben (sie ist ein Port) oder die Implementierung in die Schicht, der die Schnittstelle gehört. |
 
 > **Vertical-Slice-Regeln (`lateral-slice`/`port-locality`) — Config-Disziplin.** Beide leiten
@@ -586,7 +589,7 @@ bildet auf eine Liste von Datei-Globs ab, z. B. `cpp: ["**/*.h", "**/*.cpp"]`,
 `rust: ["**/*.rs"]`, `kotlin: ["**/*.kt"]`, `java: ["**/*.java"]`, `python: ["**/*.py"]`,
 `csharp: ["**/*.cs"]`, `typescript: ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"]`.
 **Optionalblöcke:** `adapter_sink`, `tech`, `composition_root`, `allow`,
-`forbidden_constructs`, `allowed_imports`, `constructs`, `shapes`, `build_edges`, `cycles`, `qualified_names`, `implements`, `markers`, `resolution`, `exclude`. Fehlt ein Optionalblock, entfällt die
+`forbidden_constructs`, `allowed_imports`, `constructs`, `shapes`, `build_edges`, `cycles`, `coverage`, `qualified_names`, `implements`, `markers`, `resolution`, `exclude`. Fehlt ein Optionalblock, entfällt die
 zugehörige Prüfung (kein stiller Standardwert) — fehlt z. B. `adapter_sink`,
 darf **kein** Adapter einen anderen importieren (strengere Auslegung). Das
 vollständige Schema steht in der [Spezifikation](../../spec/spezifikation.md).
@@ -940,6 +943,46 @@ Rumpf — Deklarationen darin bekommen den Namen der Klasse als Präfix, Deklara
 dagegen nicht; ein gleichnamiger Typ außerhalb
 der gescannten Kotlin-Dateien verdeckt nichts. Java ist ausgenommen; ohne Kotlin in `languages` ist der
 Block ein Konfigurationsfehler (Exit-Code 2).
+
+**Abdeckung als Befund (`coverage: fail`, `strict`).** Der Abdeckungs-Hinweis (Abschnitt 2) nennt
+Dateien in keiner Schicht, ändert aber den Exit-Code nicht. Soll das Gate zusagen, dass jeder Code
+in einer Schicht liegt, machen zwei Schalter Lücken zu Befunden:
+
+```yaml
+coverage: fail                       # jede Datei des Abdeckungs-Hinweises wird ein Befund
+resolution:
+  kotlin:
+    mode: fixed-root
+    package_base: dev.example
+    strict: true                     # ein roots-Eintrag ohne Datei darunter wird ein Befund
+    roots: ["domain/src/main/kotlin/dev/example", "ports/src/main/kotlin/dev/example"]
+```
+
+Mit `coverage: fail` ist jede Datei, die der Hinweis nennen würde, ein Befund `layer-unassigned` an
+Zeile 1 — auch eine Datei ohne Importe —, und der Hinweis entfällt. Es gelten dieselben Ausnahmen:
+`composition_root` und `exclude` zählen nicht. Mit `build_edges` zählen die gelesenen Build-Dateien
+mit; so wird auch ein Gradle-Modul, dessen `build.gradle.kts` in keiner Schicht liegt, ein Befund.
+Die Wurzel-`build.gradle.kts` verdrahtet nur und gehört dann nach `composition_root`. Grenze: ein
+Verzeichnis ohne Datei der `languages`-Globs und ohne Build-Datei, die `build_edges` liest, sieht
+a-check nicht, weder als Hinweis noch als Befund.
+
+```text
+tools/gen/src/main/kotlin/dev/example/tools/Gen.kt:1: layer-unassigned: Datei liegt in keiner Schicht
+```
+
+`strict: true` (nur bei `mode: fixed-root` mit `roots`; `true` oder `false`, unzitiert) macht jeden
+`roots`-Eintrag, unter dem keine gescannte Datei dieser Sprache liegt, zu einem Befund
+`root-unmatched` an seiner Zeile in `.a-check.yml`. Verglichen wird wie in der Auflösung:
+`./domain/src/` und `domain/src` sind dieselbe Wurzel. Das gilt auch für eine einzige Wurzel, und
+auch für eine Wurzel, die Sie für ein Modul ohne Quelltext vorab eintragen — wer `strict` nutzt,
+trägt eine Wurzel mit dem ersten Quelltext ein:
+
+```text
+.a-check.yml:17: root-unmatched: resolution.kotlin: unter dem roots-Eintrag domian/src/main/kotlin/dev/example liegt keine gescannte Datei
+```
+
+Ohne die beiden Schlüssel ändert sich nichts; ein älteres a-check lehnt sie ab — den Pin vor der
+Konfiguration heben.
 
 **Kanten aus Build-Dateien (`build_edges`).** In einem Gradle-Mehrmodulprojekt steht eine
 verbotene Kante oft zuerst in der Build-Datei — `implementation(project(":adapters:persistence"))`
@@ -1315,7 +1358,7 @@ siehe „Dateien vom Scan ausnehmen" in Abschnitt 4.
 - **Sub-Einheit:** ein Unterverzeichnis innerhalb einer Adapter-Schicht — `lateral-adapter` trennt Sub-Einheiten, nie Dateinamen; Dateien direkt im Schicht-Root bilden eine gemeinsame Root-Einheit (eigene `.cpp`/`.h`-Paare melden nicht). Endungslose Importe (z. B. TypeScript `./b` oder Go-Paket-Pfade) gelten als eigene Einheit.
 - **`forbidden_constructs`:** je Schicht konfigurierte verbotene Text-Muster, an jeder Rolle — an einer Port-Schicht als `port-impurity`, an jeder anderen als `forbidden-construct` gemeldet. Ein Eintrag, der nie melden könnte (unbekannte Schicht, leeres Muster, leere Liste), bricht mit Exit-Code 2 ab (Abschnitt 4).
 - **Befund:** eine gemeldete Regelverletzung (Datei, Zeile, Regel, Meldung).
-- **`core-impurity` / `app-impurity` / `lateral-adapter` / `lateral-slice` / `tech-leak` / `port-impurity` / `port-direction-mismatch` / `port-locality` / `construct-leak` / `shape-unlisted` / `shape-differs` / `shape-unused` / `forbidden-construct` / `import-unlisted` / `wrong-direction` / `cycle` / `implements`:** die geprüften Regeln — welche genau, sagt die Tabelle in Abschnitt 3.4.
+- **`core-impurity` / `app-impurity` / `lateral-adapter` / `lateral-slice` / `tech-leak` / `port-impurity` / `port-direction-mismatch` / `port-locality` / `construct-leak` / `shape-unlisted` / `shape-differs` / `shape-unused` / `forbidden-construct` / `import-unlisted` / `wrong-direction` / `cycle` / `implements` / `layer-unassigned` / `root-unmatched`:** die geprüften Regeln — welche genau, sagt die Tabelle in Abschnitt 3.4.
 - **Zone (`constructs`):** das Pfad-Fragment (oder die Liste), in dem ein Roh-Text-Muster allein vorkommen darf; alles außerhalb ist `construct-leak`. Anders als eine **Schicht** ist eine Zone nicht an `layers` gebunden — sie gilt scan-weit.
 - **Sollform (`shapes`):** die ausdrücklich erlaubte Anweisungsfolge einer benannten Datei — als Liste erlaubter Anweisungen (`mode: allow-statements`; was nach Normalisierung nicht darauf steht, ist `shape-unlisted`) oder als Sollform-Datei, der die Datei gleichen muss (`mode: exact`; die erste Abweichung ist `shape-differs`).
 - **Use-Case-Slice:** eine über ein eigenes `app`-Glob abgegrenzte Vertical Slice; `lateral-slice` isoliert sie gegeneinander (Verträge laufen über Ports). **Port-Scope:** das Verzeichnis, das den Port-Ordner besitzt (use-case-lokal ⊂ business-area ⊂ app-weit); `port-locality` erzwingt ihn.
@@ -1388,3 +1431,4 @@ und die [Spezifikation](../../spec/spezifikation.md); ein Überblick steht in de
 | 1.51 | 2026-12-01 | §4 **„Verbotene Konstrukte je Schicht“** neu gefasst: `forbidden_constructs` wirkt an jeder Rolle (außerhalb `port` Befund `forbidden-construct`); neuer Absatz **„Erlaubte fremde Importe je Schicht (`allowed_imports`)“** mit genauen Einträgen, Präfix nur mit Trenner, Regex, Symbolform je Sprache. §3.4-Tabelle und Glossar um `forbidden-construct` und `import-unlisted` ergänzt. |
 | 1.52 | 2026-12-01 | §4 neuer Absatz **„Voll qualifizierte Namen in Kotlin (`qualified_names: [kotlin]`)“**: ausgeschriebene Namen ohne `import` werden Kanten wie Importe, wenn sie mit `package_base` beginnen oder ein `tech`-Muster treffen; nur Code, Symbol bis zum Typ, einmal je Datei, Import geht vor; über Zeilen verteilte Namen und nicht lesbare Dateien im neuen Hinweis des Kotlin-Textmodells. Optionalblock-Liste um `qualified_names` ergänzt. |
 | 1.53 | 2026-12-01 | §3.4 Regel **`implements`**; §4 neuer Absatz **„Woher implementierte Schnittstellen kommen (`implements`)“**: Supertypen von Kotlin-Klassen, `object`s und `enum`s, Auflösung in Kotlins Reihenfolge, Befund für eine Schnittstelle aus `iface_layer` in `impl_layer`, Mehrdeutigkeit im Hinweis des Kotlin-Textmodells; Glossar und Optionalblock-Liste ergänzt. |
+| 1.54 | 2026-12-02 | §4 neuer Absatz **„Abdeckung als Befund (`coverage: fail`, `strict`)“**: mit `coverage: fail` ist jede Datei des Abdeckungs-Hinweises ein Befund `layer-unassigned` (auch ohne Importe, Build-Dateien aus `build_edges` eingeschlossen), der Hinweis entfällt; mit `strict: true` an `resolution.<sprache>` ist ein `roots`-Eintrag ohne Datei darunter ein Befund `root-unmatched`. §2 verweist vom Hinweis auf den Schalter; §3.4-Tabelle, Glossar und Optionalblock-Liste ergänzt. |
