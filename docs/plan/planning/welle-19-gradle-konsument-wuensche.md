@@ -102,7 +102,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 | [slice-237](done/slice-237-voll-qualifizierte-namen.md) | Umsetzung: voll qualifizierte Namen als Kante | #20 |
 | [slice-238](done/slice-238-implements-regel.md) | Umsetzung: Deklarationsart und Supertypen, Regel `implements` | #19 |
 | [slice-242](done/slice-242-abdeckung-als-befund-anforderung.md) | Abdeckung als Befund: Anforderung und Folge-ADR | #14 |
-| [slice-243](open/slice-243-abdeckung-als-befund.md) | Umsetzung: `coverage: fail`, `strict`-Wurzeln (Modul-Marker durch `build_edges` gedeckt) | #14 |
+| [slice-243](next/slice-243-abdeckung-als-befund.md) | Umsetzung: `coverage: fail`, `strict`-Wurzeln (Modul-Marker durch `build_edges` gedeckt) | #14 |
 | [slice-234](open/slice-234-constructs-strings-ignore.md) | `constructs` nimmt Zeichenketten aus (Opt-in) | #23 |
 
 **Reihenfolge ist die der Tabelle** — die von #25, mit einer Ausnahme: #20 und #19 teilen den
