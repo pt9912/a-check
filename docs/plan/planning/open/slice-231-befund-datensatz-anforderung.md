@@ -7,7 +7,7 @@ wechselt nur durch `git mv` (`make slice-mv`).
 **Welle:** geplant — Zeile *Gradle-Konsument: Ideen (#13, #17, #18)* unter *Nächste Wellen* der
 [Roadmap](../in-progress/roadmap.md); eine Welle-Datei entsteht erst bei der Eröffnung.
 
-**Bezug:** GitHub-Issues #22, #18, #17; [AC-FA-RULE-011](../../../../spec/lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak) (Meldung `construct-leak`), [AC-FA-CLI-001](../../../../spec/lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes) (Ausgabe, Exit-Codes), [AC-FA-CONF-001](../../../../spec/lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml) (Schema).
+**Bezug:** GitHub-Issues #18, #17; [AC-FA-CLI-001](../../../../spec/lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes) (Ausgabe, Exit-Codes), [AC-FA-CONF-001](../../../../spec/lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml) (Schema).
 
 **Berührte Spec-Stellen:** [SPEC-CLI-001](../../../../spec/spezifikation.md#spec-cli-001--aufruf-scan-wurzel-und-exit-codes) (Ausgabeformen), [SPEC-CONF-001](../../../../spec/spezifikation.md#spec-conf-001--konfigurationsschema) (Schema), [SPEC-RULE-001](../../../../spec/spezifikation.md#spec-rule-001--regel-auswertung) (Befund-Felder) — alle drei werden hier geschärft.
 
@@ -22,16 +22,15 @@ wechselt nur durch `git mv` (`make slice-mv`).
 ## 1. Ziel und Abgrenzung
 
 **Ziel:** Der Vertrag steht, was ein Befund trägt und wie er ausgegeben wird: je Befund Regel,
-Datei, Zeile, Quell- und Zielschicht, Symbol bzw. Muster **und der getroffene Text** (#22), eine
-konfigurierbare Regel-ID (#18), und ein maschinenlesbarer Bericht in JSON und JUnit XML (#17).
-Lastenheft, ADR und Spezifikation; Code folgt in slice-232 und slice-233.
+Datei, Zeile, Quell- und Zielschicht, Symbol bzw. Muster, eine konfigurierbare Regel-ID (#18), und
+ein maschinenlesbarer Bericht in JSON und JUnit XML (#17). Lastenheft, ADR und Spezifikation; Code
+folgt in slice-232 und slice-233. Der getroffene Text in der Meldung (#22) liegt in slice-248.
 
 **Zu entscheiden (der Implementer entscheidet mit Begründung in der ADR):**
 
 1. **Klartext ohne neue Konfiguration:** bleibt die Zeile `pfad:zeile: regel: meldung`
-   wortgleich, oder bekommt jede Zeile Quell-/Zielschicht? Vorschlag: wortgleich bis auf
-   `construct-leak`, das den Treffer anhängt; Regel-ID und Schichten erscheinen im Klartext erst,
-   wenn `rule_ids` konfiguriert ist — #18 verlangt selbst „ohne Konfiguration bleibt alles wie
+   wortgleich, oder bekommt jede Zeile Quell-/Zielschicht? Vorschlag: wortgleich; Regel-ID und
+   Schichten erscheinen im Klartext erst, wenn `rule_ids` konfiguriert ist — #18 verlangt selbst „ohne Konfiguration bleibt alles wie
    heute".
 2. **Form von `rule_ids`:** Liste `{from, to, id}` über Schicht **oder** Rolle; Vorrang bei
    mehreren Treffern (Schicht vor Rolle, sonst Deklarationsreihenfolge); `id:` an `tech`-,
@@ -54,8 +53,7 @@ Lastenheft, ADR und Spezifikation; Code folgt in slice-232 und slice-233.
 ## 2. Definition of Done
 
 - [ ] Lastenheft: neue Anforderung für Regel-IDs und Befund-Felder, neue Anforderung für den
-      maschinenlesbaren Bericht, Änderung an [AC-FA-RULE-011](../../../../spec/lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak)
-      (Treffer in der Meldung) — je drei Pfade plus Out-of-Scope, Versions-Bump, Historie.
+      maschinenlesbaren Bericht — je drei Pfade plus Out-of-Scope, Versions-Bump, Historie.
 - [ ] ADR „Befund als Datensatz" mit Index-Eintrag — gelesen gegen den **bestehenden
       Ausgabecode** (`internal/cli/cli.go`, `internal/adapter/driven/report/`), nicht nur gegen
       die Issues.
@@ -89,8 +87,8 @@ aus Nutzersicht) stuft #17 und #18 als „derzeit nicht nötig“ ein und #22 al
 Maintainer hat die Welle danach in drei Wellen geschnitten. Die Priorität ist damit offen. Der
 Entwurf (Lastenheft 0.32.0, die ADR „Befund als Datensatz“, Spezifikation 0.42.0) liegt in Commit `a601795` und ist mit
 `d847dc6` zurückgenommen; der Review dazu wurde vor seinem Bericht angehalten. **#22 verlässt diesen
-Slice** und hat mit slice-248 einen eigenen. Wird die Ideen-Welle eröffnet, schneidet dieser Slice
-auf #17/#18 zurück und setzt beim Entwurf aus `a601795` an.
+Slice** und hat mit slice-248 einen eigenen. Der Slice ist auf #17/#18 zugeschnitten (Closure der
+welle-19, 2026-12-02); wird die Ideen-Welle eröffnet, setzt er beim Entwurf aus `a601795` an.
 
 **Rückführungen — vorab benannt:**
 

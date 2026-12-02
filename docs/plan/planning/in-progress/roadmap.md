@@ -19,11 +19,7 @@ ist **derivativ**: Der Zustand sind die flachen Welle-Dateien; woran gearbeitet 
 `Welle:`-Feld der Slices in `in-progress/`. Ziel, Trigger und Closure-Kriterien stehen in der
 Welle-Datei, nicht hier.
 
-- [welle-19-gradle-konsument-wuensche](../welle-19-gradle-konsument-wuensche.md) — was ein
-  Kotlin-Gradle-Gate zuerst braucht (GitHub-Issues #15, #21, #16, #20, #19, #14, #23; Stufe
-  *Wichtig* aus #25).
-
-**Nichts in Arbeit.**
+*(Keine offene Welle.)* **Nichts in Arbeit.**
 
 **Woran gerade gearbeitet wird, sagt `ls docs/plan/planning/in-progress/` — nicht diese
 Datei.** Wellenlose Arbeit erscheint in der Roadmap nicht; ihr Zustand ist die
@@ -102,6 +98,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Roadmap-Strukt
 | welle-16-shapes-sollform | 2026-10-06 | [`done/welle-16-results.md`](../done/welle-16-results.md) — Change Request „Sollform je Datei“: [AC-FA-RULE-012](../../../../spec/lastenheft.md#ac-fa-rule-012) mit [ADR-0041](../../adr/0041-shapes-sollform-je-datei.md), drei Slices ([slice-209](../done/welle-16/slice-209-shapes-spec-first.md)…[slice-211](../done/welle-16/slice-211-shapes-exact-und-unused.md)), ausgeliefert mit `v0.21.0`. Verifikation: `make ci` Exit 0, Gegenprobe am Leitfall gegen das publizierte Image (grün → rot mit gesehenem Befund), Carveout-Bestand null; [MR-024](../../../../harness/conventions.md#mr-024) mit dem Release aufgelöst |
 | welle-17-shapes-generischer-dialekt | 2026-10-07 | [`done/welle-17-results.md`](../done/welle-17-results.md) — benannte `shapes`-Dialekte `gomod` und `json` für [AC-FA-RULE-012](../../../../spec/lastenheft.md#ac-fa-rule-012) mit [ADR-0042](../../adr/0042-shapes-benannte-dialekte-gomod-json.md), drei Slices (slice-212…slice-214), ausgeliefert mit `v0.22.0`. Verifikation: `make ci` Exit 0, Gegenprobe an Kopien realer `go.mod` und `package.json` gegen das publizierte Image (grün → rot mit gesehenem Befund), Carveout-Bestand null |
 | welle-18-multi-arch-image | 2026-10-07 | [`done/welle-18-results.md`](../done/welle-18-results.md) — Multi-Arch-Image `linux/amd64` + `linux/arm64` für [AC-FA-DIST-001](../../../../spec/lastenheft.md#ac-fa-dist-001--distribution-image---print-mk-a-checkmk)/[AC-FA-DIST-002](../../../../spec/lastenheft.md#ac-fa-dist-002) mit [ADR-0043](../../adr/0043-multi-arch-ein-bau-getestet-dann-getaggt.md), drei Slices (slice-216…slice-218), ausgeliefert mit `v0.23.0`. Verifikation: `make ci` Exit 0, Release-Pipeline mit nativem arm64-Test grün, derselbe Index-Digest auf GHCR und Docker Hub, Carveout-Bestand null |
+| welle-19-gradle-konsument-wuensche | 2026-12-02 | [`done/welle-19-results.md`](../done/welle-19-results.md) — sieben Issues eines Kotlin-Gradle-Konsumenten (#15, #21, #16, #20, #19, #14, #23) hinter Opt-ins: [AC-FA-EXTRACT-002](../../../../spec/lastenheft.md#ac-fa-extract-002), [AC-FA-EXTRACT-003](../../../../spec/lastenheft.md#ac-fa-extract-003), [AC-FA-RULE-011](../../../../spec/lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak) erweitert, [AC-FA-RULE-013](../../../../spec/lastenheft.md#ac-fa-rule-013)…[AC-FA-RULE-016](../../../../spec/lastenheft.md#ac-fa-rule-016) mit [ADR-0046](../../adr/0046-build-kanten-gradle-kotlin.md)…[ADR-0053](../../adr/0053-constructs-zeichenketten-ausblenden.md), zwölf Slices (slice-234…slice-249), Lastenheft 0.37.0, noch nicht veröffentlicht. Verifikation: `make ci` Exit 0, Gegenprobe vorwärts 11 Befunde in acht Regeln, Gegenprobe rückwärts 13 Konsumenten byte-gleich zu `v0.24.0`, Carveout-Bestand null |
 
 ## Historische Trigger-Verschiebungen
 

@@ -70,7 +70,7 @@ Bevor der Reviewer den Gegenstand liest:
   Urteil; ein Pflichtabschnitt prüfte nur, dass er existiert.
   *Im Bestand belegt:* [`BEO-SPEC/anforderung-legt-ausgabe-ohne-ausgabecode-fest`](../../docs/plan/planning/observations/BEO-SPEC/anforderung-legt-ausgabe-ohne-ausgabecode-fest/observation.md)
   und [`BEO-SPEC/lexik-vertrag-ohne-sprach-gegenprobe`](../../docs/plan/planning/observations/BEO-SPEC/lexik-vertrag-ohne-sprach-gegenprobe/observation.md)
-  (je 4×, zuletzt slice-240).
+  (je 4×, `seit slice-240`).
 
 **MEDIUM** — vor Merge/Acceptance klären:
 - unbelegte Tatsachenbehauptung (nicht gegen ein Repo-Artefakt belegbar)
@@ -83,7 +83,7 @@ Bevor der Reviewer den Gegenstand liest:
   ist ein Urteil; ein Mutations-Werkzeug wäre eine neue Abhängigkeit und sähe nur Bedingungen, die
   schon Code sind, nicht die, die der Vertrag verlangt und der Code vergaß.
   *Im Bestand belegt:* [`BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung`](../../docs/plan/planning/observations/BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung/observation.md)
-  (4×, zuletzt slice-249).
+  (4×, `seit slice-249`).
 - `Bezug:`/`Schärft:` unvollständig oder unpassend zur Entscheidung
 - fehlende wesentliche Konsequenz/Risiko in einer ADR; fehlender oder vager
   Fitness-Function-Anker
