@@ -19,8 +19,8 @@
 
 ## Aktuell
 
-Aktuelle Version: [`v0.24.0`](#v0.24.0) — 2026-11-06.
-Release-Digest: `ghcr.io/pt9912/a-check@sha256:188ae45c307b1fe56e4c5373c0f103eb7088ce062aa9eee8bce3625bc18777d7`.
+Aktuelle Version: [`v0.25.0`](#v0.25.0) — 2026-12-02.
+Release-Digest: `ghcr.io/pt9912/a-check@sha256:c7a81ebad61c6a9d134bc215288660a44334f22f908a2877867ade701231d776`.
 
 Aus anderen Dokumenten stabil referenzierbar als `version.md#aktuell` (zeigt immer
 hierher, nie auf eine feste Nummer). Pro Release sind genau diese Zeile **und** eine
@@ -34,7 +34,8 @@ Bump nicht). Zusammen mit dem Digest-Gleichheits-Gate ist der Bump damit einpunk
 
 | Version                       | Datum      | Release                                                             |
 | ----------------------------- | ---------- | ------------------------------------------------------------------ |
-| `v0.24.0` <a id="v0.24.0"></a>| 2026-11-06 | [Tag v0.24.0](https://github.com/pt9912/a-check/releases/tag/v0.24.0) |
+| `v0.25.0` <a id="v0.25.0"></a>| 2026-12-02 | [Tag v0.25.0](https://github.com/pt9912/a-check/releases/tag/v0.25.0) |
+| `v0.24.0`                     | 2026-11-06 | [Tag v0.24.0](https://github.com/pt9912/a-check/releases/tag/v0.24.0) |
 | `v0.23.4`                     | 2026-11-05 | [Tag v0.23.4](https://github.com/pt9912/a-check/releases/tag/v0.23.4) |
 | `v0.23.3`                     | 2026-10-22 | [Tag v0.23.3](https://github.com/pt9912/a-check/releases/tag/v0.23.3) |
 | `v0.23.2`                     | 2026-10-10 | [Tag v0.23.2](https://github.com/pt9912/a-check/releases/tag/v0.23.2) |

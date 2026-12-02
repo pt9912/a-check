@@ -6,6 +6,8 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-02
+
 ### Added
 
 - **`constructs` nimmt Zeichenketten aus (Kotlin, Go):** ein `constructs`-Eintrag mit `strings: ignore`
