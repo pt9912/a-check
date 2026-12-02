@@ -104,7 +104,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 | [slice-242](done/slice-242-abdeckung-als-befund-anforderung.md) | Abdeckung als Befund: Anforderung und Folge-ADR | #14 |
 | [slice-243](done/slice-243-abdeckung-als-befund.md) | Umsetzung: `coverage: fail`, `strict`-Wurzeln (Modul-Marker durch `build_edges` gedeckt) | #14 |
 | [slice-234](done/slice-234-constructs-strings-ignore.md) | `constructs` nimmt Zeichenketten aus: Anforderung und ADR | #23 |
-| [slice-249](open/slice-249-constructs-strings-ignore-umsetzung.md) | Umsetzung: Zeichenketten in Kotlin und Go ausnehmen | #23 |
+| [slice-249](next/slice-249-constructs-strings-ignore-umsetzung.md) | Umsetzung: Zeichenketten in Kotlin und Go ausnehmen | #23 |
 
 **Reihenfolge ist die der Tabelle** — die von #25, mit einer Ausnahme: #20 und #19 teilen den
 Anforderungs-Slice slice-236 (beide erweitern das JVM-Textmodell). Ein Umsetzungs-Slice startet
