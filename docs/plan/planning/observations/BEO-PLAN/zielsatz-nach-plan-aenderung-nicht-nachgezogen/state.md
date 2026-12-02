@@ -1,4 +1,6 @@
-**Stand:** offen (2×)
+**Stand:** verkörpert in [`docs/plan/planning/README.md`](../../../README.md) §Beim Kopieren der
+Slice-Ziel-Form (`seit slice-242`) — der Handgriff nennt jetzt alle Stellen, auch andere Slices und
+den Welle-Plan, und das Werkzeug (`grep` nach den Begriffen der alten Zusage).
 
 Unterhalb der Schwelle. Ein Sensor scheitert am Gegenstand: Ob ein Zielsatz und ein DoD-Punkt
 dieselbe Zusage tragen, ist ein Vergleich zweier Prosa-Aussagen, kein Match

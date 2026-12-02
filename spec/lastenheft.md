@@ -613,7 +613,8 @@ zu einem eigenen Vorgang).
 
 **Ergänzt:** [AC-QA-02](#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze). Eine gescannte Datei in
 keiner Schicht steht im Abdeckungs-Hinweis, ändert aber den Exit-Code nicht; ein `roots`-Eintrag,
-unter dem keine Datei liegt, lässt jeden Import dorthin still extern bleiben. Ein Gate, das „jeder
+unter dem keine Datei liegt, ist vertippt, veraltet oder für ein Modul ohne Quelltext vorgemerkt —
+bei mehreren Wurzeln bleibt ein Import, der nur über ihn auflösen würde, still extern. Ein Gate, das „jeder
 Code liegt in einer Schicht" zusagen will, braucht beides als Befund — als Opt-in, damit kein
 bestehendes grünes Gate rot wird.
 
@@ -623,8 +624,9 @@ Abdeckungs-Hinweis nennen würde — eine gescannte Datei oder eine gelesene Bui
 von `exclude` ausgenommen, mit oder ohne Importe —, zu **einem** Befund `layer-unassigned` an ihrer
 ersten Zeile; der Abdeckungs-Hinweis entfällt dann, weil er dieselben Dateien nennen würde. Ein
 optionaler Schlüssel **`strict: true`** in `resolution.<sprache>` macht jeden `roots`-Eintrag, unter
-dem keine gescannte Datei dieser Sprache liegt, zu einem Befund `root-unmatched` an der Zeile des
-Eintrags in `.a-check.yml`. Ohne die Schlüssel bleibt alles, wie es ist.
+dem — lexikalisch normalisiert wie in der Auflösung (`./a/` ist `a`) — keine gescannte Datei dieser
+Sprache liegt, zu einem Befund `root-unmatched` an der Zeile des Eintrags in `.a-check.yml`, auch
+wenn es die einzige Wurzel ist. Ohne die Schlüssel bleibt alles, wie es ist.
 
 **Akzeptanzkriterien:**
 
@@ -642,11 +644,11 @@ Eintrags in `.a-check.yml`. Ohne die Schlüssel bleibt alles, wie es ist.
 - **Boundary (`strict`):** Given ein `roots`-Eintrag, unter dem nur Dateien einer anderen Sprache
   oder nur von `exclude` ausgenommene Dateien liegen, when `a-check` läuft, then ein Befund
   `root-unmatched`; given ein Eintrag, unter dem eine gescannte Datei der Sprache liegt, auch unter
-  `composition_root`, then keiner.
+  `composition_root` oder geschrieben als `./<pfad>/`, then keiner.
 - **Boundary (ohne Schlüssel):** Given eine Konfiguration ohne `coverage` und ohne `strict`, when
   `a-check` läuft, then ist die Ausgabe byte-gleich.
 - **Negative:** Given `coverage` mit einem anderen Wert als `fail` (auch leer oder `null`), `strict`
-  mit einem anderen Wert als einem Wahrheitswert, oder `strict: true` bei einem `mode` außer
+  mit einem anderen Wert als unzitiertem `true` oder `false` (auch leer, `null`, `"true"` oder `yes`), oder `strict: true` bei einem `mode` außer
   `fixed-root` oder ohne `roots`, when `a-check` lädt, then Exit-Code **2**.
 - **Determinismus:** Given derselbe Baum, when `a-check` zweimal läuft, then ist die Ausgabe
   byte-identisch ([AC-QA-01](#ac-qa-01--determinismus)).
@@ -984,7 +986,7 @@ Abdeckungs-Lücken zu Befunden ([AC-FA-RULE-016](#ac-fa-rule-016)).
 Ein optionaler **`build_edges`**-Block liest Projektkanten und Koordinaten aus Build-Dateien als
 zweite Kanten-Quelle ([AC-FA-EXTRACT-002](#ac-fa-extract-002)); fehlt er, gibt es nur Import-Kanten.
 Ein optionaler `resolution`-Block deklariert **je Sprache**, wie Import-Symbole auf Schichten
-aufgelöst werden — Map Sprache → `{mode, roots, package_base}`, `mode ∈ {path (Default),
+aufgelöst werden — Map Sprache → `{mode, roots, package_base, strict}`, `mode ∈ {path (Default),
 fixed-root, relative}` (`namespace` reserviert); fehlt er (oder eine Sprache darin), gilt
 Import-als-Pfad. `relative` löst Specifier, die `.` oder `..` sind oder mit `./` bzw. `../`
 beginnen, lexikalisch gegen das **Verzeichnis der importierenden Datei** auf; alle anderen

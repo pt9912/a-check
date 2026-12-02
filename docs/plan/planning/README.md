@@ -104,6 +104,12 @@ ist, nicht ins Briefing. Die Regel selbst ist unverändert.
   DoD — als Checkbox ist er ab slice-098 ein Befund, weil er zu den konstanten Posten zählt.
   Ab demselben Stichtag trägt der Kopf `Verantwortlich:`, `Autor:` und die berührten
   Spec-Stellen; `—` ist eine gültige Antwort, Schweigen nicht.
+
+  **Eine Plan-Änderung zieht im selben Zug jede Stelle nach, die die alte Zusage trägt:** Titel,
+  §1, die DoD-Punkte, die Risiken aus §6 — und jeden anderen Slice und Welle-Plan, der den
+  geänderten Gegenstand führt (der Umsetzungs-Slice zu einem Anforderungs-Slice, die Slice-Tabelle
+  der Welle). Gesucht wird mit `grep` nach den Begriffen der alten Zusage, nicht aus dem
+  Gedächtnis — `BEO-PLAN/zielsatz-nach-plan-aenderung-nicht-nachgezogen`, 3×, `seit slice-242`.
 ## Aktueller Stand
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State
