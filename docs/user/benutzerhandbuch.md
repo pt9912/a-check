@@ -690,8 +690,11 @@ Treffer der Zeile, mit `strings: ignore` aus der Zeile ohne Zeichenketten:
 domain/src/main/kotlin/dev/example/domain/Row.kt:4: construct-leak: Konstrukt java\.sql\.[A-Za-z]+ außerhalb persistence, Treffer: java.sql.ResultSet
 ```
 
-Bei `match: substring` bleibt die Meldung wie sie war (der Treffer wäre das Muster selbst). Vier
-Eigenschaften sind wichtig:
+Bei `match: substring` bleibt die Meldung wie sie war (der Treffer wäre das Muster selbst); ein leerer
+Treffer bekommt keinen Zusatz, ein langer wird nicht gekürzt. Der Treffer stammt aus der Zeile, gegen die
+a-check abgleicht — Kommentare sind dort entfernt, mit `strings: ignore` sind Zeichenketten durch
+Leerzeichen ersetzt —, steht also nicht immer wörtlich so in der Quelle. Ein Backslash erscheint als
+`\\`, ein Wagenrücklauf (CRLF-Dateien) als `\r`. Vier Eigenschaften sind wichtig:
 
 - **Scan-weit.** Die Prüfung gilt für **jede** gescannte Datei — auch für Dateien, die in
   **keinem** `layers`-Glob liegen (ein `main.cpp` außerhalb der Schichten, ein Werkzeug-Ordner).

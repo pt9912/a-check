@@ -3,3 +3,4 @@
 „Spec-Slice ohne Gegenprobe“ in [`.harness/skills/reviewer.md`](../../../../../../.harness/skills/reviewer.md)
 §Klassifikation (`seit slice-240`). Kein mechanischer Sensor: ob gegengeprüft *wurde*, ist ein
 Urteil; ein Pflichtabschnitt prüfte nur seine Existenz.
+Geschärft in [`.claude/commands/slice.md`](../../../../../../.claude/commands/slice.md) §Vor der ersten Änderung: Bedingungen der Ausgabe mit ihrer Größe, wörtlich aus dem Code, `seit slice-248`.

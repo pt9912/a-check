@@ -31,6 +31,9 @@ der den unabhängigen Review schließt, sie auf `Accepted` setzt ([`AGENTS.md`](
 Hinweises), wird sie aus dem Code geschrieben, der die Ausgabe heute erzeugt: die ADR nennt für jede
 Form die erzeugende Stelle und was dort schon entschieden ist (Sortierung, Entdoppelung, frühe
 Rückkehr, Baumfreiheit) — `BEO-SPEC/anforderung-legt-ausgabe-ohne-ausgabecode-fest`, 3×, `seit slice-246`.
+Eine **Bedingung** der Ausgabe (ein Zusatz, ein Trenner, eine Kappung) steht in der Spezifikation mit der
+Größe, an der der Code sie entscheidet — **Datei** oder **Eintrag**, Zeile oder Treffer —, wörtlich aus
+dieser Bedingung übernommen, nie als Kurzform aus dem Gedächtnis (`seit slice-248`).
 **Legt sie die Bedeutung eines bestehenden Konfigurationswerts fest** (eine Wurzel, ein Glob, ein
 Muster), wird sie aus dem Code geschrieben, der den Wert heute auslegt — Normalisierung,
 Schreibweisen, die dort gleich sind (`./a/` und `a`), Sonderfälle wie die einzige Wurzel —, und jede
@@ -51,7 +54,9 @@ gilt schon für die **Beispieltabelle** der ADR: jede Zeile ist so gewählt, das
 ihrer Bedingung ihr Ergebnis ändert — eine reale Zeile, die das Muster gar nicht enthält, belegt
 nichts (`seit slice-234`). Zu den Bedingungen zählen auch die der **Ausgabe** — Kappung, Restzahl,
 Zählung, Ort zwischen den Nachbar-Hinweisen (`seit slice-249`); der Reviewer prüft die Klasse fest
-(`.harness/skills/reviewer.md`, MEDIUM *Bedingung ohne Mutation*). Die
+(`.harness/skills/reviewer.md`, MEDIUM *Bedingung ohne Mutation*). Der Katalog wird aus den
+**Sätzen des Vertrags** abgeleitet — jeder Satz der AC-Boundary und der Spezifikation trägt eine
+Mutation —, nicht aus dem Diff des Codes (`seit slice-248`). Die
 Mutationen stehen **mit Namen und rotem Test in der Closure-Notiz**, damit der Review die Deckung
 prüfen kann; eine Mutation, die nicht kompiliert, ist keine Probe — `seit slice-238`. Vor dem Spec-Commit laufen `make gates` **und** `make verify`: die AC-Form prüft
 nur `verify` (`doc-structure`).

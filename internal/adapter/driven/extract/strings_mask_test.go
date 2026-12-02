@@ -91,6 +91,24 @@ func TestConstructHits_Text(t *testing.T) {
 	if got, want := text([]core.Construct{ignore}), []string{"java.sql.ResultSet", "java.sql.Driver"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("Regex mit ignore, ohne Zeichenketten: got %q, want %q", got, want)
 	}
+	// two regex entries on one line: each names its own first match
+	one, _ := core.NewConstruct(`java\.sql\.[A-Za-z]+`, []string{"persistence"}, "regex", "")
+	two, _ := core.NewConstruct(`sql\.[A-Za-z]+`, []string{"persistence"}, "regex", "")
+	line := "val c: java.sql.Connection"
+	var got []string
+	for _, h := range constructHits(prepSource("kotlin", line), line, "kotlin", []core.Construct{one, two}) {
+		got = append(got, h.Text)
+	}
+	if want := []string{"java.sql.Connection", "sql.Connection"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("zwei Einträge je Zeile: got %q, want %q", got, want)
+	}
+	// the text comes from the prepared line: a comment before the hit is gone
+	cm := "val r = /* sql.inline */ sql.real"
+	sq, _ := core.NewConstruct(`sql\.[a-z]+`, []string{"persistence"}, "regex", "")
+	hits := constructHits(prepSource("kotlin", cm), cm, "kotlin", []core.Construct{sq})
+	if len(hits) != 1 || hits[0].Text != "sql.real" {
+		t.Fatalf("Treffer aus der vorbereiteten Zeile erwartet, got %+v", hits)
+	}
 }
 
 // TestStringsIgnore_WithoutSwitch — without strings: ignore a hit in a string

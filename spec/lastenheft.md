@@ -334,7 +334,7 @@ Geltungsbereich (Schicht statt Zone) mit anderem Befund.
 der/den ihnen zugeordneten **Zone(n)** vorkommen dürfen; jedes Vorkommen außerhalb ist ein Befund
 `construct-leak` (Datei, Zeile, Muster, erlaubte Zone[n]) und Exit-Code 1. Bei einem Eintrag mit
 `match: regex` nennt die Meldung zusätzlich den **getroffenen Text** — den ersten Treffer der Regex in der
-Zeile, der Zeile, gegen die abgeglichen wurde (mit `strings: ignore` also ohne die ausgeblendeten
+Zeile, der Zeile, gegen die abgeglichen wurde (ohne Kommentare, mit `strings: ignore` auch ohne die ausgeblendeten
 Zeichenketten); ein leerer Treffer entfällt. Bei `match: substring` ist er das Muster selbst und steht
 nicht noch einmal da. Damit werden
 Konstrukte prüfbar, die **keine Import-Zeile** sind und die die Import-Extraktion darum

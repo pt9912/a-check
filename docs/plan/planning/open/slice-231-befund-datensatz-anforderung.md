@@ -40,6 +40,10 @@ folgt in slice-232 und slice-233. Der getroffene Text in der Meldung (#22) liegt
    je Befund ein `failure`. Exit-Code unverändert 0/1/2.
 4. **Was „Zielschicht" bei Regeln ohne Zielschicht heißt** (`construct-leak`, `shapes`,
    `tech-leak` auf ein Fremdpaket): leeres Feld, nie ein erfundener Name.
+5. **Text aus fremden Quelldateien im Bericht** (aus slice-248): `construct-leak` nennt jetzt den
+   getroffenen Text; die Meldung bringt ihn mit `oneLine` auf eine Zeile (nur `\`, LF, CR), ein Tab, ein
+   ESC oder ungültiges UTF-8 steht roh darin. Ein JSON- oder JUnit-Bericht muss sie selbst escapen —
+   die Form des Treffers (eigenes Feld, Länge) gehört hierher, nicht in die Meldung.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 

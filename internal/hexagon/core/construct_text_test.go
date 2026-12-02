@@ -4,11 +4,12 @@ import "testing"
 
 // TestConstructFind — AC-FA-RULE-011 (Treffer-Text): the first, leftmost match
 // of a regex entry; no text for a substring entry or an empty match; ok is the
-// old Matches answer.
+// Matches answer.
 func TestConstructFind(t *testing.T) {
 	re, _ := NewConstruct(`java\.sql\.[A-Za-z]+`, []string{"z"}, "regex", "")
 	sub, _ := NewConstruct("dlopen(", []string{"z"}, "", "")
 	empty, _ := NewConstruct(`x*`, []string{"z"}, "regex", "")
+	first, _ := NewConstruct(`a|ab`, []string{"z"}, "regex", "")
 	cases := []struct {
 		name string
 		c    Construct
@@ -20,6 +21,8 @@ func TestConstructFind(t *testing.T) {
 		{"regex, leftmost of two", re, "java.sql.Connection java.sql.ResultSet", "java.sql.Connection", true},
 		{"regex, no hit", re, "fun read(rs: Row)", "", false},
 		{"regex, empty match", empty, "abc", "", true},
+		{"regex, leftmost-first, not the longest", first, "ab", "a", true},
+		{"regex, multibyte before the hit", re, "äöü java.sql.ResultSet", "java.sql.ResultSet", true},
 		{"substring hit has no text", sub, "h = dlopen(p);", "", true},
 		{"substring, no hit", sub, "h = dlclose(p);", "", false},
 	}
@@ -33,7 +36,8 @@ func TestConstructFind(t *testing.T) {
 
 // TestConstructFindings_Text — the message names the text after the zones and
 // after the composition_root note, escaped to one line; an entry without text
-// keeps the old wording byte for byte.
+// keeps its message byte for byte; the note stands only for a file under
+// composition_root, not for every hit of a forbid entry.
 func TestConstructFindings_Text(t *testing.T) {
 	a, _ := NewConstruct(`java\.sql\.[A-Za-z]+`, []string{"persistence"}, "regex", "")
 	f, _ := NewConstruct(`java\.sql\.[A-Za-z]+`, []string{"persistence"}, "regex", "forbid")
@@ -44,12 +48,14 @@ func TestConstructFindings_Text(t *testing.T) {
 		{Entry: 2, Line: 5},
 		{Entry: 0, Line: 6, Text: "a\\b\r"},
 		{Entry: 0, Line: 7},
+		{Entry: 1, Line: 8, Text: "java.sql.Driver"},
 	}}
 	want := []string{
 		"Konstrukt java\\.sql\\.[A-Za-z]+ außerhalb persistence, Treffer: java.sql.ResultSet",
 		"Konstrukt dlopen( außerhalb plugin",
 		"Konstrukt java\\.sql\\.[A-Za-z]+ außerhalb persistence, Treffer: a\\\\b\\r",
 		"Konstrukt java\\.sql\\.[A-Za-z]+ außerhalb persistence",
+		"Konstrukt java\\.sql\\.[A-Za-z]+ außerhalb persistence, Treffer: java.sql.Driver",
 	}
 	got := constructFindings(m, file, false)
 	if len(got) != len(want) {
