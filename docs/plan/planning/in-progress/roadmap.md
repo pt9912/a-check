@@ -22,8 +22,6 @@ Welle-Datei, nicht hier.
 - [welle-20-gradle-konsument-nice-to-have](../welle-20-gradle-konsument-nice-to-have.md) — die Stufe
   *Nice to have* aus #25 (GitHub-Issues #22, #24).
 
-**Nichts in Arbeit.**
-
 **Woran gerade gearbeitet wird, sagt `ls docs/plan/planning/in-progress/` — nicht diese
 Datei.** Wellenlose Arbeit erscheint in der Roadmap nicht; ihr Zustand ist die
 Verzeichnis-Position (Baseline-Regelwerk `modul-06-roadmap.md` §Wann Arbeit eine Welle
