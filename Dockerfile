@@ -11,7 +11,7 @@
 # (ADR-0043). Bei einem Bau für die eigene Plattform ist beides dieselbe.
 # Tag und Digest stehen woertlich in der FROM-Zeile: Dependabot liest nur eine
 # woertliche Version (ADR-0044), und die Zeile ist der einzige Ort der Zahl.
-FROM --platform=$BUILDPLATFORM golang:1.27.3@sha256:f20d83a83e18dbd2a4714b8ffd4b30b287b6243962dd75608e86abcc63ba4efc AS deps
+FROM --platform=$BUILDPLATFORM golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a AS deps
 WORKDIR /src
 ENV GOFLAGS="-mod=readonly -buildvcs=false" \
     GOMODCACHE=/go/pkg/mod \
