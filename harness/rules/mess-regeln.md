@@ -8,7 +8,10 @@
      Beleg schreibt — Slice-Plan, Closure-Notiz, Review-Report —, **nennt ihren
      Geltungsbereich** und sagt, ob er den Gegenstand deckt. Nicht *„22 Befunde,
      keine weitere Klasse"*, sondern *„22 Befunde über Markdown-Links; Prosa
-     sieht das Instrument nicht"*.
+     sieht das Instrument nicht"*. Dazu gehört, **wie tief** sie reicht
+     (`seit slice-251`): nicht *„ohne Befund"*, sondern *„ohne Befund auf
+     Überschriften-Ebene"*. Eine Aufzählung („die offenen Slices, die …")
+     nennt die Suche, aus der sie stammt.
   2. *Eine Mutations-Probe belegt erst, wenn sie rot war* (`seit slice-181`):
      Wer einen Prüfer mit einer Probe belegt, zeigt **beide** Richtungen und
      nennt die **Meldung** der roten, nicht nur den Exit-Code. Grün beweist

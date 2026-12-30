@@ -157,6 +157,10 @@ braucht welche Artefaktklasse weist die **Urteilsgrundlage** der Skill-Datei zu.
   zweites Muster, das nach übersehenen Klassen sucht, kann dieselbe Verengung
   haben wie das erste. Was greift, ist die Frage beim **Schreiben** — sie kostet
   einen Halbsatz und hätte alle drei Fälle gefangen.
+  **Tiefe** (`seit slice-251`): Zum Geltungsbereich gehört die Ebene, auf der der Gegenstand
+  angesehen wurde, und bei einer Aufzählung die Suche, aus der sie stammt. **Anlass:**
+  [`BEO-PLAN/vollstaendigkeits-haken-ohne-erschoepften-gegenstand`](../../docs/plan/planning/observations/BEO-PLAN/vollstaendigkeits-haken-ohne-erschoepften-gegenstand/observation.md)
+  bei 3×.
   **Zweite Hälfte** (`seit slice-182`): Ein Größen-*Vergleich* mit einer Ziel-Form
   ist noch kein Befund. Eine Vorlage ist kürzer als jedes ausgefüllte Dokument,
   und ihre Platzhalter und Bedienhinweise — die beim Kopieren verschwinden —

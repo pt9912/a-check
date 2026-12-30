@@ -11,6 +11,11 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 - **Bau aus den Quellen braucht Go 1.27.2:** die `go`-Direktive in `go.mod` steht auf `1.27.2`
   statt `1.26`. Wer das veröffentlichte Image nutzt, ist nicht betroffen.
 
+### Harness (nicht anwender-sichtbar)
+
+- **Sub-Area `CLI`:** `cmd/` und `internal/cli/` stehen in der Modus-Deklaration von
+  `harness/conventions.md`; Mess-Regel 1 verlangt zusätzlich die Tiefe einer Messung (slice-251).
+
 ## [0.27.0] - 2026-12-30
 
 ### Added
