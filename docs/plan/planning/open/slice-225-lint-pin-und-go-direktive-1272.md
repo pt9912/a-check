@@ -12,7 +12,7 @@ wechselt nur durch `git mv` (`make slice-mv`).
 
 **Berührte Spec-Stellen:** — · Der Slice berührt kein Spec-Stratum.
 
-**Verantwortlich:** —
+**Verantwortlich:** pt9912
 
 **Autor:** Claude. **Datum:** 2026-10-10.
 
