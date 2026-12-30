@@ -13,6 +13,13 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
   `org.opencontainers.image.version`, ein Bau ohne Versionsangabe nennt `0.0.0-dev`. Mit einem weiteren
   Schalter oder einem Pfad Exit-Code 2. Lastenheft 0.40.0 (AC-FA-CLI-004), Spezifikation 0.52.0.
 
+### Security
+
+- **Go-Toolchain 1.27.5:** das Binary im Image wird mit Go 1.27.5 gebaut (Basis-Image per
+  Index-Digest gepinnt). Damit entfallen fünf behebbare HIGH-Befunde der Standardbibliothek, die der
+  nächtliche CVE-Scan am publizierten `v0.26.0` auf beiden Plattformen meldete: `CVE-2026-97044`,
+  `CVE-2026-97048`, `CVE-2026-97049`, `CVE-2026-97050` und `CVE-2026-97053`.
+
 ## [0.26.0] - 2026-12-02
 
 ### Added
