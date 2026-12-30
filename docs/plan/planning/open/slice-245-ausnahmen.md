@@ -79,7 +79,7 @@ welle-19.*
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** `KERN` (Achsen 1, 2, 3 ✓), `ADAPT` (Achsen 2, 3 ✓),
-`USER` (Achsen 2, 3 ✓).
+`CLI` (Achsen 1, 2, 3 ✓), `USER` (Achsen 2, 3 ✓).
 
 **Vorgelagert — offene Beobachtungen sichten** (2026-12-01): `BEO-SPEC/anforderung-legt-ausgabe-ohne-ausgabecode-fest`
 (2×) — trifft, wenn die Umsetzung eine Ausgabe anders entscheiden muss, als die Anforderung sie

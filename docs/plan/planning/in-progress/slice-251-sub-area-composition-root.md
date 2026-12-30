@@ -34,6 +34,8 @@ Sub-Area-Abschnitt vollständig ausfüllen.
 
 - [ ] Zeile in der Modus-Tabelle: Pfade, Kürzel, erfüllte Achsen (mindestens zwei), Modus mit
       Begründung.
+- [ ] Die offenen Slices, deren Plan `internal/cli/` nennt (slice-232, slice-233, slice-245), führen die
+      neue Sub-Area in ihrem §8.
 - [ ] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register fortgeschrieben: der Eintrag trägt den Ausgang *verkörpert*.
@@ -46,6 +48,7 @@ Sub-Area-Abschnitt vollständig ausfüllen.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `harness/conventions.md` | update | neue Zeile; vorher der breite Pflicht-Blick laut `AGENTS.md` §1 |
+| `docs/plan/planning/open/` (slice-232, slice-233, slice-245) | update | §8 nennt die neue Sub-Area; vor der Umsetzung nachgetragen |
 | `docs/plan/planning/observations/` | update | Ausgang des Eintrags |
 
 ## 4. Trigger
