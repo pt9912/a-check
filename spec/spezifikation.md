@@ -768,7 +768,8 @@ Präzisiert [AC-FA-CLI-001](lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-
   `.a-check.yml` noch eine Quelldatei. Er steht **allein**: ist neben `--version` ein weiterer
   Schalter gesetzt oder ein Positionsargument vorhanden, endet der Lauf **vor** jeder anderen Ausgabe
   mit einer Meldung auf stderr und Exit 2 — auch ein Schalter **nach** einem Positionsargument, weil
-  schon das Positionsargument der Fehler ist. Ein unbekannter Schalter bleibt der allgemeine
+  schon das Positionsargument der Fehler ist. Gesetzt ist ein Schalter, der auf der Kommandozeile
+  steht, auch in der Form `--print-mk=false`; `--version=false` fordert die Ausgabe nicht an. Ein unbekannter Schalter bleibt der allgemeine
   Nutzungsfehler (Usage auf stderr, Exit 2). `--help` geht vor: steht es vor dem ersten
   Positionsargument und vor einem unbekannten Schalter, erscheint die Usage-Ausgabe mit Exit 0.
 - **Abdeckungs-Diagnose** (advisory, auf stderr **nach** der Zusammenfassung): Gescannte Dateien,
@@ -1014,7 +1015,8 @@ und [AC-QA-03](lastenheft.md#ac-qa-03--reproduzierbarkeit).
   Artefakt (Ausgabe von `--version`,
   [SPEC-CLI-001](#spec-cli-001--aufruf-scan-wurzel-und-exit-codes)) und in das Label
   `org.opencontainers.image.version`. Schreibweise ohne führendes `v`; ohne Angabe ist er
-  `0.0.0-dev`. Der Image-Test hält beide Stellen gegen die erwartete Version, je Plattform.
+  `0.0.0-dev`. Der Image-Test hält beide Stellen gegen die erwartete Version, je Plattform, und lehnt
+  eine erwartete Version ab, die leer ist oder nicht mit `X.Y.Z` beginnt.
 - `--print-config`: gibt ein **kommentiertes** `.a-check.yml`-Gerüst auf
   stdout aus; schreibt nichts.
 - `--print-mk`: gibt ein include-bares Makefile-Fragment auf stdout aus —

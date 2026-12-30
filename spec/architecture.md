@@ -1,10 +1,10 @@
 # Architektur — a-check
 
-**Version:** 0.5.0
+**Version:** 0.6.0
 
 **Status:** Draft
 
-**Letzte Änderung:** 2026-10-06 (Änderungsgeschichte: `git log -- spec/architecture.md`)
+**Letzte Änderung:** 2026-12-30 (Änderungsgeschichte: `git log -- spec/architecture.md`)
 
 **Stratum:** Sicht (derivativ; **keine eigenen Anforderungen**)
 
@@ -73,7 +73,7 @@ flowchart TD
 | **ARC-003** | Extraktions-Adapter (je Zielsprache) | implementieren `ExtractionPort` text-heuristisch ([SPEC-EXTRACT-001](spezifikation.md#spec-extract-001--import-extraktion)); je ein Adapter pro **Zielsprache** (C++/Go/Rust/Kotlin/Java/Python/C#/TypeScript — Problemdomäne, nicht Implementierungstechnik). `ExtractionPort` bietet neben `Extract` (Datei-Walk) einen **validation-only** `Validate`-Einstieg, der die Sprach-Backends **ohne** Walk prüft — genutzt vom no-scan-`--print-graph`-Pfad ([SPEC-CLI-002](spezifikation.md#spec-cli-002--graph-renderer-vertrag)); `Extract` ruft denselben Check intern. Daneben liest die Extraktion die Dateien eines `shapes`-Eintrags — unabhängig vom Walk über `languages`/`layers` — und liefert dem Kern deren **normalisierte Anweisungen** mit Original-Zeile; Normalisierung und Zerlegung sind Text-Heuristik **je Dialekt**, wie die Import-Extraktion je Sprache; die `literal`-Einträge der Konfiguration normalisiert bereits `Validate`, ohne Walk ([SPEC-EXTRACT-001](spezifikation.md#spec-extract-001--import-extraktion)). |
 | **ARC-004** | Konfigurations-Adapter | lädt und dekodiert `.a-check.yml` strikt ([SPEC-CONF-001](spezifikation.md#spec-conf-001--konfigurationsschema)); implementiert `ConfigPort`. |
 | **ARC-005** | Report-Adapter | formatiert Befunde und Zusammenfassung und bestimmt den **Befund-Exit-Code** (`0`/`1`, [SPEC-CLI-001](spezifikation.md#spec-cli-001--aufruf-scan-wurzel-und-exit-codes)); implementiert `ReportPort`. |
-| **ARC-006** | Composition Root / CLI | parst Flags, verdrahtet Adapter an den Kern, bedient `--print-config`/`--print-mk` ([SPEC-DIST-001](spezifikation.md#spec-dist-001--laufzeitform-und-distribution)) und `--print-graph` (no-scan-Graph-Ausgabe: `Config.Load → Extraktion.Validate → GraphPort.Render → stdout`, [SPEC-CLI-002](spezifikation.md#spec-cli-002--graph-renderer-vertrag)) und meldet den **Nutzungs-/Konfigurationsfehler-Exit-Code** (`2`). Nicht zu verwechseln mit dem Config-Schlüssel `composition_root` des *geprüften* Repos ([SPEC-CONF-001](spezifikation.md#spec-conf-001--konfigurationsschema)). |
+| **ARC-006** | Composition Root / CLI | parst Flags, verdrahtet Adapter an den Kern, bedient `--version` ([SPEC-CLI-001](spezifikation.md#spec-cli-001--aufruf-scan-wurzel-und-exit-codes)), `--print-config`/`--print-mk` ([SPEC-DIST-001](spezifikation.md#spec-dist-001--laufzeitform-und-distribution)) und `--print-graph` (no-scan-Graph-Ausgabe: `Config.Load → Extraktion.Validate → GraphPort.Render → stdout`, [SPEC-CLI-002](spezifikation.md#spec-cli-002--graph-renderer-vertrag)) und meldet den **Nutzungs-/Konfigurationsfehler-Exit-Code** (`2`). Nicht zu verwechseln mit dem Config-Schlüssel `composition_root` des *geprüften* Repos ([SPEC-CONF-001](spezifikation.md#spec-conf-001--konfigurationsschema)). |
 | **ARC-007** | Graph-Adapter (Präsentation) | implementiert `GraphPort`; bildet das Config-Modell **pur** (kein I/O) auf ein Mermaid-`flowchart` ab ([SPEC-CLI-002](spezifikation.md#spec-cli-002--graph-renderer-vertrag)) — stabile interne Knoten-IDs + escapte Labels, `edges`/`allow`-Kanten, effektive Rollen-Farbe (geteilter Kern-Resolver), `direction`-Subgraphs, isolierte Sonderknoten für `composition_root`/`adapter_sink`; von der Composition Root (ARC-006) für `--print-graph` verdrahtet, read-only. |
 
 ## 3. Schicht-Richtung (Zugriffs-Constraints)

@@ -7,7 +7,8 @@
 #                 a-check/a-check-graph-Targets); nativ == Container == die
 #                 committete `a-check.mk` byte-identisch (Fragment-Parität, slice-034).
 #   (1c) `--version` ohne Mount → `a-check <EXPECT_VERSION>`, nativ == Container
-#                 (AC-FA-CLI-004); ohne EXPECT_VERSION gegen das Label.
+#                 (AC-FA-CLI-004), ebenso mit ungültiger /src/.a-check.yml; ohne
+#                 EXPECT_VERSION gegen das Label.
 #   (2) Boundary: `--print-config` → dekodierbares .a-check.yml-Gerüst,
 #                 read-only-Mount, Exit 0 (schreibt nichts).
 #   (2b) Boundary:`--print-graph` → dekodierbares Mermaid-flowchart aus einer
@@ -97,6 +98,7 @@ echo "image-test: (1b) AC-FA-CLI-003 — Handbuch-URL in --print-mk UND --help, 
 
 # --- (1c) AC-FA-CLI-004: --version ohne Mount, gleich der erwarteten Version -
 want_v="${EXPECT_VERSION:-$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.version" }}' "$IMG")}"
+[[ "$want_v" =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]] || fail "erwartete Version '$want_v' beginnt nicht mit X.Y.Z (ohne führendes v, SPEC-DIST-001)"
 v_n=0; "$WORK/a-check" --version >"$WORK/v.n.out" 2>"$WORK/v.n.err" || v_n=$?
 v_c=0; docker run --rm --network none "$IMG" --version >"$WORK/v.c.out" 2>"$WORK/v.c.err" || v_c=$?
 [ "$v_n" -eq 0 ] || fail "--version nativ: Exit $v_n, want 0"
@@ -104,7 +106,10 @@ v_c=0; docker run --rm --network none "$IMG" --version >"$WORK/v.c.out" 2>"$WORK
 cmp -s <(printf 'a-check %s\n' "$want_v") "$WORK/v.c.out" || fail "--version gibt '$(cat "$WORK/v.c.out")' aus, erwartet 'a-check $want_v' (AC-FA-CLI-004)"
 cmp -s "$WORK/v.n.out" "$WORK/v.c.out" || fail "--version stdout nativ vs. Container nicht byte-identisch (AC-QA-01)"
 [ ! -s "$WORK/v.n.err" ] && [ ! -s "$WORK/v.c.err" ] || fail "--version schreibt auf stderr (SPEC-CLI-001)"
-echo "image-test: (1c) AC-FA-CLI-004 — --version ohne Mount: $(cat "$WORK/v.c.out"), nativ == Container"
+mkdir -p "$WORK/bad"; printf 'kein: schema\n' >"$WORK/bad/.a-check.yml"
+v_b=0; docker run --rm --network none -v "$WORK/bad":/src:ro "$IMG" --version >"$WORK/v.b.out" 2>"$WORK/v.b.err" || v_b=$?
+[ "$v_b" -eq 0 ] && [ ! -s "$WORK/v.b.err" ] && cmp -s "$WORK/v.b.out" "$WORK/v.c.out" || fail "--version mit ungültiger /src/.a-check.yml: Exit $v_b, Ausgabe '$(cat "$WORK/v.b.out" "$WORK/v.b.err")' — want wie ohne Mount (AC-FA-CLI-004)"
+echo "image-test: (1c) AC-FA-CLI-004 — --version ohne Mount: $(cat "$WORK/v.c.out"), nativ == Container, gleich bei ungültiger /src/.a-check.yml"
 
 # --- (2) Boundary: --print-config, read-only-Mount → Exit 0 -----------------
 mkdir -p "$WORK/ro"

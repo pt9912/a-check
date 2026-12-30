@@ -59,7 +59,7 @@ jedem `v*`-Tag-Push:
    ([ADR-0043](../plan/adr/0043-multi-arch-ein-bau-getestet-dann-getaggt.md)).
 4. **Test je Plattform, nativ** — je ein Runner `ubuntu-latest` und `ubuntu-24.04-arm`
    zieht **diesen Digest** und fährt `make image-test IMAGE_REF=…@<digest>` samt
-   Versions-Label (Version-Drift shippt nicht). Jeder gibt einen Hash über Exit-Code,
+   Versions-Label und `--version`-Ausgabe (Version-Drift shippt nicht). Jeder gibt einen Hash über Exit-Code,
    stdout und stderr seines Scans aus; beide müssen gleich sein.
 5. **Veröffentlichen** — erst wenn beide Tests und der Vergleich grün sind:
    - **Bild-Tag** `ghcr.io/pt9912/a-check:v<version>` per `docker buildx imagetools create`
@@ -132,7 +132,7 @@ Bürokratie verkommt. Ein Punkt je Phase (slice-051):
 | 3 | **Planung** — die gelieferten Slices liegen in `done/` und tragen eine ausgefüllte Closure-Notiz | `make verify`, Exit 0 |
 | 4 | **Agenten** — der Gate-Index (`harness/README.md` §Sensors) beschreibt nur real existierende Targets, und jede reale Gate-Regel steht dort | `make doc-targets` (in `gates`), Exit 0 |
 | 5 | **Qualität** — Gates grün auf **frischem Klon** *und* in der CI mit demselben Image | `make preflight`-Ausgabe (die **Push**-Range; ist sie leer, meldet der Lauf eine WARNUNG und die Range-Schritte prüfen nichts — dann trägt Item 2) + CI-Run-Link |
-| 6 | **Distribution** — der Index nennt genau `linux/amd64` und `linux/arm64`; OCI-Label `…image.version` == Tag auf **beiden**; `--print-mk` gibt einen **Platzhalter**, keinen konkreten Digest ([ADR-0030](../plan/adr/0030-kein-digest-im-generierten-fragment.md)) | Job-Summary + `docker buildx imagetools inspect`-Ausgabe des Pins + die zwei Test-Jobs der Release-Pipeline grün (`make image-test` prüft Label und Platzhalter je Plattform) |
+| 6 | **Distribution** — der Index nennt genau `linux/amd64` und `linux/arm64`; OCI-Label `…image.version` == Tag auf **beiden**; `--print-mk` gibt einen **Platzhalter**, keinen konkreten Digest ([ADR-0030](../plan/adr/0030-kein-digest-im-generierten-fragment.md)) | Job-Summary + `docker buildx imagetools inspect`-Ausgabe des Pins + die zwei Test-Jobs der Release-Pipeline grün (`make image-test` prüft Label, `--version` und Platzhalter je Plattform) |
 | 7 | **Register** — Digest und Version in `version.md#aktuell`, CHANGELOG, beiden READMEs und `a-check.mk` identisch (`cli.go` trägt keinen Digest, sondern den Platzhalter) | `make gates` **nach** dem Re-Pin, Exit 0 |
 | 8 | **Betrieb** — die Incident-Klausel unten ist gelesen und gilt unverändert | Verweis auf diesen Abschnitt im Release-Eintrag |
 

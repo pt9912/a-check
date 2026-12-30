@@ -33,13 +33,19 @@ func TestVersionAusgabe(t *testing.T) {
 	}
 }
 
-// AC-FA-CLI-004 Boundary: eine ungueltige .a-check.yml im Arbeitsverzeichnis
-// aendert nichts.
+// AC-FA-CLI-004 Boundary: Ausgabe und Exit-Code sind mit einer ungueltigen
+// .a-check.yml im Arbeitsverzeichnis dieselben. Die Scan-Wurzel /src liegt
+// ausserhalb dieses Tests; sie prueft der Image-Test (1c).
 func TestVersionLiestKeineKonfiguration(t *testing.T) {
+	var want, wantErr bytes.Buffer
+	cli.Run([]string{"--version"}, &want, &wantErr)
 	t.Chdir(writeRepo(t, map[string]string{".a-check.yml": "kein: schema\n"}))
 	var out, errb bytes.Buffer
 	if code := cli.Run([]string{"--version"}, &out, &errb); code != 0 || errb.Len() != 0 {
 		t.Fatalf("exit %d, stderr %q; want 0 und leer", code, errb.String())
+	}
+	if out.String() != want.String() {
+		t.Errorf("stdout %q, want %q", out.String(), want.String())
 	}
 }
 

@@ -75,9 +75,9 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
 
 # ---- runtime ---------------------------------------------------------------
 FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab AS runtime
-# VERSION fließt ins OCI-Label org.opencontainers.image.version; die spätere
-# Release-Pipeline (welle-05-release) setzt sie aus dem Git-Tag und verifiziert
-# die Übereinstimmung (make build VERSION=…). Default für lokale Builds.
+# VERSION fließt ins OCI-Label org.opencontainers.image.version; denselben Wert
+# trägt das Binary aus der Stufe build. Die Release-Pipeline setzt ihn aus dem
+# Git-Tag, `make image-test` prüft beide. Default für lokale Builds.
 ARG VERSION=0.0.0-dev
 LABEL org.opencontainers.image.source="https://github.com/pt9912/a-check" \
       org.opencontainers.image.description="a-check — sprach-agnostischer Hexagonal-Architektur-Checker (text-heuristisch, netzlos)." \

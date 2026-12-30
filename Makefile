@@ -11,8 +11,8 @@ include d-check.mk
 # und ein Dependabot-PR aenderte nur die FROM-Zeile.
 IMAGE                 ?= a-check
 
-# VERSION fließt ins OCI-Label org.opencontainers.image.version (Dockerfile
-# runtime-Stage). Die Release-Pipeline (welle-05) setzt sie aus dem Git-Tag
+# VERSION fließt in die Ausgabe von `a-check --version` (Dockerfile, Stufe build)
+# und ins OCI-Label org.opencontainers.image.version (Stufe runtime). Die Release-Pipeline (welle-05) setzt sie aus dem Git-Tag
 # (make ci VERSION=…); lokal der dev-Default.
 VERSION               ?= 0.0.0-dev
 
