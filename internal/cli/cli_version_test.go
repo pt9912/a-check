@@ -64,6 +64,9 @@ func TestVersionStehtAllein(t *testing.T) {
 		{[]string{"--version", "--print-graph"}, allein},
 		{[]string{"--version", "/src"}, allein},
 		{[]string{"--version", "/src", "--help"}, allein},
+		{[]string{"/src", "--version"}, allein},
+		{[]string{"/src", "-version"}, allein},
+		{[]string{"--print-graph", "/src", "--version"}, allein},
 		{[]string{"--version", "--bogus"}, "Benutzerhandbuch"},
 	} {
 		var out, errb bytes.Buffer

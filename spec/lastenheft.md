@@ -983,7 +983,7 @@ ohne gemountetes Repo. `--version` steht **allein**: ein weiterer gesetzter Modu
 
 - **Happy:** Given ein Image, das mit der Version `X.Y.Z` gebaut wurde, when `a-check --version` ohne gemountetes Repo läuft, then genau die Zeile `a-check X.Y.Z` auf stdout, nichts auf stderr, Exit-Code 0 — und `X.Y.Z` ist der Wert des Versions-Labels desselben Image.
 - **Boundary:** Given ein Image-Bau ohne Versionsangabe, when `a-check --version` läuft, then `a-check 0.0.0-dev`, Exit-Code 0; Given eine Scan-Wurzel (`/src`) mit fehlender oder ungültiger `.a-check.yml`, when `a-check --version` läuft, then dieselbe Ausgabe und Exit-Code 0; zwei Läufe sind byte-identisch (`AC-QA-01`).
-- **Negative:** Given `a-check --version --print-mk`, `a-check --version /src` oder `a-check --version --bogus`, when es läuft, then Exit-Code 2, eine Meldung auf stderr und **nichts** auf stdout.
+- **Negative:** Given `a-check --version --print-mk`, `a-check --version /src`, `a-check /src --version` oder `a-check --version --bogus`, when es läuft, then Exit-Code 2, eine Meldung auf stderr und **nichts** auf stdout.
 
 **Out-of-Scope:** der Image-Digest (das Binary kann ihn nicht kennen, er entsteht erst beim Push); Commit-Hash, Bau-Datum und Go-Version (kein Bedarf gemeldet; ein Bau-Datum machte zwei Bauten desselben Stands verschieden); eine Prüfung auf neuere Versionen (das Werkzeug ist netzlos, `AC-QA-02`); die Version in der Scan-, Usage- oder `--print-*`-Ausgabe; eine Kurzform `-V`; ein maschinenlesbares Format.
 

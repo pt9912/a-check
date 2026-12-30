@@ -768,7 +768,8 @@ Präzisiert [AC-FA-CLI-001](lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-
   `.a-check.yml` noch eine Quelldatei. Er steht **allein**: ist neben `--version` ein weiterer
   Schalter gesetzt oder ein Positionsargument vorhanden, endet der Lauf **vor** jeder anderen Ausgabe
   mit einer Meldung auf stderr und Exit 2 — auch ein Schalter **nach** einem Positionsargument, weil
-  schon das Positionsargument der Fehler ist. Gesetzt ist ein Schalter, der auf der Kommandozeile
+  schon das Positionsargument der Fehler ist, und auch `--version` selbst **hinter** einem
+  Positionsargument (`a-check /src --version`): es startet keinen Scan. Gesetzt ist ein Schalter, der auf der Kommandozeile
   steht, auch in der Form `--print-mk=false`; `--version=false` fordert die Ausgabe nicht an. Ein unbekannter Schalter bleibt der allgemeine
   Nutzungsfehler (Usage auf stderr, Exit 2). `--help` geht vor: steht es vor dem ersten
   Positionsargument und vor einem unbekannten Schalter, erscheint die Usage-Ausgabe mit Exit 0.

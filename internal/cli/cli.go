@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/pt9912/a-check/internal/adapter/driven/config"
@@ -95,6 +96,13 @@ func runGraph(fs *flag.FlagSet, out, errw io.Writer) int {
 	return 0
 }
 
+// versionAfterPath meldet ein --version hinter dem ersten Positionsargument
+// (`a-check /src --version`). Der Flag-Parser wertet dort keinen Schalter mehr aus;
+// printVersion lehnt den Aufruf wegen des Positionsarguments ab (SPEC-CLI-001).
+func versionAfterPath(fs *flag.FlagSet) bool {
+	return fs.NArg() > 1 && (slices.Contains(fs.Args()[1:], "--version") || slices.Contains(fs.Args()[1:], "-version"))
+}
+
 // printVersion gibt die Version aus. --version steht allein (SPEC-CLI-001): NFlag
 // zaehlt die gesetzten Schalter, ein Schalter nach dem ersten Positionsargument
 // zaehlt als NArg.
@@ -123,7 +131,7 @@ func Run(args []string, out, errw io.Writer) int {
 		}
 		return 2 // unbekanntes Flag o. Ä. (SPEC-CLI-001)
 	}
-	if *showVersion {
+	if *showVersion || versionAfterPath(fs) {
 		return printVersion(fs, out, errw)
 	}
 	if *printConfig {
