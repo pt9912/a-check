@@ -10,7 +10,7 @@ wechselt nur durch `git mv` (`make slice-mv`).
 
 **Berührte Spec-Stellen:** —
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude — Maintainer-Wort 2026-12-30: umsetzen.
 
 **Autor:** Claude. **Datum:** 2026-12-30.
 
