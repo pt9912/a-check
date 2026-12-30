@@ -12,11 +12,11 @@ wechselt nur durch `git mv` (`make slice-mv`).
 
 **Berührte Spec-Stellen:** — · Der Slice berührt kein Spec-Stratum.
 
-**Verantwortlich:** pt9912
+**Verantwortlich:** Claude — Maintainer-Wort 2026-12-30: umsetzen.
 
 **Autor:** Claude. **Datum:** 2026-10-10.
 
-**Lerneintrag — Form:** wird bei Closure benannt.
+**Lerneintrag — Form:** neuer Sensor.
 
 ---
 
@@ -42,16 +42,16 @@ supported version 4`). Auch `v2.14.0`, Stand 2026-10-10 das neueste Tag, bringt 
 
 ## 2. Definition of Done
 
-- [ ] Die `FROM`-Zeile der `lint`-Stage im `Dockerfile` auf das neue Tag samt Digest gehoben (der
+- [x] Die `FROM`-Zeile der `lint`-Stage im `Dockerfile` auf das neue Tag samt Digest gehoben (der
       Dependabot-PR dafür, sobald das Release erscheint, oder von Hand); gemessen: Programm **und**
       Image-Go ≥ 1.27.2. Die Version steht nur dort — kein Makefile, keine `ARG`.
-- [ ] `go 1.27.2` in `go.mod` und `tools/archive-wave/go.mod`; `make lint` lädt keine Toolchain
+- [x] `go 1.27.2` in `go.mod` und `tools/archive-wave/go.mod`; `make lint` lädt keine Toolchain
       nach (Lint-Lauf ohne `toolchain`-Download in der Ausgabe).
-- [ ] CHANGELOG `[Unreleased]`, falls die Mindestversion für Konsumenten sichtbar ist (Bau aus
+- [x] CHANGELOG `[Unreleased]`, falls die Mindestversion für Konsumenten sichtbar ist (Bau aus
       Quellen).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben (oder „keine Beobachtung" notiert).
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben (oder „keine Beobachtung" notiert).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang.
 
 `make ci`, `make archive-wave-test`, `make gates` und `make verify` grün. Ein unabhängiger Review
 ist nicht vorgesehen ([MR-019](../../../../harness/conventions.md#mr-019): Opt-in) — eine
@@ -61,7 +61,7 @@ Versions-Hebung mit Messung vorher und nachher.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `Dockerfile` | update | Lint-Pin (Tag + Digest in der `FROM`-Zeile) |
+| `Dockerfile` | update | Lint-Pin (Tag + Digest in der `FROM`-Zeile); nachgetragen: `GOTOOLCHAIN=local` in der Lint-Stufe, die Durchsetzung zu „lädt keine Toolchain nach" |
 | `go.mod`, `tools/archive-wave/go.mod` | update | `go 1.27.2` |
 | `CHANGELOG.md` | update | nur falls für Konsumenten sichtbar |
 
@@ -81,14 +81,56 @@ DoD vollständig, Gates grün, Closure-Notiz mit Lerneintrag.
 ## 6. Risiken und offene Punkte
 
 - **Das neue golangci-lint meldet neue Befunde:** ein Minor-Sprung bringt oft neue Prüfungen in
-  aktivierten Linter mit. — **Ausgang:** *(bei Closure zuzuweisen: eingetreten / entfallen / weiter offen)*
+  aktivierten Linter mit. — **Ausgang:** *entfallen*, gestrichen mit
+  Begründung: `make lint` meldet mit v2.16.0 0 Befunde; das Lint-Profil ist unverändert.
 - **Der Trigger hat einen Wächter, aber der PR sagt nichts über die Go-Version des Programms:**
   Dependabot meldet ein neues Tag, nicht womit golangci-lint gebaut ist; die Messung im Image
-  bleibt Handarbeit. — **Ausgang:** *(bei Closure zuzuweisen: eingetreten / entfallen / weiter offen)*
+  bleibt Handarbeit. — **Ausgang:** *entfallen*, gestrichen mit
+  Begründung: die Handmessung ist nicht mehr nötig — mit `GOTOOLCHAIN=local` bricht `make lint` ab, wenn das Go im
+  Image älter ist als die Direktive, und das läuft in der CI jedes Dependabot-PR.
 
 ## 7. Closure-Notiz
 
-*(folgt bei Closure)*
+**Lerneintrag — Form: neuer Sensor.** Die Lint-Stufe im `Dockerfile` setzt `GOTOOLCHAIN=local`: Ist das Go im
+Lint-Image älter als die `go`-Direktive, bricht `make lint` mit „go.mod requires go >= …" ab, statt eine Toolchain aus
+dem Netz zu laden. Bis dahin war „lädt nichts nach" eine Handmessung.
+
+**Geliefert:** Lint-Image v2.16.0 (Dependabot-PR #26), `go 1.27.2` in `go.mod` und `tools/archive-wave/go.mod`,
+`GOTOOLCHAIN=local` in der Lint-Stufe, CHANGELOG `Changed` (Bau aus den Quellen braucht Go 1.27.2 statt 1.26).
+
+**Belege:** `make gates`, `make image-test` und `make archive-wave-test` grün. Gemessen je Lint-Image mit `go 1.27.2`:
+
+| Lint-Image | Programm gebaut mit | Go im Image | `make lint` |
+|---|---|---|---|
+| v2.16.0 | 1.27.4 | 1.27.5 | grün, 0 Befunde, nichts nachgeladen |
+| v2.15.0 | 1.27.0 | 1.27.2 | grün, 0 Befunde |
+| v2.13.2 | 1.27.0 | 1.27.0 | rot: lädt eine Toolchain nach, die Typprüfung bricht |
+| v2.13.2 mit `GOTOOLCHAIN=local` | 1.27.0 | 1.27.0 | rot: „go.mod requires go >= 1.27.2 (running go 1.27.0; GOTOOLCHAIN=local)" |
+
+**Review:** keiner, wie in §2 geplant. `GOTOOLCHAIN=local` stand nicht im Plan und ist in §3 nachgetragen; es verschärft
+ein Gate und lockert keines.
+
+**Was hat funktioniert:** die Gegenprobe mit den älteren Images — sie zeigte, welche Go-Version den Ausschlag gibt.
+
+**Was ging anders als geplant:** Die Startbedingung verlangte ein mit Go ≥ 1.27.2 gebautes **Programm**. Ausschlaggebend
+ist das Go im **Image**. v2.15.0 erfüllte das und war seit dem 2026-11-05 gepinnt; der Slice wartete acht Wochen auf eine
+Bedingung, die er nicht brauchte.
+
+**Steering-Loop-Eintrag:** neuer Sensor — Lint-Stufe im `Dockerfile`; keine Regel aus dem Register verkörpert.
+
+**Beobachtungs-Register (`../observations/`):** neu `BEO-PLAN/start-trigger-enger-als-die-ursache` (1×, offen);
+`evidence/slice-225.md` in `BEO-GATE/guard-trifft-erwaehnung-statt-aufruf` (2×, offen).
+
+**Folge-Slices:** keine.
+
+**Risiken aus §6:** beide *entfallen*, je mit Begründung.
+
+**Drei Paarungen:** Anker — kein Eintrag mit Zielort-Feld · Folge-Slice — keiner genannt · Register — beide Pfade
+existieren mit nicht leerem `evidence/` (`make verify-observations`).
+
+**Trigger-Audit, vier Klassen:** Carveout 0 offen · bootstrap-aware Gate 0 · ADR 0 fällig · Hard Rule 0.
+
+**Trigger-Audit der aktiven MR:** [`MR-016`](../../../../harness/conventions.md#mr-016) [`MR-019`](../../../../harness/conventions.md#mr-019) [`MR-025`](../../../../harness/conventions.md#mr-025) [`MR-027`](../../../../harness/conventions.md#mr-027) [`MR-028`](../../../../harness/conventions.md#mr-028) [`MR-029`](../../../../harness/conventions.md#mr-029) [`MR-030`](../../../../harness/conventions.md#mr-030) — 0 offen (geprüft 2026-12-30).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
