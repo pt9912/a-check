@@ -10,7 +10,7 @@ wechselt nur durch `git mv` (`make slice-mv`).
 
 **Berührte Spec-Stellen:** [SPEC-CLI-001](../../../../spec/spezifikation.md#spec-cli-001--aufruf-scan-wurzel-und-exit-codes), [SPEC-DIST-001](../../../../spec/spezifikation.md#spec-dist-001--laufzeitform-und-distribution).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude — gesetzt beim Übergang nach `next/` (Maintainer-Wort 2026-12-30: umsetzen).
 
 **Autor:** Claude. **Datum:** 2026-12-30.
 
