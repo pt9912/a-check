@@ -1,6 +1,6 @@
 # Lastenheft — a-check
 
-**Version:** 0.39.0
+**Version:** 0.40.0
 
 **Status:** Draft
 
@@ -947,11 +947,12 @@ an dem ein Zeiger auf die Dokumentation dauerhaft mitfährt.
 Test darf prüfen, *dass* Aufruf-Zeile, Konfigurations-Hinweis und URL erscheinen;
 er darf sich nicht an ihre Formulierung binden.
 
-**Die URL zeigt auf den Hauptzweig, ohne Versionsangabe.** Das Binary kennt
-seinen eigenen Release-Kontext zur Laufzeit nicht — es trägt keine eingebackene
-Version —, und ein zur Build-Zeit eingesetzter versionierter Link nennte immer
-den **Vorgänger**-Stand: gültig aussehend und falsch. Die tag-freie URL kann
-dafür nicht veralten, zeigt aber auch nie auf den Stand, den ein gepinntes Image
+**Die URL zeigt auf den Hauptzweig, ohne Versionsangabe.** Das Binary kennt zwar
+seine Version ([AC-FA-CLI-004](#ac-fa-cli-004)), aber ein Bau ohne Release-Version
+hat keinen Stand, auf den ein versionierter Link zeigen könnte, und das erzeugte
+Fragment bleibt im fremden Repo liegen, während dort das Image gehoben wird — sein
+Link nennte dann einen überholten Stand. Die tag-freie URL kann nicht veralten,
+zeigt aber auch nie auf den Stand, den ein gepinntes Image
 fährt; wer die passende Fassung braucht, liest den Software-Versions-Stempel im
 Kopf des Handbuchs.
 
@@ -961,7 +962,30 @@ Kopf des Handbuchs.
 - **Boundary:** Given `a-check --print-mk`, when es läuft, then trägt der Kopfkommentar des Fragments dieselbe Handbuch-URL wie die Usage-Ausgabe; zwei Läufe sind byte-identisch (`AC-QA-01`).
 - **Negative:** Given ein unbekanntes Flag (`a-check --bogus`), when es läuft, then Exit-Code 2 und die Usage-Ausgabe auf stderr — der Nutzungsfehler bleibt ein Fehler, er wird nicht durch den Hilfetext zu Exit-Code 0.
 
-**Out-of-Scope:** Eine versionierte oder digest-gebundene Handbuch-URL (das Binary kennt seinen Release-Kontext nicht); lokalisierte Usage-Ausgaben (die Ausgabe ist deutsch wie das Handbuch); ein `--version`-Flag und eine Ausgabe der Konfigurations-Fundstelle — eigene Folge-Inkremente; die Erreichbarkeit der URL (das Werkzeug ist hermetisch, `AC-QA-02`, und prüft sie nie).
+**Out-of-Scope:** Eine versionierte oder digest-gebundene Handbuch-URL (Begründung oben); lokalisierte Usage-Ausgaben (die Ausgabe ist deutsch wie das Handbuch); die Versions-Ausgabe (eigene Anforderung, [AC-FA-CLI-004](#ac-fa-cli-004)); eine Ausgabe der Konfigurations-Fundstelle — eigenes Folge-Inkrement; die Erreichbarkeit der URL (das Werkzeug ist hermetisch, `AC-QA-02`, und prüft sie nie).
+
+### AC-FA-CLI-004 — Versions-Ausgabe (`--version`)
+
+<a id="ac-fa-cli-004"></a>
+
+**Beschreibung:** `a-check --version` gibt die Version des Werkzeugs als **eine** Zeile
+`a-check <version>` auf stdout aus und endet mit Exit-Code 0. `<version>` ist die Version, mit der
+das Binary gebaut wurde, in derselben Schreibweise wie das Versions-Label des Image
+(`org.opencontainers.image.version`): ohne führendes `v`, etwa `0.26.0`. Ein Bau ohne Versionsangabe
+gibt `0.0.0-dev` aus — erkennbar kein Release.
+
+Der Modus liest **weder** Konfiguration **noch** Quellen und schreibt nichts; er läuft darum auch
+ohne gemountetes Repo. `--version` steht **allein**: ein weiterer gesetzter Modus-Schalter
+(`--print-config`, `--print-mk`, `--print-graph`) oder ein Positionsargument ist ein Nutzungsfehler
+(Exit-Code 2), damit keine der beiden Bitten still entfällt.
+
+**Akzeptanzkriterien:**
+
+- **Happy:** Given ein Image, das mit der Version `X.Y.Z` gebaut wurde, when `a-check --version` ohne gemountetes Repo läuft, then genau die Zeile `a-check X.Y.Z` auf stdout, nichts auf stderr, Exit-Code 0 — und `X.Y.Z` ist der Wert des Versions-Labels desselben Image.
+- **Boundary:** Given ein Bau ohne Versionsangabe, when `a-check --version` läuft, then `a-check 0.0.0-dev`, Exit-Code 0; Given ein Arbeitsverzeichnis mit fehlender oder ungültiger `.a-check.yml`, when `a-check --version` läuft, then dieselbe Ausgabe und Exit-Code 0; zwei Läufe sind byte-identisch (`AC-QA-01`).
+- **Negative:** Given `a-check --version --print-mk`, `a-check --version /src` oder `a-check --version --bogus`, when es läuft, then Exit-Code 2, eine Meldung auf stderr und **nichts** auf stdout.
+
+**Out-of-Scope:** der Image-Digest (das Binary kann ihn nicht kennen, er entsteht erst beim Push); Commit-Hash, Bau-Datum und Go-Version (kein Bedarf gemeldet; ein Bau-Datum machte zwei Bauten desselben Stands verschieden); eine Prüfung auf neuere Versionen (das Werkzeug ist netzlos, `AC-QA-02`); die Version in der Scan-, Usage- oder `--print-*`-Ausgabe; eine Kurzform `-V`; ein maschinenlesbares Format.
 
 ### AC-FA-CONF-001 — Konfigurationsdatei `.a-check.yml`
 
@@ -1339,3 +1363,4 @@ eine Zeile hier (Baseline-Regelwerk `grundlagen-source-precedence.md` §Spec-Str
 | 0.37.0 | 2026-12-02 | **CR „`constructs` nimmt Zeichenketten aus“** (GitHub-Issue #23) — **`AC-FA-RULE-011`** erweitert: ein `constructs`-Eintrag trägt optional `strings: match|ignore` (Default `match`); mit `ignore` werden in Kotlin- und Go-Dateien Zeichenketten und Zeichen-Literale samt Anführungszeichen vor dem Abgleich ausgeblendet; Kotlin-Vorlagen-Ausdrücke bleiben Code, Zeichenketten in ihnen werden wieder ausgeblendet. In anderen Sprachen und in einer nicht zerlegbaren Kotlin- oder Go-Datei bleibt jeder Treffer, der ein Befund wird, ein Befund und steht mit dem Grund in einem eigenen Hinweis. Ohne den Schlüssel unverändert. Out-of-Scope: andere Sprachen, `forbidden_constructs`, `shapes`. `AC-FA-CONF-001` nennt den Schlüssel. |
 | 0.38.0 | 2026-12-02 | **CR „`construct-leak` nennt den getroffenen Text“** (GitHub-Issue #22) — **`AC-FA-RULE-011`** erweitert: bei einem `constructs`-Eintrag mit `match: regex` nennt die Meldung zusätzlich den ersten Treffer der Regex in der Zeile (mit `strings: ignore` aus der Zeile ohne Zeichenketten); ein leerer Treffer entfällt, `match: substring` bleibt byte-gleich. Out-of-Scope: der Treffer als Feld eines Berichts, eine Kürzung langer Treffer. |
 | 0.39.0 | 2026-12-02 | **CR „Importziel bei Schicht-Globs mit `**` in der Mitte“** (GitHub-Issue #24) — **`AC-FA-CONF-001`** erweitert: ein optionaler Schlüssel `target_by_file: true` je Sprache (nur `mode: fixed-root`) macht die Schicht der real gefundenen Datei zur Zielschicht eines Imports, auch für einen Schicht-Glob mit `**` in der Mitte; ohne den Schlüssel byte-gleich. Eine reale Datei in keiner Schicht ist mit dem Schalter extern. Fail-closed: anderer Wert oder anderer `mode` ist Exit 2. Out-of-Scope: Default, Ziele ohne gescannte Datei. |
+| 0.40.0 | 2026-12-30 | **CR „Versions-Ausgabe“** — neu **`AC-FA-CLI-004`**: `a-check --version` gibt `a-check <version>` auf stdout aus (Exit-Code 0, ohne Konfiguration und ohne Quellen), gleich dem Versions-Label des Image, ohne Versionsangabe beim Bau `0.0.0-dev`; ein weiterer Modus-Schalter oder ein Positionsargument ist Exit-Code 2. **`AC-FA-CLI-003`**: das `--version`-Flag verlässt die Out-of-Scope-Liste; die Handbuch-URL bleibt tag-frei, ihre Begründung stützt sich nicht mehr darauf, dass das Binary seine Version nicht kennt. |

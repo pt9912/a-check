@@ -1,6 +1,6 @@
 # Spezifikation — a-check
 
-**Version:** 0.51.0
+**Version:** 0.52.0
 
 **Status:** Draft
 
@@ -759,8 +759,18 @@ Präzisiert [AC-FA-CLI-001](lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-
 - **Handbuch-URL**, an **einer** Stelle im Code definiert und von zwei Ausgaben geteilt: der
   Usage-Ausgabe und dem Kopfkommentar des Fragments aus
   [SPEC-DIST-001](#spec-dist-001--laufzeitform-und-distribution). Sie ist **tag-frei**
-  (`…/blob/main/…`); das Binary trägt keine eingebackene Version und könnte einen versionierten
-  Link nur mit dem Stand des Vorgänger-Release füllen.
+  (`…/blob/main/…`), obwohl das Binary seine Version kennt: ein Bau ohne Release-Version hat keinen
+  Stand zum Verlinken, und das Fragment überdauert im fremden Repo die Version, die es erzeugt hat.
+- **No-scan-Modus `--version`** ([AC-FA-CLI-004](lastenheft.md#ac-fa-cli-004)): gibt genau
+  `a-check <version>` und einen Zeilenumbruch auf **stdout** aus, nichts auf stderr, Exit 0.
+  `<version>` ist der beim Bau eingesetzte Wert, **unverändert** ausgegeben
+  ([SPEC-DIST-001](#spec-dist-001--laufzeitform-und-distribution)). Der Modus öffnet weder
+  `.a-check.yml` noch eine Quelldatei. Er steht **allein**: ist neben `--version` ein weiterer
+  Schalter gesetzt oder ein Positionsargument vorhanden, endet der Lauf **vor** jeder anderen Ausgabe
+  mit einer Meldung auf stderr und Exit 2 — auch ein Schalter **nach** einem Positionsargument, weil
+  schon das Positionsargument der Fehler ist. Ein unbekannter Schalter bleibt der allgemeine
+  Nutzungsfehler (Usage auf stderr, Exit 2). `--help` geht vor: steht es vor dem ersten
+  Positionsargument und vor einem unbekannten Schalter, erscheint die Usage-Ausgabe mit Exit 0.
 - **Abdeckungs-Diagnose** (advisory, auf stderr **nach** der Zusammenfassung): Gescannte Dateien,
   die in **keinem** `layers`-Glob liegen, unterliegen keiner Schicht-Regel — eine bewusste
   fail-open-Grenze ([AC-QA-02](lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)),
@@ -975,6 +985,7 @@ Zufalls- oder locale-abhängige Reihenfolgen in der Ausgabe.
 
 Präzisiert [AC-FA-DIST-001](lastenheft.md#ac-fa-dist-001--distribution-image---print-mk-a-checkmk),
 [AC-FA-DIST-002](lastenheft.md#ac-fa-dist-002),
+[AC-FA-CLI-004](lastenheft.md#ac-fa-cli-004),
 [AC-QA-02](lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)
 und [AC-QA-03](lastenheft.md#ac-qa-03--reproduzierbarkeit).
 
@@ -999,6 +1010,11 @@ und [AC-QA-03](lastenheft.md#ac-qa-03--reproduzierbarkeit).
 - **Spiegel:** der Index wird **unverändert kopiert**, nicht neu hochgeladen. Gleichheit heißt:
   derselbe Index-Digest auf Quelle und Spiegel und dieselbe Plattform-Menge; geprüft nach dem
   Kopieren, fail-closed.
+- **Version:** der Bau nimmt **einen** Versionswert entgegen und setzt ihn an zwei Stellen ein: in das
+  Artefakt (Ausgabe von `--version`,
+  [SPEC-CLI-001](#spec-cli-001--aufruf-scan-wurzel-und-exit-codes)) und in das Label
+  `org.opencontainers.image.version`. Schreibweise ohne führendes `v`; ohne Angabe ist er
+  `0.0.0-dev`. Der Image-Test hält beide Stellen gegen die erwartete Version, je Plattform.
 - `--print-config`: gibt ein **kommentiertes** `.a-check.yml`-Gerüst auf
   stdout aus; schreibt nichts.
 - `--print-mk`: gibt ein include-bares Makefile-Fragment auf stdout aus —
@@ -1048,6 +1064,7 @@ Spec-Straten — welche ADR eine Festlegung schärft, deklariert die ADR aufwär
 | 0.17.0 | 2026-07-05 | `SPEC-CONF-001`: **datei-mengen-bewusste Mehr-Wurzel-Auflösung** (Stufe 2) — `fixed-root` mit ≥ 2 `roots` löst den FQN gegen die real gescannten Dateien auf (endungs-agnostisch, package==directory); Schicht am realen Kandidaten-Pfad, Phantom bleibt extern; der Ladezeit-Guard aus 0.16.0 entfällt. Gleicher FQN real in ≥ 2 Roots + **verschiedene** Schichten → Exit 2 **nach dem Scan** (distinct-layer; `expect`/`actual` same-layer löst sauber). Folgt [`AC-FA-CONF-001`](lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml) 0.17.0. |
 | 0.18.0 | 2026-07-06 | `SPEC-CONF-001`/`SPEC-EXTRACT-001`: **deklarations-bewusste Mehr-Wurzel-Auflösung** (Stufe 3) — bei `fixed-root` mit ≥ 2 `roots` gewinnt für ein deklarations-bewusstes Backend (Kotlin) die **reale Top-Level-Deklaration** über den bloßen Datei-Namens-Match (Evidenz-Rangfolge deklariert > Paketverzeichnis > keine); genau ein deklarierender Root ⇒ eindeutig, ≥ 2 deklarierende Roots verschiedener Schichten ⇒ Exit 2, kein Treffer ⇒ extern (fail-open). `SPEC-EXTRACT-001`: **Kotlin** liefert zusätzlich Top-Level-Deklarationen (`fun`/Extension/`val`/`class`/`object`/`interface`/`typealias`), übrige Backends no-op (leeres Set). Folgt [`AC-FA-CONF-001`](lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml)/[`AC-FA-EXTRACT-001`](lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion) 0.18.0. |
 | 0.19.0 | 2026-07-09 | Neu `SPEC-CLI-002` (Graph-Renderer-Vertrag: Config-Modell→Mermaid **pur**; stabile interne IDs + escaptes Label je nutzergesteuertem Text; Kante je `edges`, abgesetzte `allow`-Kante; Dangling-/Composition-Root-/Adapter-Sink-Sonderknoten; `classDef` je effektiver Rolle via geteiltem Resolver; `direction`-Subgraphs; implizite Regeln als Legende; Escaping-Vertrag; Determinismus-Ordnung; `tech` v1 deferred). `SPEC-CLI-001` um den no-scan-`--print-graph`-Modus präzisiert (load-time/config-validation-Parität inkl. unbekannter Sprache; Restargument nach dem Pfad → Exit 2; **keine** scanzeitige Fehler-Parität). Folgt [`AC-FA-CLI-002`](lastenheft.md#ac-fa-cli-002--architektur-graph-ausgabe) 0.19.0. |
+| 0.52.0 | 2026-12-30 | **Versions-Ausgabe:** `SPEC-CLI-001` No-scan-Modus `--version` (eine Zeile `a-check <version>` auf stdout, Exit 0; steht allein, sonst Exit 2; `--help` geht vor); Begründung der tag-freien Handbuch-URL neu gefasst. `SPEC-DIST-001`: ein Versionswert je Bau, eingesetzt in Artefakt und Label, Default `0.0.0-dev`, beide vom Image-Test geprüft. Folgt [`AC-FA-CLI-004`](lastenheft.md#ac-fa-cli-004). |
 | 0.51.0 | 2026-12-02 | **Zielschicht aus der gefundenen Datei:** `SPEC-CONF-001` `resolution.<sprache>` erhält `target_by_file` (unzitierter Wahrheitswert wie `strict`, `true` nur bei `fixed-root`, sonst Exit 2). `SPEC-RULE-001` neuer Absatz: für einen Kandidaten, den eine gescannte Datei trägt, ist die Zielschicht die Schicht dieser Datei (dieselbe Zuordnung wie für Quellen, auch bei `**` in der Mitte); eine reale Datei in keiner Schicht ist extern; verschiedene Träger-Schichten eines Kandidaten sind nicht entscheidbar (Präfix-Auflösung); ohne tragende Datei bleibt die Auflösung über literale Präfixe samt Rückzug; die Mehrdeutigkeit (Exit 2) liest die Schicht aus der Datei. Folgt [`AC-FA-CONF-001`](lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml) 0.39.0. |
 | 0.50.0 | 2026-12-02 | **`construct-leak` nennt den getroffenen Text:** `SPEC-RULE-001` Meldung `Konstrukt <muster> außerhalb <zonen>[ (composition_root: forbid)]` und bei `match: regex` mit nicht leerem Treffer `, Treffer: <text>`; `SPEC-EXTRACT-001` *Konstrukt-Treffer* liefert je Treffer zusätzlich den ersten Treffer der Regex in der abgeglichenen Zeile. Folgt [`AC-FA-RULE-011`](lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak) 0.38.0. |
 | 0.49.0 | 2026-12-02 | **`constructs` nimmt Zeichenketten aus:** `SPEC-CONF-001` Schlüssel `strings: match|ignore` am `constructs`-Eintrag (fail-closed). `SPEC-EXTRACT-001` *Konstrukt-Treffer*: mit `ignore` werden Kotlin-Dateien mit dem Lexer des Dialekts `kotlin` und Go-Dateien mit dem Scanner der Go-Standardbibliothek zerlegt, Zeichenketten samt Anführungszeichen und Zeichen-Literale vor dem Abgleich durch Leerzeichen ersetzt; in Kotlin bleiben Vorlagen-Ausdrücke, einfache Vorlagen und Backtick-Bezeichner Code, Zeichenketten in Vorlagen werden wieder ausgeblendet; nicht zerlegbare Dateien und andere Sprachen gleichen ungekürzt ab, ihre Treffer tragen eine Form. `SPEC-CLI-001`: neuer **Hinweis zu `strings: ignore`** zwischen dem Hinweis des Kotlin-Textmodells und dem Build-Hinweis. Folgt [`AC-FA-RULE-011`](lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak) 0.37.0. |

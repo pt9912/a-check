@@ -6,6 +6,13 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Added
+
+- **`a-check --version` (Vertrag; Umsetzung steht aus, slice-250):** gibt `a-check <version>` auf stdout
+  aus, Exit-Code 0, ohne Konfiguration und ohne gemountetes Repo; der Wert ist der des Image-Labels
+  `org.opencontainers.image.version`, ein Bau ohne Versionsangabe nennt `0.0.0-dev`. Mit einem weiteren
+  Schalter oder einem Pfad Exit-Code 2. Lastenheft 0.40.0 (AC-FA-CLI-004), Spezifikation 0.52.0.
+
 ## [0.26.0] - 2026-12-02
 
 ### Added
