@@ -27,8 +27,11 @@ RUN CGO_ENABLED=0 go build -o /tmp/a-check ./cmd/a-check
 
 # ---- lint ------------------------------------------------------------------
 FROM golangci/golangci-lint:v2.16.0@sha256:8e228091f8898f4c47250baee41ec2a45efe3a4e8d34872a3d041b05ce86ff93 AS lint
+# GOTOOLCHAIN=local: ein Image, dessen Go aelter ist als die go-Direktive in
+# go.mod, bricht hier ab, statt eine Toolchain aus dem Netz zu laden (AC-QA-03).
 WORKDIR /src
-ENV GOFLAGS="-buildvcs=false"
+ENV GOFLAGS="-buildvcs=false" \
+    GOTOOLCHAIN=local
 COPY --from=deps /go/pkg/mod /go/pkg/mod
 COPY . .
 RUN golangci-lint run ./...

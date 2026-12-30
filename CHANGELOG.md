@@ -6,6 +6,11 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Bau aus den Quellen braucht Go 1.27.2:** die `go`-Direktive in `go.mod` steht auf `1.27.2`
+  statt `1.26`. Wer das veröffentlichte Image nutzt, ist nicht betroffen.
+
 ## [0.27.0] - 2026-12-30
 
 ### Added
