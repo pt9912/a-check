@@ -6,6 +6,8 @@
 #   (1) Happy:    `--print-mk` → includebares Fragment (A_CHECK_IMAGE +
 #                 a-check/a-check-graph-Targets); nativ == Container == die
 #                 committete `a-check.mk` byte-identisch (Fragment-Parität, slice-034).
+#   (1c) `--version` ohne Mount → `a-check <EXPECT_VERSION>`, nativ == Container
+#                 (AC-FA-CLI-004); ohne EXPECT_VERSION gegen das Label.
 #   (2) Boundary: `--print-config` → dekodierbares .a-check.yml-Gerüst,
 #                 read-only-Mount, Exit 0 (schreibt nichts).
 #   (2b) Boundary:`--print-graph` → dekodierbares Mermaid-flowchart aus einer
@@ -92,6 +94,17 @@ for marke in 'Aufruf:' '[pfad]' '.a-check.yml'; do
 done
 [ ! -s "$WORK/help.out" ] || fail "--help schreibt auf stdout statt stderr (SPEC-CLI-001)"
 echo "image-test: (1b) AC-FA-CLI-003 — Handbuch-URL in --print-mk UND --help, Usage-Bestandteile vollstaendig, stdout leer"
+
+# --- (1c) AC-FA-CLI-004: --version ohne Mount, gleich der erwarteten Version -
+want_v="${EXPECT_VERSION:-$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.version" }}' "$IMG")}"
+v_n=0; "$WORK/a-check" --version >"$WORK/v.n.out" 2>"$WORK/v.n.err" || v_n=$?
+v_c=0; docker run --rm --network none "$IMG" --version >"$WORK/v.c.out" 2>"$WORK/v.c.err" || v_c=$?
+[ "$v_n" -eq 0 ] || fail "--version nativ: Exit $v_n, want 0"
+[ "$v_c" -eq 0 ] || fail "--version Container: Exit $v_c, want 0"
+cmp -s <(printf 'a-check %s\n' "$want_v") "$WORK/v.c.out" || fail "--version gibt '$(cat "$WORK/v.c.out")' aus, erwartet 'a-check $want_v' (AC-FA-CLI-004)"
+cmp -s "$WORK/v.n.out" "$WORK/v.c.out" || fail "--version stdout nativ vs. Container nicht byte-identisch (AC-QA-01)"
+[ ! -s "$WORK/v.n.err" ] && [ ! -s "$WORK/v.c.err" ] || fail "--version schreibt auf stderr (SPEC-CLI-001)"
+echo "image-test: (1c) AC-FA-CLI-004 — --version ohne Mount: $(cat "$WORK/v.c.out"), nativ == Container"
 
 # --- (2) Boundary: --print-config, read-only-Mount → Exit 0 -----------------
 mkdir -p "$WORK/ro"

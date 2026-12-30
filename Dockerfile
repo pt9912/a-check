@@ -66,7 +66,12 @@ RUN mkdir -p /out && \
 FROM deps AS build
 ARG TARGETOS TARGETARCH
 COPY . .
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/a-check ./cmd/a-check
+# VERSION ist die Ausgabe von `a-check --version`; die Stufe runtime schreibt
+# denselben Wert ins Label. Beide Defaults haelt `make version-coherence` gleich,
+# beide Werte prueft `make image-test`.
+ARG VERSION=0.0.0-dev
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
+    -ldflags="-s -w -X github.com/pt9912/a-check/internal/cli.version=$VERSION" -o /out/a-check ./cmd/a-check
 
 # ---- runtime ---------------------------------------------------------------
 FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab AS runtime

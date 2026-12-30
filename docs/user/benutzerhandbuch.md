@@ -1,6 +1,6 @@
 # Benutzerhandbuch: a-check
 
-**Handbuch-Version:** 1.57 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-02 ·
+**Handbuch-Version:** 1.58 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-30 ·
 **Autor:** pt9912 (Maintainer)
 
 ---
@@ -51,6 +51,18 @@ Colima starten dafür eine Linux-VM. Auf Apple Silicon läuft sie standardmäßi
 ```bash
 docker image inspect --format '{{.Architecture}}' <a-check-image>   # Apple Silicon: arm64
 ```
+
+**Welche a-check-Version darin läuft**, sagt das Werkzeug selbst — ohne Konfiguration und ohne
+gemountetes Repository:
+
+```bash
+docker run --rm <a-check-image> --version   # a-check X.Y.Z
+```
+
+`--version` steht allein: mit einem weiteren Schalter oder einem Pfad endet der Aufruf mit Exit-Code 2.
+Ein selbst gebautes Image ohne Versionsangabe meldet `0.0.0-dev`. Images bis einschließlich `v0.26.0`
+kennen den Schalter nicht (Exit-Code 2); dort nennt das Label
+`org.opencontainers.image.version` die Version (`docker image inspect`).
 
 **Was geprüft ist:** Jedes Release durchläuft, bevor das Bild seinen Versions-Tag auf GHCR erhält,
 den Image-Test auf einem nativen **Linux**-arm64-Rechner; ein Scan einer festen Test-Fixture muss
@@ -1511,3 +1523,4 @@ und die [Spezifikation](../../spec/spezifikation.md); ein Überblick steht in de
 | 1.55 | 2026-12-02 | §4 `constructs`: neuer Schalter **`strings: match|ignore`** — mit `ignore` blendet a-check in Kotlin- und Go-Dateien Zeichenketten und Zeichen-Literale vor dem Abgleich aus (Kotlin-Vorlagen-Ausdrücke bleiben Code, Zeichenketten in ihnen nicht); Go-Import-Pfade sind Zeichenketten; andere Sprachen und nicht zerlegbare Dateien stehen im neuen Hinweis. Die Aussage „Zeichenketten bleiben in allen Sprachen die Grenze“ ist entsprechend eingegrenzt. |
 | 1.56 | 2026-12-02 | §4 `constructs`: bei `match: regex` nennt `construct-leak` den **getroffenen Text** (`…, Treffer: <text>`; mit `strings: ignore` aus der Zeile ohne Zeichenketten; `match: substring` unverändert); §3.4-Zeile ergänzt. §2 verweist auf die drei Hinweise, die bisher nur bei ihrem Schlüssel standen (Kotlin-Textmodell, `strings: ignore`, Build). |
 | 1.57 | 2026-12-02 | §4 neuer Absatz **„Zielschicht aus der gefundenen Datei (`target_by_file`)“**: ein Import in einen Schicht-Glob mit `**` in der Mitte wird beurteilt, wenn das Ziel als Datei im Scan liegt; was sich mit dem Schalter sonst ändert (Datei in keiner Schicht, Deklarationsreihenfolge); §3.4-Kasten verweist darauf. |
+| 1.58 | 2026-12-30 | §2: **`a-check --version`** nennt die Version des Werkzeugs, ohne Konfiguration und ohne gemountetes Repository; für ältere Images der Weg über das Label. |

@@ -22,13 +22,19 @@ import (
 
 // handbuchURL ist die EINE Stelle, an der die Handbuch-Adresse steht; die
 // Usage-Ausgabe und der Kopfkommentar des --print-mk-Fragments teilen sie
-// (SPEC-CLI-001). Sie ist bewusst TAG-FREI: das Binary traegt keine
-// eingebackene Version (der Build fuehrt kein -X), koennte einen versionierten
-// Link also nur mit dem Stand des VORGAENGER-Release fuellen — dieselbe Lage,
-// die ADR-0030 fuer den Image-Digest entschieden hat. Der Preis steht in
+// (SPEC-CLI-001). Sie ist bewusst TAG-FREI, auch neben version: ein Bau ohne
+// Release-Version hat keinen Stand zum Verlinken, und das Fragment ueberdauert
+// im fremden Repo die Version, die es erzeugt hat. Der Preis steht in
 // AC-FA-CLI-003: wer ein altes Release faehrt, landet auf dem aktuellen
 // Handbuch und liest dort den Software-Versions-Stempel.
 const handbuchURL = "https://github.com/pt9912/a-check/blob/main/docs/user/benutzerhandbuch.md"
+
+// version ist die Ausgabe von --version (AC-FA-CLI-004). Den Wert setzt der Bau
+// ueber den Linker ein (Dockerfile, Stufe build); der Name ist dort Teil des
+// -X-Pfads, und der Linker uebergeht einen unbekannten Namen ohne Fehler. Der
+// Default hier weicht deshalb vom Default des Baus (0.0.0-dev) ab: ein Binary
+// ohne eingesetzten Wert faellt im Image-Test auf.
+var version = "ohne-version"
 
 // usage schreibt die Usage-Ausgabe (AC-FA-CLI-003). Zugesichert ist die
 // ANWESENHEIT der vier Bestandteile, nicht ihr Wortlaut — die Tests binden sich
@@ -55,6 +61,52 @@ Benutzerhandbuch (aufgabenorientiert, deutsch):
 `, handbuchURL)
 }
 
+// runGraph ist der no-scan-Modus --print-graph (SPEC-CLI-002).
+func runGraph(fs *flag.FlagSet, out, errw io.Writer) int {
+	// no-scan mode (SPEC-CLI-002): at most one positional argument (the
+	// path). Go's flag stops parsing after the first positional, so a stray
+	// `--print-graph <pfad> --bogus` would silently become a second
+	// positional — reject it as a usage error (exit 2) instead.
+	if fs.NArg() > 1 {
+		_, _ = fmt.Fprintln(errw, "a-check: --print-graph nimmt höchstens einen Pfad-Parameter")
+		return 2
+	}
+	root := "/src"
+	if fs.NArg() > 0 {
+		root = fs.Arg(0)
+	}
+	m, err := config.New().Load(filepath.Join(root, ".a-check.yml"))
+	if err != nil {
+		_, _ = fmt.Fprintf(errw, "a-check: %v\n", err)
+		return 2
+	}
+	// load-time/config-validation parity to a scan, WITHOUT a file walk:
+	// an unknown language fails here exactly as it would in a scan.
+	if err := extract.New().Validate(m); err != nil {
+		_, _ = fmt.Fprintf(errw, "a-check: %v\n", err)
+		return 2
+	}
+	_, _ = fmt.Fprint(out, graph.New().Render(m))
+	// configured edges that form a cycle (AC-FA-RULE-013, ADR-0048): a notice on
+	// stderr, independent of cycles — it is about the config, not the code
+	for _, c := range core.EdgeCycles(m) {
+		_, _ = fmt.Fprintf(errw, "Hinweis: die konfigurierten Kanten bilden einen Zyklus: %s -> %s\n", strings.Join(c.Path, " -> "), c.Path[0])
+	}
+	return 0
+}
+
+// printVersion gibt die Version aus. --version steht allein (SPEC-CLI-001): NFlag
+// zaehlt die gesetzten Schalter, ein Schalter nach dem ersten Positionsargument
+// zaehlt als NArg.
+func printVersion(fs *flag.FlagSet, out, errw io.Writer) int {
+	if fs.NFlag() > 1 || fs.NArg() > 0 {
+		_, _ = fmt.Fprintln(errw, "a-check: --version steht allein, ohne weiteren Schalter und ohne Pfad")
+		return 2
+	}
+	_, _ = fmt.Fprintf(out, "a-check %s\n", version)
+	return 0
+}
+
 // Run parses args, runs the architecture check and returns the process exit
 // code: 0 (no finding), 1 (findings), 2 (usage/config error).
 func Run(args []string, out, errw io.Writer) int {
@@ -64,11 +116,15 @@ func Run(args []string, out, errw io.Writer) int {
 	printConfig := fs.Bool("print-config", false, "kommentiertes .a-check.yml-Gerüst ausgeben (read-only)")
 	printMk := fs.Bool("print-mk", false, "includebares a-check.mk ausgeben (read-only)")
 	printGraph := fs.Bool("print-graph", false, "Architektur-Graph (Mermaid) aus .a-check.yml ausgeben (read-only, kein Scan)")
+	showVersion := fs.Bool("version", false, "Version ausgeben (steht allein, kein Scan)")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
 		}
 		return 2 // unbekanntes Flag o. Ä. (SPEC-CLI-001)
+	}
+	if *showVersion {
+		return printVersion(fs, out, errw)
 	}
 	if *printConfig {
 		_, _ = fmt.Fprint(out, sampleConfig)
@@ -79,36 +135,7 @@ func Run(args []string, out, errw io.Writer) int {
 		return 0
 	}
 	if *printGraph {
-		// no-scan mode (SPEC-CLI-002): at most one positional argument (the
-		// path). Go's flag stops parsing after the first positional, so a stray
-		// `--print-graph <pfad> --bogus` would silently become a second
-		// positional — reject it as a usage error (exit 2) instead.
-		if fs.NArg() > 1 {
-			_, _ = fmt.Fprintln(errw, "a-check: --print-graph nimmt höchstens einen Pfad-Parameter")
-			return 2
-		}
-		root := "/src"
-		if fs.NArg() > 0 {
-			root = fs.Arg(0)
-		}
-		m, err := config.New().Load(filepath.Join(root, ".a-check.yml"))
-		if err != nil {
-			_, _ = fmt.Fprintf(errw, "a-check: %v\n", err)
-			return 2
-		}
-		// load-time/config-validation parity to a scan, WITHOUT a file walk:
-		// an unknown language fails here exactly as it would in a scan.
-		if err := extract.New().Validate(m); err != nil {
-			_, _ = fmt.Fprintf(errw, "a-check: %v\n", err)
-			return 2
-		}
-		_, _ = fmt.Fprint(out, graph.New().Render(m))
-		// configured edges that form a cycle (AC-FA-RULE-013, ADR-0048): a notice on
-		// stderr, independent of cycles — it is about the config, not the code
-		for _, c := range core.EdgeCycles(m) {
-			_, _ = fmt.Fprintf(errw, "Hinweis: die konfigurierten Kanten bilden einen Zyklus: %s -> %s\n", strings.Join(c.Path, " -> "), c.Path[0])
-		}
-		return 0
+		return runGraph(fs, out, errw)
 	}
 
 	root := "/src"
