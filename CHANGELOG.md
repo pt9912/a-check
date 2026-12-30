@@ -6,6 +6,8 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-30
+
 ### Added
 
 - **`a-check --version` nennt die Version des Werkzeugs:** gibt `a-check <version>` auf stdout
