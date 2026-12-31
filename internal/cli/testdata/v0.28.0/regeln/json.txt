@@ -1,0 +1,385 @@
+{
+  "schema": "a-check-report/1",
+  "exit_code": 1,
+  "scanned": {
+    "files": 11,
+    "layers": 8,
+    "imports": 14,
+    "resolved_imports": 10,
+    "build_files": 0,
+    "build_dependencies": 0,
+    "resolved_build_dependencies": 0
+  },
+  "summary": {
+    "total": 24,
+    "rules": [
+      {
+        "rule": "app-impurity",
+        "count": 2
+      },
+      {
+        "rule": "construct-leak",
+        "count": 2
+      },
+      {
+        "rule": "core-impurity",
+        "count": 1
+      },
+      {
+        "rule": "cycle",
+        "count": 2
+      },
+      {
+        "rule": "forbidden-construct",
+        "count": 1
+      },
+      {
+        "rule": "implements",
+        "count": 1
+      },
+      {
+        "rule": "import-unlisted",
+        "count": 1
+      },
+      {
+        "rule": "lateral-adapter",
+        "count": 1
+      },
+      {
+        "rule": "lateral-slice",
+        "count": 1
+      },
+      {
+        "rule": "layer-unassigned",
+        "count": 1
+      },
+      {
+        "rule": "port-direction-mismatch",
+        "count": 1
+      },
+      {
+        "rule": "port-impurity",
+        "count": 2
+      },
+      {
+        "rule": "port-locality",
+        "count": 1
+      },
+      {
+        "rule": "root-unmatched",
+        "count": 1
+      },
+      {
+        "rule": "shape-differs",
+        "count": 1
+      },
+      {
+        "rule": "shape-unlisted",
+        "count": 1
+      },
+      {
+        "rule": "shape-unused",
+        "count": 1
+      },
+      {
+        "rule": "tech-leak",
+        "count": 2
+      },
+      {
+        "rule": "wrong-direction",
+        "count": 1
+      }
+    ]
+  },
+  "findings": [
+    {
+      "rule": "shape-unused",
+      "id": "",
+      "file": ".a-check.yml",
+      "line": 28,
+      "source_layer": "",
+      "target_layer": "",
+      "symbol": "",
+      "pattern": "never()",
+      "match": "",
+      "message": "literal: never()"
+    },
+    {
+      "rule": "root-unmatched",
+      "id": "",
+      "file": ".a-check.yml",
+      "line": 36,
+      "source_layer": "",
+      "target_layer": "",
+      "symbol": "",
+      "pattern": "",
+      "match": "",
+      "message": "resolution.kotlin: unter dem roots-Eintrag gone liegt keine gescannte Datei"
+    },
+    {
+      "rule": "shape-unlisted",
+      "id": "",
+      "file": "l.kts",
+      "line": 2,
+      "source_layer": "",
+      "target_layer": "",
+      "symbol": "",
+      "pattern": "",
+      "match": "",
+      "message": "b()"
+    },
+    {
+      "rule": "layer-unassigned",
+      "id": "",
+      "file": "loose/A.kt",
+      "line": 1,
+      "source_layer": "",
+      "target_layer": "",
+      "symbol": "",
+      "pattern": "",
+      "match": "",
+      "message": "Datei liegt in keiner Schicht"
+    },
+    {
+      "rule": "port-locality",
+      "id": "",
+      "file": "src/app/billing/Bill.kt",
+      "line": 3,
+      "source_layer": "app",
+      "target_layer": "slicep",
+      "symbol": "dev.example.app.orders.ports.Out",
+      "pattern": "",
+      "match": "",
+      "message": "app außerhalb Port-Scope src/app/orders: dev.example.app.orders.ports.Out"
+    },
+    {
+      "rule": "app-impurity",
+      "id": "",
+      "file": "src/app/orders/Place.kt",
+      "line": 3,
+      "source_layer": "app",
+      "target_layer": "db",
+      "symbol": "dev.example.db.Repo",
+      "pattern": "",
+      "match": "",
+      "message": "Application importiert dev.example.db.Repo"
+    },
+    {
+      "rule": "app-impurity",
+      "id": "",
+      "file": "src/app/orders/Place.kt",
+      "line": 4,
+      "source_layer": "app",
+      "target_layer": "",
+      "symbol": "java.sql.Connection",
+      "pattern": "",
+      "match": "",
+      "message": "Application importiert java.sql.Connection"
+    },
+    {
+      "rule": "lateral-slice",
+      "id": "",
+      "file": "src/app/orders/Place.kt",
+      "line": 5,
+      "source_layer": "app",
+      "target_layer": "app",
+      "symbol": "dev.example.app.billing.Bill",
+      "pattern": "",
+      "match": "",
+      "message": "app-Slice importiert fremde Slice dev.example.app.billing.Bill"
+    },
+    {
+      "rule": "cycle",
+      "id": "",
+      "file": "src/db/Repo.kt",
+      "line": 3,
+      "source_layer": "db",
+      "target_layer": "in",
+      "symbol": "",
+      "pattern": "",
+      "match": "",
+      "message": "Zyklus db -> in -> db (db -> in: src/db/Repo.kt:3; in -> db: src/in/Api.kt:3)"
+    },
+    {
+      "rule": "port-direction-mismatch",
+      "id": "",
+      "file": "src/db/Repo.kt",
+      "line": 3,
+      "source_layer": "db",
+      "target_layer": "in",
+      "symbol": "dev.example.in.Api",
+      "pattern": "",
+      "match": "",
+      "message": "db (driven) -> in (inbound): dev.example.in.Api"
+    },
+    {
+      "rule": "core-impurity",
+      "id": "",
+      "file": "src/dom/Order.kt",
+      "line": 3,
+      "source_layer": "dom",
+      "target_layer": "app",
+      "symbol": "dev.example.app.orders.Place",
+      "pattern": "",
+      "match": "",
+      "message": "Kern importiert dev.example.app.orders.Place"
+    },
+    {
+      "rule": "forbidden-construct",
+      "id": "",
+      "file": "src/dom/Order.kt",
+      "line": 6,
+      "source_layer": "dom",
+      "target_layer": "",
+      "symbol": "",
+      "pattern": "Unsafe",
+      "match": "",
+      "message": "verbotenes Konstrukt: Unsafe"
+    },
+    {
+      "rule": "cycle",
+      "id": "",
+      "file": "src/extra/E.kt",
+      "line": 3,
+      "source_layer": "extra",
+      "target_layer": "misc",
+      "symbol": "",
+      "pattern": "",
+      "match": "",
+      "message": "Zyklus extra -> misc -> extra (extra -> misc: src/extra/E.kt:3; misc -> extra: src/misc/M.kt:3)"
+    },
+    {
+      "rule": "port-impurity",
+      "id": "",
+      "file": "src/in/Api.kt",
+      "line": 3,
+      "source_layer": "in",
+      "target_layer": "db",
+      "symbol": "dev.example.db.Repo",
+      "pattern": "",
+      "match": "",
+      "message": "Port importiert dev.example.db.Repo"
+    },
+    {
+      "rule": "port-impurity",
+      "id": "",
+      "file": "src/in/Api.kt",
+      "line": 5,
+      "source_layer": "in",
+      "target_layer": "",
+      "symbol": "",
+      "pattern": "Impl",
+      "match": "",
+      "message": "verbotenes Konstrukt: Impl"
+    },
+    {
+      "rule": "tech-leak",
+      "id": "",
+      "file": "src/main/Main.kt",
+      "line": 3,
+      "source_layer": "",
+      "target_layer": "",
+      "symbol": "java.sql.Connection",
+      "pattern": "java.sql",
+      "match": "",
+      "message": "Tech java.sql außerhalb src/db (composition_root: forbid)"
+    },
+    {
+      "rule": "import-unlisted",
+      "id": "",
+      "file": "src/misc/M.kt",
+      "line": 4,
+      "source_layer": "misc",
+      "target_layer": "",
+      "symbol": "java.math.BigDecimal",
+      "pattern": "",
+      "match": "",
+      "message": "Schicht misc erlaubt java.math.BigDecimal nicht (allowed_imports)"
+    },
+    {
+      "rule": "lateral-adapter",
+      "id": "",
+      "file": "src/web/Page.kt",
+      "line": 3,
+      "source_layer": "web",
+      "target_layer": "db",
+      "symbol": "dev.example.db.Repo",
+      "pattern": "",
+      "match": "",
+      "message": "Adapter importiert anderen Adapter dev.example.db.Repo"
+    },
+    {
+      "rule": "tech-leak",
+      "id": "",
+      "file": "src/web/Page.kt",
+      "line": 4,
+      "source_layer": "web",
+      "target_layer": "",
+      "symbol": "java.sql.Connection",
+      "pattern": "java.sql",
+      "match": "",
+      "message": "Tech java.sql außerhalb src/db"
+    },
+    {
+      "rule": "wrong-direction",
+      "id": "",
+      "file": "src/web/Page.kt",
+      "line": 5,
+      "source_layer": "web",
+      "target_layer": "dom",
+      "symbol": "dev.example.dom.Order",
+      "pattern": "",
+      "match": "",
+      "message": "web -> dom (dev.example.dom.Order)"
+    },
+    {
+      "rule": "implements",
+      "id": "",
+      "file": "src/web/Page.kt",
+      "line": 7,
+      "source_layer": "web",
+      "target_layer": "dom",
+      "symbol": "dev.example.dom.Order",
+      "pattern": "",
+      "match": "",
+      "message": "Page implementiert dev.example.dom.Order aus dom (web)"
+    },
+    {
+      "rule": "construct-leak",
+      "id": "",
+      "file": "src/web/Page.kt",
+      "line": 8,
+      "source_layer": "web",
+      "target_layer": "",
+      "symbol": "",
+      "pattern": "ba[rz]",
+      "match": "bar",
+      "message": "Konstrukt ba[rz] außerhalb src/db, Treffer: bar"
+    },
+    {
+      "rule": "construct-leak",
+      "id": "",
+      "file": "src/web/Page.kt",
+      "line": 8,
+      "source_layer": "web",
+      "target_layer": "",
+      "symbol": "",
+      "pattern": "bar",
+      "match": "",
+      "message": "Konstrukt bar außerhalb src/db"
+    },
+    {
+      "rule": "shape-differs",
+      "id": "",
+      "file": "x.kts",
+      "line": 1,
+      "source_layer": "",
+      "target_layer": "",
+      "symbol": "",
+      "pattern": "",
+      "match": "",
+      "message": "c() (erwartet: a())"
+    }
+  ],
+  "notices": []
+}

@@ -16,9 +16,11 @@ const (
 type Report struct {
 	Format   string
 	IDs      bool // the configuration carries a rule id: every finding line ends in the suffix
-	Findings []Finding
+	Findings []Finding // all, a covered one names its exception
 	Scanned  Scanned
 	Notices  []Notice
+
+	Exceptions *ExceptionReport // nil without the block
 }
 
 // Scanned is the checked amount (SPEC-CLI-001). Imports counts like the

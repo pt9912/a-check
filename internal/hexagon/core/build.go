@@ -210,13 +210,15 @@ func (idx moduleIndex) resolve(p string, modules map[string]string) (string, boo
 // the source file index of the multi-root resolution. Byte-identical lines are
 // reported once: two dependencies on one line can carry one tech-leak message,
 // and the finding of the first declared tech entry stays (SPEC-RULE-001), for
-// one entry the one with the smaller symbol.
-func EvaluateBuild(m Model, files []FileImports) ([]Finding, error) {
+// one entry the one with the smaller symbol. ex covers the findings before that:
+// two dependencies of one line differ in the symbol, and only one may be covered.
+func EvaluateBuild(m Model, files []FileImports, ex *ExceptionRun) ([]Finding, error) {
 	fs, err := Evaluate(m, files)
 	if err != nil {
 		return nil, err
 	}
 	sort.SliceStable(fs, func(i, j int) bool { return techEntry(m, fs[i]) < techEntry(m, fs[j]) })
+	ex.Cover(fs)
 	fs = dedupeFindings(fs)
 	sortFindings(fs)
 	return fs, nil

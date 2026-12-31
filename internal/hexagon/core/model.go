@@ -191,6 +191,7 @@ type Model struct {
 	QualifiedNames  bool                        // qualified_names: [kotlin] — names without import are edges (AC-FA-EXTRACT-003, ADR-0050)
 	Implements      []ImplementsEntry           // where implemented interfaces may come from (AC-FA-RULE-015, ADR-0050)
 	RuleIDs         []RuleID                    // ids per finding, first match wins (AC-FA-CONF-003, ADR-0055)
+	Exceptions      []Exception                 // time-limited exceptions (AC-FA-CONF-004, ADR-0056)
 }
 
 // TechMatches reports whether any tech pattern matches sym — the test a
@@ -249,4 +250,7 @@ type Finding struct {
 	Symbol  string // import symbol, or the full name of an implemented interface
 	Pattern string // tech, constructs or forbidden_constructs pattern, or the unused allow entry
 	Match   string // text a constructs regex hit, raw and uncut
+	// Exception is the id of the exceptions entry that covers the finding, empty for
+	// an open one. It sorts right after Msg: open before covered (SPEC-DET-001).
+	Exception string
 }

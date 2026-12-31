@@ -314,12 +314,13 @@ func SortFindings(fs []Finding) { sortFindings(fs) }
 // number of findings (ADR-0055 point 3). First is the input order: for shapes
 // the declaration order of the entries, which a sorted list no longer has. Two
 // entries for one file or two equal statements on one line yield the same line
-// twice; the second carries nothing new (SPEC-CONF-001).
+// twice; the second carries nothing new (SPEC-CONF-001). Findings collapse only
+// with the same covering exception, or both open (SPEC-RULE-001).
 func dedupeFindings(fs []Finding) []Finding {
 	seen := make(map[Finding]bool, len(fs))
 	out := fs[:0]
 	for _, f := range fs {
-		k := Finding{Path: f.Path, Line: f.Line, Rule: f.Rule, Msg: f.Msg}
+		k := Finding{Path: f.Path, Line: f.Line, Rule: f.Rule, Msg: f.Msg, Exception: f.Exception}
 		if seen[k] {
 			continue
 		}

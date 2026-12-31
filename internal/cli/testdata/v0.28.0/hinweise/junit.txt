@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="a-check" tests="5" failures="4">
+  <testsuite name="a-check" tests="5" failures="4">
+    <testcase classname="a-check" name="Scan">
+      <system-out>{"scanned":{"files":6,"layers":4,"imports":3,"resolved_imports":0,"build_files":1,"build_dependencies":0,"resolved_build_dependencies":0}}
+{"kind":"coverage","file":"loose/A.kt"}
+{"kind":"heuristic-limit","file":"web/page.ts","line":1,"form":"relativer Pfad, den der Auflösungs-Modus \"path\" nicht auflöst"}
+{"kind":"text-model","file":"web/Page.kt","line":5,"form":"Schnittstelle mehrdeutig (dev.example.Clock)"}
+{"kind":"strings","file":"web/page.ts","line":2,"form":"Zeichenketten in typescript nicht erkannt"}
+{"kind":"build","file":"web/build.gradle.kts","line":2,"form":"Versionskatalog (libs.…)"}
+{"kind":"resolution","layer":"domain","files":1,"symbols":1}
+{"kind":"resolution","layer":"web","files":2,"symbols":2}
+{"kind":"port-scope","glob":"app/orders/ports/inbound/**","scope":"app/orders/ports","cause":"direction","layers":["ports"]}
+</system-out>
+    </testcase>
+    <testcase classname="a-check.port-impurity" name="app/orders/ports/inbound/In.kt:3: verbotenes Konstrukt: Impl" file="app/orders/ports/inbound/In.kt">
+      <failure type="port-impurity" message="verbotenes Konstrukt: Impl">app/orders/ports/inbound/In.kt:3: port-impurity: verbotenes Konstrukt: Impl</failure>
+    </testcase>
+    <testcase classname="a-check.core-impurity" name="domain/Order.kt:3: Kern importiert java.sql.Connection" file="domain/Order.kt">
+      <failure type="core-impurity" message="Kern importiert java.sql.Connection">domain/Order.kt:3: core-impurity: Kern importiert java.sql.Connection</failure>
+    </testcase>
+    <testcase classname="a-check.tech-leak" name="web/Page.kt:3: Tech java.sql außerhalb adapters/db" file="web/Page.kt">
+      <failure type="tech-leak" message="Tech java.sql außerhalb adapters/db">web/Page.kt:3: tech-leak: Tech java.sql außerhalb adapters/db</failure>
+    </testcase>
+    <testcase classname="a-check.construct-leak" name="web/page.ts:2: Konstrukt danger außerhalb adapters/db" file="web/page.ts">
+      <failure type="construct-leak" message="Konstrukt danger außerhalb adapters/db">web/page.ts:2: construct-leak: Konstrukt danger außerhalb adapters/db</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

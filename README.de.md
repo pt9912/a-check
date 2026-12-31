@@ -48,7 +48,8 @@ Jeder Befund nennt Datei, Zeile, Regel und Grund; Exit-Codes: `0` sauber,
 `1` Befunde, `2` Nutzungs-/Konfigurationsfehler
 ([AC-FA-CLI-001](spec/lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes)).
 Mit `rule_ids` tragen Befunde zusätzlich die Regel-Kennungen Ihres Projekts samt Quell- und Zielschicht
-([AC-FA-CONF-003](spec/lastenheft.md#ac-fa-conf-003)).
+([AC-FA-CONF-003](spec/lastenheft.md#ac-fa-conf-003)). Mit `exceptions` nehmen Sie einen Verstoß bis zu einem Ablaufdatum hin;
+er bleibt im Bericht sichtbar ([AC-FA-CONF-004](spec/lastenheft.md#ac-fa-conf-004)).
 
 ## Was kann ich heute tun?
 

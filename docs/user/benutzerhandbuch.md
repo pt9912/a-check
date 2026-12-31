@@ -1,6 +1,6 @@
 # Benutzerhandbuch: a-check
 
-**Handbuch-Version:** 1.60 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-31 ·
+**Handbuch-Version:** 1.61 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-31 ·
 **Autor:** pt9912 (Maintainer)
 
 ---
@@ -123,6 +123,8 @@ Hinweise ungekürzt in **einem** Dokument auf stdout (Abschnitt 3.8).
   Gesamtzahl) steht auf stderr. Trägt die Konfiguration eigene Kennungen
   (`rule_ids`, Abschnitt 4), endet jede Befundzeile zusätzlich auf
   `[id=… quelle=… ziel=…]`.
+- **Mit befristeten Ausnahmen** (`exceptions`, Abschnitt 4) stehen auch gedeckte Befunde auf stdout. Sie zählen nicht: „Verstoß“ und
+  „Befund“ in den Punkten oben meinen dann nur die offenen. Maßgeblich ist der Exit-Code, nicht eine leere Ausgabe.
 - **Exit-Code 2** — Nutzungs- oder Konfigurationsfehler (z. B. fehlende oder
   ungültige `.a-check.yml`, unbekannte Option).
 
@@ -387,6 +389,8 @@ Jeder Befund nennt die Regel. Die Regeln und ihre Behebung:
 | `cycle` | Nur mit `cycles: fail` (Abschnitt 4): eine Gruppe von Schichten erreicht einander über die Kanten des Codes gegenseitig — auch wenn jede Kante erlaubt ist. Die Meldung nennt einen kürzesten Zyklus mit je einer Fundstelle. | Eine Richtung auflösen: die Rückkante über einen Port oder eine gemeinsame tiefere Schicht führen; danach die nicht mehr gebrauchte Kante aus `edges` streichen. |
 | `layer-unassigned` | Nur mit `coverage: fail` (Abschnitt 4): eine gescannte Datei oder eine von `build_edges` gelesene Build-Datei liegt in keiner Schicht — auch ohne Importe. Gemeldet an Zeile 1. | Die Datei einer Schicht zuordnen, in `exclude` aufnehmen oder — wenn sie nur verdrahtet, wie die Wurzel-`build.gradle.kts` — in `composition_root`. |
 | `root-unmatched` | Nur mit `strict: true` in `resolution.<sprache>` (Abschnitt 4): unter einem `roots`-Eintrag liegt keine gescannte Datei dieser Sprache. Gemeldet an der Zeile des Eintrags in `.a-check.yml`. | Den Eintrag korrigieren (Tippfehler, verschobenes Modul) oder streichen; eine Wurzel für ein Modul ohne Quelltext erst mit dem ersten Quelltext eintragen. |
+| `exception-expired` | Nur mit `exceptions` (Abschnitt 4): eine Ausnahme ist abgelaufen. Gemeldet an der Zeile des Eintrags in `.a-check.yml`; die Befunde, die sie deckte, zählen wieder. | Den Verstoß beheben und den Eintrag löschen — oder die Ausnahme neu genehmigen lassen und `expires` anpassen. |
+| `exception-unused` | Nur mit `exceptions` (Abschnitt 4): eine gültige Ausnahme trifft keinen Befund. | Den Eintrag löschen; ist der Verstoß noch da, `rule`, `scope`, `symbol` und `pattern` mit dem Befund vergleichen. |
 | `implements` | Nur mit `implements` (Abschnitt 4): eine Kotlin-Klasse, ein `object` oder `enum` in einer Schicht, die `impl_layer` trifft, implementiert eine Schnittstelle aus einer Schicht, die `iface_layer` trifft — auch wenn der Import erlaubt ist. Die Meldung nennt Klasse, Schnittstelle und beide Schichten. | Die Schnittstelle in die Port-Schicht verschieben (sie ist ein Port) oder die Implementierung in die Schicht, der die Schnittstelle gehört. |
 
 > **Vertical-Slice-Regeln (`lateral-slice`/`port-locality`) — Config-Disziplin.** Beide leiten
@@ -607,7 +611,7 @@ architektur:
 `make a-check` aus dem Fragment (Abschnitt 3.3) schreibt weiter den Klartext; für einen Bericht rufen Sie das
 Image wie oben direkt auf.
 
-**JSON.** Alle Schlüssel sind immer vorhanden, leere Werte stehen als `""` oder `[]`:
+**JSON.** Alle Schlüssel außer `exceptions` sind immer vorhanden, leere Werte stehen als `""` oder `[]`:
 
 | Schlüssel | Inhalt |
 |---|---|
@@ -617,6 +621,7 @@ Image wie oben direkt auf.
 | `summary` | `total` und je Regel mit Befund die Anzahl |
 | `findings` | je Befund `rule`, `id`, `file`, `line`, `source_layer`, `target_layer`, `symbol`, `pattern`, `match`, `message` |
 | `notices` | alle Hinweise des Laufs, **ungekürzt**, je mit `kind` und den Angaben des Hinweises, ohne Abhilfe-Text |
+| `exceptions` | nur mit `exceptions` in der Konfiguration (Abschnitt 4): `today` (Stichtag), `entries` (jede Ausnahme mit allen Feldern, `status` `active`, `expired` oder `unused` und der Zahl `covered`) und `covered` (die gedeckten Befunde, je mit `exception`). `findings`, `summary` und `exit_code` nennen nur offene Befunde |
 
 `id` ist Ihre eigene Kennung (Abschnitt 4, `rule_ids`). Beispiel: je Befund Kennung, Schichten und Fundstelle:
 
@@ -635,7 +640,8 @@ jq -r '.findings[] | [.id, .source_layer, .target_layer, "\(.file):\(.line)"] | 
 **JUnit XML.** Eine `testsuite` namens `a-check`. Der erste Testfall `Scan` ist immer bestanden und trägt in
 `system-out` die Prüfmenge und die Hinweise, je Zeile ein JSON-Objekt. Danach folgt je Befund ein
 fehlgeschlagener Testfall mit der Regel in `classname` (`a-check.wrong-direction`) und der Fundstelle in
-`name` und `file`.
+`name` und `file`. Ein durch eine Ausnahme gedeckter Befund ist ein übersprungener Testfall (`skipped`); die Ausnahmen selbst
+stehen in der letzten Zeile von `system-out`. Wie Ihre CI `skipped` anzeigt, haben wir nicht geprüft.
 
 **Regeln für den Schalter.** `--format text` ist der Default und entspricht dem Aufruf ohne Schalter.
 Mit Exit-Code 2 enden ein anderer Wert, `--format` hinter dem Pfad und `--format` neben `--version` oder
@@ -681,7 +687,7 @@ bildet auf eine Liste von Datei-Globs ab, z. B. `cpp: ["**/*.h", "**/*.cpp"]`,
 `rust: ["**/*.rs"]`, `kotlin: ["**/*.kt"]`, `java: ["**/*.java"]`, `python: ["**/*.py"]`,
 `csharp: ["**/*.cs"]`, `typescript: ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"]`.
 **Optionalblöcke:** `adapter_sink`, `tech`, `composition_root`, `allow`,
-`forbidden_constructs`, `allowed_imports`, `constructs`, `shapes`, `build_edges`, `cycles`, `coverage`, `qualified_names`, `implements`, `rule_ids`, `markers`, `resolution`, `exclude`. Fehlt ein Optionalblock, entfällt die
+`forbidden_constructs`, `allowed_imports`, `constructs`, `shapes`, `build_edges`, `cycles`, `coverage`, `qualified_names`, `implements`, `rule_ids`, `exceptions`, `markers`, `resolution`, `exclude`. Fehlt ein Optionalblock, entfällt die
 zugehörige Prüfung (kein stiller Standardwert) — fehlt z. B. `adapter_sink`,
 darf **kein** Adapter einen anderen importieren (strengere Auslegung). Das
 vollständige Schema steht in der [Spezifikation](../../spec/spezifikation.md).
@@ -1111,6 +1117,64 @@ die Ausgabe, wie sie war. Zusammenfassung, Hinweise und Exit-Code ändern sich i
 
 Wer ein Image pinnt, hebt den Pin vor dem ersten `rule_ids` oder `id`: Ältere Versionen brechen an den
 unbekannten Schlüsseln mit Exit-Code 2 ab.
+
+**Befristete Ausnahmen (`exceptions`).** Nimmt Ihr Team einen Verstoß bewusst und auf Zeit hin, tragen Sie ihn als Ausnahme ein
+([`AC-FA-CONF-004`](../../spec/lastenheft.md#ac-fa-conf-004)). Der Befund bleibt sichtbar, macht das Gate aber bis zum Ablauf nicht rot:
+
+```yaml
+exceptions:
+  - id: EX-1                                  # eindeutig, Form wie bei rule_ids
+    rule: app-impurity                        # Regelname aus Abschnitt 3.4
+    scope: "app/src/main/kotlin/dev/example/app/Leak.kt"
+    symbol: dev.example.persistence.Repo      # optional, siehe unten
+    owner: team-orders
+    reason: "Umbau auf den Port läuft"
+    approved_by: architektur
+    expires: 2027-01-31                       # letzter Tag, an dem sie gilt
+    ref: "#4711"                              # optional: der Vorgang, der sie auflöst
+```
+
+```text
+app/src/…/Leak.kt:3: app-impurity: Application importiert dev.example.persistence.Repo [gedeckt durch EX-1 bis 2027-01-31]
+gesamt: 0 Befund(e)
+ausnahmen: 1 deklariert, 1 Befund(e) gedeckt, Stichtag 2026-12-31
+```
+
+**Schneiden Sie die Ausnahme eng:** eine Datei als `scope`, dazu `symbol` oder `pattern`. Beide vergleichen genau, nicht als Teil; den
+Wert nennt `--format json` im Feld gleichen Namens. Ein weiter `scope` wie `app/**` deckt auch **jeden künftigen** Verstoß derselben
+Regel darunter; dass die Zahl der gedeckten Befunde steigt, ist dann der einzige Hinweis.
+
+| Angabe | Zulässig bei |
+|---|---|
+| `symbol` | allen Regeln mit Import oder Schnittstelle: `core-`, `app-`, `port-impurity`, `lateral-*`, `port-direction-mismatch`, `port-locality`, `wrong-direction`, `tech-leak`, `import-unlisted`, `implements` |
+| `pattern` | `tech-leak`, `port-impurity`, `construct-leak`, `forbidden-construct` |
+| keine von beiden | `cycle`, `shape-unlisted`, `shape-differs`, `layer-unassigned` |
+
+**Wo eine Ausnahme mehr deckt als einen Verstoß.** Gedeckt wird immer der ganze Befund. Kommt dort ein Verstoß hinzu, bleibt das Gate grün,
+und auch die Zahl der gedeckten Befunde steigt nicht:
+
+- `cycle` meldet je Gruppe zyklischer Schichten einen Befund; eine weitere Schicht im Zyklus ist mitgedeckt.
+- `shape-differs` meldet die erste Abweichung einer Datei; jede weitere ist mitgedeckt.
+- `forbidden_constructs` meldet je Muster und Datei den ersten Treffer; weitere Treffer sind mitgedeckt.
+- Verletzt ein Import zwei Regeln, meldet a-check nur die vorrangige (etwa `lateral-adapter` vor `tech-leak`); die andere ist mitgedeckt.
+
+**Abgelaufen, ungenutzt, unvollständig:**
+
+- Nach dem Ablauf zählen die Befunde wieder, und die Ausnahme ist selbst ein Befund (`exception-expired`). Ein Gate kann so über Nacht
+  rot werden, ohne dass jemand etwas geändert hat; das ist beabsichtigt.
+- Trifft eine Ausnahme keinen Befund mehr, ist sie ein Befund (`exception-unused`): Löschen Sie den Eintrag, sonst deckte er den nächsten
+  Verstoß an dieser Stelle.
+- Fehlt ein Pflichtfeld (alle außer `symbol`, `pattern` und `ref`) oder ist ein Wert ungültig, endet a-check mit Exit-Code 2.
+- `shape-unused`, `root-unmatched` und die beiden Regeln dieses Absatzes lassen sich nicht ausnehmen: Sie zeigen auf die Konfiguration
+  selbst.
+
+**Der Stichtag** ist das heutige Datum in UTC. Mit `--today JJJJ-MM-TT` **vor** dem Pfad legen Sie ihn fest, etwa um einen früheren Lauf zu
+wiederholen oder um zu sehen, was nächsten Monat abläuft. Ohne `exceptions` wird der Wert nur geprüft und wirkt nicht. Mit Exit-Code 2 enden ein
+Wert, der kein Kalendertag ist, sowie `--today` hinter dem Pfad und neben `--version` oder `--print-*`.
+
+Ob der Vorgang hinter `ref` noch offen ist und ob `approved_by` genehmigen durfte, prüft a-check nicht; beides steht im JSON-Bericht für
+eine eigene Prüfung. Im Unterschied zu `allow`, `markers.ignore_symbols` und `exclude`, die eine Regel dauerhaft ändern, bleibt eine Ausnahme
+befristet und sichtbar. Ältere Versionen kennen `exceptions` und `--today` nicht (Exit-Code 2): Heben Sie erst den Pin.
 
 **Abdeckung als Befund (`coverage: fail`, `strict`).** Der Abdeckungs-Hinweis (Abschnitt 2) nennt
 Dateien in keiner Schicht, ändert aber den Exit-Code nicht. Soll das Gate zusagen, dass jeder Code
@@ -1561,7 +1625,7 @@ siehe „Dateien vom Scan ausnehmen" in Abschnitt 4.
 - **Sub-Einheit:** ein Unterverzeichnis innerhalb einer Adapter-Schicht — `lateral-adapter` trennt Sub-Einheiten, nie Dateinamen; Dateien direkt im Schicht-Root bilden eine gemeinsame Root-Einheit (eigene `.cpp`/`.h`-Paare melden nicht). Endungslose Importe (z. B. TypeScript `./b` oder Go-Paket-Pfade) gelten als eigene Einheit.
 - **`forbidden_constructs`:** je Schicht konfigurierte verbotene Text-Muster, an jeder Rolle — an einer Port-Schicht als `port-impurity`, an jeder anderen als `forbidden-construct` gemeldet. Ein Eintrag, der nie melden könnte (unbekannte Schicht, leeres Muster, leere Liste), bricht mit Exit-Code 2 ab (Abschnitt 4).
 - **Befund:** eine gemeldete Regelverletzung (Datei, Zeile, Regel, Meldung).
-- **`core-impurity` / `app-impurity` / `lateral-adapter` / `lateral-slice` / `tech-leak` / `port-impurity` / `port-direction-mismatch` / `port-locality` / `construct-leak` / `shape-unlisted` / `shape-differs` / `shape-unused` / `forbidden-construct` / `import-unlisted` / `wrong-direction` / `cycle` / `implements` / `layer-unassigned` / `root-unmatched`:** die geprüften Regeln — welche genau, sagt die Tabelle in Abschnitt 3.4.
+- **`core-impurity` / `app-impurity` / `lateral-adapter` / `lateral-slice` / `tech-leak` / `port-impurity` / `port-direction-mismatch` / `port-locality` / `construct-leak` / `shape-unlisted` / `shape-differs` / `shape-unused` / `forbidden-construct` / `import-unlisted` / `wrong-direction` / `cycle` / `implements` / `layer-unassigned` / `root-unmatched` / `exception-expired` / `exception-unused`:** die geprüften Regeln — welche genau, sagt die Tabelle in Abschnitt 3.4.
 - **Zone (`constructs`):** das Pfad-Fragment (oder die Liste), in dem ein Roh-Text-Muster allein vorkommen darf; alles außerhalb ist `construct-leak`. Anders als eine **Schicht** ist eine Zone nicht an `layers` gebunden — sie gilt scan-weit.
 - **Sollform (`shapes`):** die ausdrücklich erlaubte Anweisungsfolge einer benannten Datei — als Liste erlaubter Anweisungen (`mode: allow-statements`; was nach Normalisierung nicht darauf steht, ist `shape-unlisted`) oder als Sollform-Datei, der die Datei gleichen muss (`mode: exact`; die erste Abweichung ist `shape-differs`).
 - **Use-Case-Slice:** eine über ein eigenes `app`-Glob abgegrenzte Vertical Slice; `lateral-slice` isoliert sie gegeneinander (Verträge laufen über Ports). **Port-Scope:** das Verzeichnis, das den Port-Ordner besitzt (use-case-lokal ⊂ business-area ⊂ app-weit); `port-locality` erzwingt ihn.
@@ -1641,3 +1705,4 @@ und die [Spezifikation](../../spec/spezifikation.md); ein Überblick steht in de
 | 1.58 | 2026-12-30 | §1: **`a-check --version`** nennt die Version des Werkzeugs, ohne Konfiguration und ohne gemountetes Repository; für ältere Images der Weg über das Label. |
 | 1.59 | 2026-12-31 | §4 neuer Absatz **„Eigene Kennungen je Befund (`rule_ids`, `id`)“**: projekteigene Regel-Nummern über Quellschicht, Zielschicht und Regel oder direkt an `tech`-, `constructs`- und `shapes`-Einträgen; mit mindestens einer Kennung endet jede Befundzeile auf `[id=… quelle=… ziel=…]`, ohne bleibt sie unverändert. §2 nennt das Anhängsel. |
 | 1.60 | 2026-12-31 | Neuer Abschnitt 3.8 **„Den Bericht maschinell auswerten (`--format`)“**: der Bericht als JSON oder JUnit XML mit Prüfmenge, Befunden und ungekürzten Hinweisen, samt CI-Beispiel; ohne den Schalter bleibt die Ausgabe unverändert. |
+| 1.61 | 2026-12-31 | §4 neuer Absatz **„Befristete Ausnahmen (`exceptions`)“**: einen Befund bis zu einem Ablaufdatum hinnehmen, sichtbar und mit Owner, Begründung und Genehmigung; enge Form zuerst, Fälle, in denen eine Ausnahme mehr deckt, Stichtag mit `--today`. §2 und §3.8 nennen gedeckte Befunde. |

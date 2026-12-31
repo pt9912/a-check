@@ -222,7 +222,7 @@ func TestEvaluateBuild_OneLineOnce(t *testing.T) {
 		for _, s := range syms {
 			f.Imports = append(f.Imports, Import{Symbol: s, Line: 2, Pre: true})
 		}
-		fs, err := EvaluateBuild(m, []FileImports{f})
+		fs, err := EvaluateBuild(m, []FileImports{f}, nil)
 		if err != nil || len(fs) != 1 || fs[0].Symbol != "org.sql:a" || fs[0].ID != "T-1" {
 			t.Errorf("%v: %+v %v", syms, fs, err)
 		}
@@ -248,7 +248,7 @@ func TestEvaluateBuild_FirstDeclaredStays(t *testing.T) {
 		for _, ids := range [][2]string{{"Z", "A"}, {"A", "Z"}, {"Z", ""}, {"", "A"}, {"Z", "Z"}, {"", ""}} {
 			m := Model{Layers: []Layer{{Name: "web", Globs: []string{"web/**"}, Role: "adapter"}},
 				Techs: []Tech{entry("", ids[0]), entry("regex", ids[1])}, CompositionRoot: root}
-			fs, err := EvaluateBuild(m, []FileImports{f})
+			fs, err := EvaluateBuild(m, []FileImports{f}, nil)
 			if err != nil || len(fs) != 1 || fs[0].ID != ids[0] || fs[0].Symbol != "org.sql:x" {
 				t.Errorf("root %q, %q: %+v %v", root, ids, fs, err)
 			}

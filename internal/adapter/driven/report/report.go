@@ -1,7 +1,7 @@
 // Package report is the reporting adapter (ARC-005): in the text form it renders
 // findings on stdout and a per-rule summary on stderr, in the forms json and
 // junit the whole document on stdout, and it yields the finding exit code
-// (0 = none, 1 = at least one finding) per SPEC-CLI-001. Exit code 2
+// (0 = none open, 1 = at least one open finding) per SPEC-CLI-001. Exit code 2
 // (usage/config error) is owned by the composition root (ARC-006).
 package report
 
@@ -35,17 +35,25 @@ func (a Adapter) Report(r core.Report) int {
 	default:
 		a.reportText(r)
 	}
-	return exitCode(r.Findings)
+	return exitCode(open(r))
 }
 
 func (a Adapter) reportText(r core.Report) {
 	for _, f := range r.Findings {
-		writef(a.out, "%s\n", findingLine(r, f))
+		covered := ""
+		if f.Exception != "" {
+			covered = " [" + coveredBy(r, f) + "]"
+		}
+		writef(a.out, "%s%s\n", findingLine(r, f), covered)
 	}
-	for _, c := range countRules(r.Findings) {
+	left := open(r)
+	for _, c := range countRules(left) {
 		writef(a.err, "%s: %d\n", c.Rule, c.Count)
 	}
-	writef(a.err, "gesamt: %d Befund(e)\n", len(r.Findings))
+	writef(a.err, "gesamt: %d Befund(e)\n", len(left))
+	if x := r.Exceptions; x != nil {
+		writef(a.err, "ausnahmen: %d deklariert, %d Befund(e) gedeckt, Stichtag %s\n", len(x.Entries), len(r.Findings)-len(left), x.Today)
+	}
 }
 
 func exitCode(findings []core.Finding) int {

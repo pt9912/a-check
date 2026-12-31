@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/pt9912/a-check/internal/adapter/driven/config"
 	"github.com/pt9912/a-check/internal/adapter/driven/extract"
@@ -116,8 +117,12 @@ func printVersion(fs *flag.FlagSet, out, errw io.Writer) int {
 }
 
 // Run parses args, runs the architecture check and returns the process exit
-// code: 0 (no finding), 1 (findings), 2 (usage/config error).
-func Run(args []string, out, errw io.Writer) int {
+// code: 0 (no open finding), 1 (open findings), 2 (usage/config error).
+func Run(args []string, out, errw io.Writer) int { return RunAt(args, time.Now, out, errw) }
+
+// RunAt is Run with the system clock as a value. now is called only for a scan
+// whose configuration carries exceptions and without --today (ADR-0056 point 3).
+func RunAt(args []string, now func() time.Time, out, errw io.Writer) int {
 	fs := flag.NewFlagSet("a-check", flag.ContinueOnError)
 	fs.SetOutput(errw)
 	fs.Usage = func() { usage(fs, errw) }
@@ -126,6 +131,7 @@ func Run(args []string, out, errw io.Writer) int {
 	printGraph := fs.Bool("print-graph", false, "Architektur-Graph (Mermaid) aus .a-check.yml ausgeben (read-only, kein Scan)")
 	showVersion := fs.Bool("version", false, "Version ausgeben (steht allein, kein Scan)")
 	format := fs.String("format", core.FormatText, "`Form` des Berichts: text, json oder junit (vor dem Pfad; nicht neben --version oder --print-*)")
+	today := fs.String("today", "", "`Stichtag` JJJJ-MM-TT für exceptions (Default: heute in UTC; vor dem Pfad; nicht neben --version oder --print-*)")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
@@ -135,7 +141,8 @@ func Run(args []string, out, errw io.Writer) int {
 	if *showVersion || versionAfterPath(fs) {
 		return printVersion(fs, out, errw)
 	}
-	if err := checkFormat(fs, *format, *printConfig || *printMk || *printGraph); err != nil {
+	printMode := *printConfig || *printMk || *printGraph
+	if err := errors.Join(checkFormat(fs, *format, printMode), checkToday(fs, *today, printMode)); err != nil {
 		_, _ = fmt.Fprintf(errw, "a-check: %v\n", err)
 		return 2
 	}
@@ -150,24 +157,19 @@ func Run(args []string, out, errw io.Writer) int {
 	if *printGraph {
 		return runGraph(fs, out, errw)
 	}
-	return runScan(fs, *format, out, errw)
+	day := func() string { return *today }
+	if *today == "" {
+		day = func() string { return now().UTC().Format(config.DayLayout) }
+	}
+	return runScan(fs, *format, day, out, errw)
 }
 
 // checkFormat rejects the usage errors of --format (SPEC-CLI-001) before any
 // output: a --format behind the path, which the flag parser does not evaluate;
 // --format next to a print mode, with any value; an unknown value.
 func checkFormat(fs *flag.FlagSet, value string, printMode bool) error {
-	if fs.NArg() > 1 {
-		for _, a := range fs.Args()[1:] {
-			if name, _, _ := strings.Cut(a, "="); name == "--format" || name == "-format" {
-				return errors.New("--format steht vor dem Pfad")
-			}
-		}
-	}
-	given := false
-	fs.Visit(func(f *flag.Flag) { given = given || f.Name == "format" })
-	if given && printMode {
-		return errors.New("--format gilt nur für den Scan, nicht neben --print-config, --print-mk oder --print-graph")
+	if _, err := scanFlag(fs, "format", printMode); err != nil {
+		return err
 	}
 	if !slices.Contains([]string{core.FormatText, core.FormatJSON, core.FormatJUnit}, value) {
 		return fmt.Errorf("--format %q ungültig (text, json oder junit)", value)
@@ -175,8 +177,40 @@ func checkFormat(fs *flag.FlagSet, value string, printMode bool) error {
 	return nil
 }
 
+// checkToday rejects the usage errors of --today, the same as those of --format;
+// its value is checked with and without exceptions.
+func checkToday(fs *flag.FlagSet, value string, printMode bool) error {
+	given, err := scanFlag(fs, "today", printMode)
+	if err != nil {
+		return err
+	}
+	if given && !config.ValidDay(value) {
+		return fmt.Errorf("--today %q ist kein Kalendertag der Form JJJJ-MM-TT", value)
+	}
+	return nil
+}
+
+// scanFlag reports whether the flag name is given; it is an error behind the
+// path, which the flag parser does not evaluate, and next to a print mode.
+func scanFlag(fs *flag.FlagSet, name string, printMode bool) (bool, error) {
+	if fs.NArg() > 1 {
+		for _, a := range fs.Args()[1:] {
+			if n, _, _ := strings.Cut(a, "="); n == "--"+name || n == "-"+name {
+				return false, fmt.Errorf("--%s steht vor dem Pfad", name)
+			}
+		}
+	}
+	given := false
+	fs.Visit(func(f *flag.Flag) { given = given || f.Name == name })
+	if given && printMode {
+		return false, fmt.Errorf("--%s gilt nur für den Scan, nicht neben --print-config, --print-mk oder --print-graph", name)
+	}
+	return given, nil
+}
+
 // runScan is the default mode: load the config, scan, report in the given form.
-func runScan(fs *flag.FlagSet, format string, out, errw io.Writer) int {
+// today yields the reference day; it is asked only for exceptions.
+func runScan(fs *flag.FlagSet, format string, today func() string, out, errw io.Writer) int {
 	root := "/src"
 	if fs.NArg() > 0 {
 		root = fs.Arg(0)
@@ -186,7 +220,12 @@ func runScan(fs *flag.FlagSet, format string, out, errw io.Writer) int {
 		_, _ = fmt.Fprintf(errw, "a-check: %v\n", err)
 		return 2
 	}
-	res, err := scan(root, m)
+	day := ""
+	if len(m.Exceptions) > 0 {
+		day = today()
+	}
+	ex := core.NewExceptionRun(m.Exceptions, day)
+	res, err := scan(root, m, ex)
 	if err != nil {
 		_, _ = fmt.Fprintf(errw, "a-check: %v\n", err)
 		return 2
@@ -196,6 +235,7 @@ func runScan(fs *flag.FlagSet, format string, out, errw io.Writer) int {
 	code := report.New(out, errw).Report(core.Report{
 		Format: format, IDs: m.HasIDs(), Findings: res.findings,
 		Scanned: core.ScannedOf(m, res.files, res.buildFiles, stats), Notices: notices.list(),
+		Exceptions: ex.Report(res.findings),
 	})
 	if format == core.FormatText {
 		notices.writeText(errw)
@@ -217,8 +257,9 @@ type scanResult struct {
 // ambiguity, a shapes or build_edges glob without a file, an unsplittable file).
 // shapes judges named files, not imports (AC-FA-RULE-012); build edges run the
 // import rules on their own file list (ADR-0046 point 5). All findings join and
-// get the one total order (SPEC-DET-001).
-func scan(root string, m core.Model) (scanResult, error) {
+// get the one total order (SPEC-DET-001). ex covers findings after every rule ran
+// and before the ids are assigned (ADR-0056 point 1).
+func scan(root string, m core.Model, ex *core.ExceptionRun) (scanResult, error) {
 	ext := extract.New()
 	files, err := ext.Extract(root, m)
 	if err != nil {
@@ -237,7 +278,7 @@ func scan(root string, m core.Model) (scanResult, error) {
 		return scanResult{}, err
 	}
 	buildFiles, buildNotes := core.BuildImports(m, build)
-	buildFindings, err := core.EvaluateBuild(m, buildFiles)
+	buildFindings, err := core.EvaluateBuild(m, buildFiles, ex)
 	if err != nil {
 		return scanResult{}, err
 	}
@@ -248,6 +289,8 @@ func scan(root string, m core.Model) (scanResult, error) {
 	findings = append(findings, core.EvaluateShapes(m, shapes, ".a-check.yml")...)
 	findings = append(findings, core.CoverageFindings(m, append(append([]core.FileImports{}, files...), buildFiles...))...)
 	findings = append(findings, core.RootFindings(m, files, ".a-check.yml")...)
+	ex.Cover(findings)
+	findings = append(findings, ex.Findings(".a-check.yml")...)
 	core.AssignIDs(m, findings) // after the evaluation and its dedupe (ADR-0055 point 3)
 	core.SortFindings(findings)
 	return scanResult{files: files, buildFiles: buildFiles, buildNotes: buildNotes, textNotes: textNotes, findings: findings}, nil
@@ -527,6 +570,15 @@ forbidden_constructs:             # Schicht -> verbotene Text-Muster, an jeder R
 # rule_ids:                       # optional: eigene Kennung je Befund (AC-FA-CONF-003/ADR-0055); der erste
 #   - {from: adapter, to: adapter, id: R-03}  # passende Eintrag gilt. from/to: Schicht, sonst Rolle;
 #   - {rule: port-impurity, id: R-11}         # id geht auch an tech-, constructs- und shapes-Eintraegen.
+# exceptions:                     # optional: Befund befristet hinnehmen (AC-FA-CONF-004/ADR-0056) — er bleibt
+#   - id: EX-1                    #   sichtbar und zaehlt nicht; abgelaufen oder ohne Treffer ist ein Befund.
+#     rule: app-impurity
+#     scope: "app/legacy/Leak.kt" #   Datei-Glob, so eng wie moeglich; optional dazu symbol oder pattern
+#     owner: team-orders
+#     reason: "Umbau auf den Port laeuft"
+#     approved_by: architektur
+#     expires: 2027-01-31         #   letzter Tag, an dem sie gilt (Stichtag: --today, sonst heute in UTC)
+#     # ref: "#4711"              #   optional: Vorgang, der sie aufloest
 # shapes:                         # optional: Sollform je Datei (AC-FA-RULE-012/ADR-0041) — in der
 #   - files: ["domain/build.gradle.kts"]  # Datei steht nur, was allow nennt; jede andere Anweisung
 #     dialect: kotlin             #   ist ein Befund shape-unlisted. Kommentare, Leerraum und

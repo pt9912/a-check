@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="a-check" tests="25" failures="24">
+  <testsuite name="a-check" tests="25" failures="24">
+    <testcase classname="a-check" name="Scan">
+      <system-out>{"scanned":{"files":11,"layers":8,"imports":14,"resolved_imports":10,"build_files":0,"build_dependencies":0,"resolved_build_dependencies":0}}
+</system-out>
+    </testcase>
+    <testcase classname="a-check.shape-unused" name=".a-check.yml:28: literal: never()" file=".a-check.yml">
+      <failure type="shape-unused" message="literal: never()">.a-check.yml:28: shape-unused: literal: never()</failure>
+    </testcase>
+    <testcase classname="a-check.root-unmatched" name=".a-check.yml:36: resolution.kotlin: unter dem roots-Eintrag gone liegt keine gescannte Datei" file=".a-check.yml">
+      <failure type="root-unmatched" message="resolution.kotlin: unter dem roots-Eintrag gone liegt keine gescannte Datei">.a-check.yml:36: root-unmatched: resolution.kotlin: unter dem roots-Eintrag gone liegt keine gescannte Datei</failure>
+    </testcase>
+    <testcase classname="a-check.shape-unlisted" name="l.kts:2: b()" file="l.kts">
+      <failure type="shape-unlisted" message="b()">l.kts:2: shape-unlisted: b()</failure>
+    </testcase>
+    <testcase classname="a-check.layer-unassigned" name="loose/A.kt:1: Datei liegt in keiner Schicht" file="loose/A.kt">
+      <failure type="layer-unassigned" message="Datei liegt in keiner Schicht">loose/A.kt:1: layer-unassigned: Datei liegt in keiner Schicht</failure>
+    </testcase>
+    <testcase classname="a-check.port-locality" name="src/app/billing/Bill.kt:3: app außerhalb Port-Scope src/app/orders: dev.example.app.orders.ports.Out" file="src/app/billing/Bill.kt">
+      <failure type="port-locality" message="app außerhalb Port-Scope src/app/orders: dev.example.app.orders.ports.Out">src/app/billing/Bill.kt:3: port-locality: app außerhalb Port-Scope src/app/orders: dev.example.app.orders.ports.Out</failure>
+    </testcase>
+    <testcase classname="a-check.app-impurity" name="src/app/orders/Place.kt:3: Application importiert dev.example.db.Repo" file="src/app/orders/Place.kt">
+      <failure type="app-impurity" message="Application importiert dev.example.db.Repo">src/app/orders/Place.kt:3: app-impurity: Application importiert dev.example.db.Repo</failure>
+    </testcase>
+    <testcase classname="a-check.app-impurity" name="src/app/orders/Place.kt:4: Application importiert java.sql.Connection" file="src/app/orders/Place.kt">
+      <failure type="app-impurity" message="Application importiert java.sql.Connection">src/app/orders/Place.kt:4: app-impurity: Application importiert java.sql.Connection</failure>
+    </testcase>
+    <testcase classname="a-check.lateral-slice" name="src/app/orders/Place.kt:5: app-Slice importiert fremde Slice dev.example.app.billing.Bill" file="src/app/orders/Place.kt">
+      <failure type="lateral-slice" message="app-Slice importiert fremde Slice dev.example.app.billing.Bill">src/app/orders/Place.kt:5: lateral-slice: app-Slice importiert fremde Slice dev.example.app.billing.Bill</failure>
+    </testcase>
+    <testcase classname="a-check.cycle" name="src/db/Repo.kt:3: Zyklus db -&gt; in -&gt; db (db -&gt; in: src/db/Repo.kt:3; in -&gt; db: src/in/Api.kt:3)" file="src/db/Repo.kt">
+      <failure type="cycle" message="Zyklus db -&gt; in -&gt; db (db -&gt; in: src/db/Repo.kt:3; in -&gt; db: src/in/Api.kt:3)">src/db/Repo.kt:3: cycle: Zyklus db -&gt; in -&gt; db (db -&gt; in: src/db/Repo.kt:3; in -&gt; db: src/in/Api.kt:3)</failure>
+    </testcase>
+    <testcase classname="a-check.port-direction-mismatch" name="src/db/Repo.kt:3: db (driven) -&gt; in (inbound): dev.example.in.Api" file="src/db/Repo.kt">
+      <failure type="port-direction-mismatch" message="db (driven) -&gt; in (inbound): dev.example.in.Api">src/db/Repo.kt:3: port-direction-mismatch: db (driven) -&gt; in (inbound): dev.example.in.Api</failure>
+    </testcase>
+    <testcase classname="a-check.core-impurity" name="src/dom/Order.kt:3: Kern importiert dev.example.app.orders.Place" file="src/dom/Order.kt">
+      <failure type="core-impurity" message="Kern importiert dev.example.app.orders.Place">src/dom/Order.kt:3: core-impurity: Kern importiert dev.example.app.orders.Place</failure>
+    </testcase>
+    <testcase classname="a-check.forbidden-construct" name="src/dom/Order.kt:6: verbotenes Konstrukt: Unsafe" file="src/dom/Order.kt">
+      <failure type="forbidden-construct" message="verbotenes Konstrukt: Unsafe">src/dom/Order.kt:6: forbidden-construct: verbotenes Konstrukt: Unsafe</failure>
+    </testcase>
+    <testcase classname="a-check.cycle" name="src/extra/E.kt:3: Zyklus extra -&gt; misc -&gt; extra (extra -&gt; misc: src/extra/E.kt:3; misc -&gt; extra: src/misc/M.kt:3)" file="src/extra/E.kt">
+      <failure type="cycle" message="Zyklus extra -&gt; misc -&gt; extra (extra -&gt; misc: src/extra/E.kt:3; misc -&gt; extra: src/misc/M.kt:3)">src/extra/E.kt:3: cycle: Zyklus extra -&gt; misc -&gt; extra (extra -&gt; misc: src/extra/E.kt:3; misc -&gt; extra: src/misc/M.kt:3)</failure>
+    </testcase>
+    <testcase classname="a-check.port-impurity" name="src/in/Api.kt:3: Port importiert dev.example.db.Repo" file="src/in/Api.kt">
+      <failure type="port-impurity" message="Port importiert dev.example.db.Repo">src/in/Api.kt:3: port-impurity: Port importiert dev.example.db.Repo</failure>
+    </testcase>
+    <testcase classname="a-check.port-impurity" name="src/in/Api.kt:5: verbotenes Konstrukt: Impl" file="src/in/Api.kt">
+      <failure type="port-impurity" message="verbotenes Konstrukt: Impl">src/in/Api.kt:5: port-impurity: verbotenes Konstrukt: Impl</failure>
+    </testcase>
+    <testcase classname="a-check.tech-leak" name="src/main/Main.kt:3: Tech java.sql außerhalb src/db (composition_root: forbid)" file="src/main/Main.kt">
+      <failure type="tech-leak" message="Tech java.sql außerhalb src/db (composition_root: forbid)">src/main/Main.kt:3: tech-leak: Tech java.sql außerhalb src/db (composition_root: forbid)</failure>
+    </testcase>
+    <testcase classname="a-check.import-unlisted" name="src/misc/M.kt:4: Schicht misc erlaubt java.math.BigDecimal nicht (allowed_imports)" file="src/misc/M.kt">
+      <failure type="import-unlisted" message="Schicht misc erlaubt java.math.BigDecimal nicht (allowed_imports)">src/misc/M.kt:4: import-unlisted: Schicht misc erlaubt java.math.BigDecimal nicht (allowed_imports)</failure>
+    </testcase>
+    <testcase classname="a-check.lateral-adapter" name="src/web/Page.kt:3: Adapter importiert anderen Adapter dev.example.db.Repo" file="src/web/Page.kt">
+      <failure type="lateral-adapter" message="Adapter importiert anderen Adapter dev.example.db.Repo">src/web/Page.kt:3: lateral-adapter: Adapter importiert anderen Adapter dev.example.db.Repo</failure>
+    </testcase>
+    <testcase classname="a-check.tech-leak" name="src/web/Page.kt:4: Tech java.sql außerhalb src/db" file="src/web/Page.kt">
+      <failure type="tech-leak" message="Tech java.sql außerhalb src/db">src/web/Page.kt:4: tech-leak: Tech java.sql außerhalb src/db</failure>
+    </testcase>
+    <testcase classname="a-check.wrong-direction" name="src/web/Page.kt:5: web -&gt; dom (dev.example.dom.Order)" file="src/web/Page.kt">
+      <failure type="wrong-direction" message="web -&gt; dom (dev.example.dom.Order)">src/web/Page.kt:5: wrong-direction: web -&gt; dom (dev.example.dom.Order)</failure>
+    </testcase>
+    <testcase classname="a-check.implements" name="src/web/Page.kt:7: Page implementiert dev.example.dom.Order aus dom (web)" file="src/web/Page.kt">
+      <failure type="implements" message="Page implementiert dev.example.dom.Order aus dom (web)">src/web/Page.kt:7: implements: Page implementiert dev.example.dom.Order aus dom (web)</failure>
+    </testcase>
+    <testcase classname="a-check.construct-leak" name="src/web/Page.kt:8: Konstrukt ba[rz] außerhalb src/db, Treffer: bar" file="src/web/Page.kt">
+      <failure type="construct-leak" message="Konstrukt ba[rz] außerhalb src/db, Treffer: bar">src/web/Page.kt:8: construct-leak: Konstrukt ba[rz] außerhalb src/db, Treffer: bar</failure>
+    </testcase>
+    <testcase classname="a-check.construct-leak" name="src/web/Page.kt:8: Konstrukt bar außerhalb src/db" file="src/web/Page.kt">
+      <failure type="construct-leak" message="Konstrukt bar außerhalb src/db">src/web/Page.kt:8: construct-leak: Konstrukt bar außerhalb src/db</failure>
+    </testcase>
+    <testcase classname="a-check.shape-differs" name="x.kts:1: c() (erwartet: a())" file="x.kts">
+      <failure type="shape-differs" message="c() (erwartet: a())">x.kts:1: shape-differs: c() (erwartet: a())</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

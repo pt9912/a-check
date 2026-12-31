@@ -138,6 +138,7 @@ type yamlConfig struct {
 	QualifiedNames  yaml.Node                 `yaml:"qualified_names"` // voll qualifizierte Namen als Kanten (ADR-0050); roh wie cycles
 	Implements      yaml.Node                 `yaml:"implements"`      // Herkunft implementierter Schnittstellen (ADR-0050); roh, damit eine leere Liste ein Fehler ist
 	RuleIDs         yaml.Node                 `yaml:"rule_ids"`        // Kennungen je Befund (ADR-0055); roh, damit leer und null ein Fehler sind
+	Exceptions      yaml.Node                 `yaml:"exceptions"`      // befristete Ausnahmen (ADR-0056); roh wie rule_ids
 }
 
 // decodeImplementsEntry decodes one implements entry strictly by hand —
@@ -359,7 +360,7 @@ func decodeOptionalBlocks(m *core.Model, yc yamlConfig, path string) error {
 }
 
 // decodeSwitches reads the top-level switches cycles (ADR-0048) and
-// qualified_names (ADR-0050), implements and rule_ids — apart from decodeOptionalBlocks for the same
+// qualified_names (ADR-0050), implements, rule_ids and exceptions — apart from decodeOptionalBlocks for the same
 // reason that one is apart from Load: the lint profile's branch ceiling.
 func decodeSwitches(m *core.Model, yc yamlConfig, path string) error {
 	if yc.Cycles.Kind != 0 {
@@ -382,7 +383,10 @@ func decodeSwitches(m *core.Model, yc yamlConfig, path string) error {
 	if err := decodeImplements(m, yc.Implements, yc.Languages, path); err != nil {
 		return err
 	}
-	return decodeRuleIDs(m, yc.RuleIDs, path)
+	if err := decodeRuleIDs(m, yc.RuleIDs, path); err != nil {
+		return err
+	}
+	return decodeExceptions(m, yc.Exceptions, path)
 }
 
 // decodeImplements reads implements (AC-FA-RULE-015, ADR-0050 point 6): a

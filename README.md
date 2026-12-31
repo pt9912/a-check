@@ -48,7 +48,8 @@ Every finding names the file, line, rule and reason; exit codes: `0` clean, `1` 
 `2` usage/config error
 ([AC-FA-CLI-001](spec/lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes)).
 With `rule_ids`, findings also carry your project's own rule ids plus source and target layer
-([AC-FA-CONF-003](spec/lastenheft.md#ac-fa-conf-003)).
+([AC-FA-CONF-003](spec/lastenheft.md#ac-fa-conf-003)). With `exceptions`, a violation is accepted until an expiry date;
+it stays visible in the report ([AC-FA-CONF-004](spec/lastenheft.md#ac-fa-conf-004)).
 
 ## What can I do today?
 

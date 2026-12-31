@@ -48,7 +48,7 @@ func itoaT(i int) string { return strconv.Itoa(i) }
 func evalBuild(t *testing.T, m Model, scan BuildScan) ([]string, []LimitNote) {
 	t.Helper()
 	files, notes := BuildImports(m, scan)
-	fs, err := EvaluateBuild(m, files)
+	fs, err := EvaluateBuild(m, files, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

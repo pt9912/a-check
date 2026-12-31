@@ -387,9 +387,12 @@ func sortFindings(fs []Finding) {
 	})
 }
 
-// fieldsBefore compares the fields after Msg: ID, Source, Target, Symbol,
+// fieldsBefore compares the fields after Msg: open before covered, then ID, Source, Target, Symbol,
 // Pattern, Match.
 func fieldsBefore(a, b Finding) bool {
+	if (a.Exception == "") != (b.Exception == "") {
+		return a.Exception == ""
+	}
 	x := [...]string{a.ID, a.Source, a.Target, a.Symbol, a.Pattern, a.Match}
 	y := [...]string{b.ID, b.Source, b.Target, b.Symbol, b.Pattern, b.Match}
 	for i := range x {

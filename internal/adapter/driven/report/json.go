@@ -11,8 +11,8 @@ import (
 // or renamed field or a changed meaning raises the number (SPEC-CLI-001).
 const schema = "a-check-report/1"
 
-// The struct fields below are the key order of the document; every key is always
-// present.
+// The struct fields below are the key order of the document; every key but
+// exceptions is always present.
 type jsonReport struct {
 	Schema   string        `json:"schema"`
 	ExitCode int           `json:"exit_code"`
@@ -20,6 +20,8 @@ type jsonReport struct {
 	Summary  jsonSummary   `json:"summary"`
 	Findings []jsonFinding `json:"findings"`
 	Notices  []any         `json:"notices"`
+
+	Exceptions *jsonExceptionBlock `json:"exceptions,omitempty"`
 }
 
 type jsonScanned struct {
@@ -95,19 +97,26 @@ type (
 )
 
 func (a Adapter) reportJSON(r core.Report) {
+	left := open(r)
 	doc := jsonReport{
 		Schema:   schema,
-		ExitCode: exitCode(r.Findings),
+		ExitCode: exitCode(left),
 		Scanned:  jsonScanned(r.Scanned),
-		Summary:  jsonSummary{Total: len(r.Findings), Rules: countRules(r.Findings)},
-		Findings: make([]jsonFinding, 0, len(r.Findings)),
+		Summary:  jsonSummary{Total: len(left), Rules: countRules(left)},
+		Findings: make([]jsonFinding, 0, len(left)),
 		Notices:  jsonNotices(r.Notices),
+
+		Exceptions: exceptionBlock(r),
 	}
-	for _, f := range r.Findings {
-		doc.Findings = append(doc.Findings, jsonFinding{Rule: f.Rule, ID: f.ID, File: f.Path, Line: f.Line,
-			SourceLayer: f.Source, TargetLayer: f.Target, Symbol: f.Symbol, Pattern: f.Pattern, Match: f.Match, Message: f.Msg})
+	for _, f := range left {
+		doc.Findings = append(doc.Findings, jsonFindingOf(f))
 	}
 	writef(a.out, "%s", encode(doc, "  "))
+}
+
+func jsonFindingOf(f core.Finding) jsonFinding {
+	return jsonFinding{Rule: f.Rule, ID: f.ID, File: f.Path, Line: f.Line,
+		SourceLayer: f.Source, TargetLayer: f.Target, Symbol: f.Symbol, Pattern: f.Pattern, Match: f.Match, Message: f.Msg}
 }
 
 func jsonNotices(ns []core.Notice) []any {

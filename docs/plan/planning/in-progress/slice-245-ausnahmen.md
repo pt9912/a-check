@@ -6,11 +6,11 @@ wechselt nur durch `git mv` (`make slice-mv`).
 
 **Welle:** [welle-22-ausnahmen](../welle-22-ausnahmen.md)
 
-**Bezug:** GitHub-Issue #13; die Anforderung und ADR aus slice-244.
+**Bezug:** GitHub-Issue #13; [AC-FA-CONF-004](../../../../spec/lastenheft.md#ac-fa-conf-004), [ADR-0056](../../adr/0056-befristete-ausnahmen.md).
 
 **Berührte Spec-Stellen:** [SPEC-CONF-001](../../../../spec/spezifikation.md#spec-conf-001--konfigurationsschema), [SPEC-CLI-001](../../../../spec/spezifikation.md#spec-cli-001--aufruf-scan-wurzel-und-exit-codes), [SPEC-RULE-001](../../../../spec/spezifikation.md#spec-rule-001--regel-auswertung) — nachgezogen, wo die Umsetzung präzisiert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), im Auftrag des Maintainers pt9912.
 
 **Autor:** Claude. **Datum:** 2026-12-01.
 

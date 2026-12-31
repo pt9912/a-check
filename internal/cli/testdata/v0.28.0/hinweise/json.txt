@@ -1,0 +1,135 @@
+{
+  "schema": "a-check-report/1",
+  "exit_code": 1,
+  "scanned": {
+    "files": 6,
+    "layers": 4,
+    "imports": 3,
+    "resolved_imports": 0,
+    "build_files": 1,
+    "build_dependencies": 0,
+    "resolved_build_dependencies": 0
+  },
+  "summary": {
+    "total": 4,
+    "rules": [
+      {
+        "rule": "construct-leak",
+        "count": 1
+      },
+      {
+        "rule": "core-impurity",
+        "count": 1
+      },
+      {
+        "rule": "port-impurity",
+        "count": 1
+      },
+      {
+        "rule": "tech-leak",
+        "count": 1
+      }
+    ]
+  },
+  "findings": [
+    {
+      "rule": "port-impurity",
+      "id": "",
+      "file": "app/orders/ports/inbound/In.kt",
+      "line": 3,
+      "source_layer": "ports",
+      "target_layer": "",
+      "symbol": "",
+      "pattern": "Impl",
+      "match": "",
+      "message": "verbotenes Konstrukt: Impl"
+    },
+    {
+      "rule": "core-impurity",
+      "id": "",
+      "file": "domain/Order.kt",
+      "line": 3,
+      "source_layer": "domain",
+      "target_layer": "",
+      "symbol": "java.sql.Connection",
+      "pattern": "",
+      "match": "",
+      "message": "Kern importiert java.sql.Connection"
+    },
+    {
+      "rule": "tech-leak",
+      "id": "",
+      "file": "web/Page.kt",
+      "line": 3,
+      "source_layer": "web",
+      "target_layer": "",
+      "symbol": "java.sql.Connection",
+      "pattern": "java.sql",
+      "match": "",
+      "message": "Tech java.sql außerhalb adapters/db"
+    },
+    {
+      "rule": "construct-leak",
+      "id": "",
+      "file": "web/page.ts",
+      "line": 2,
+      "source_layer": "web",
+      "target_layer": "",
+      "symbol": "",
+      "pattern": "danger",
+      "match": "",
+      "message": "Konstrukt danger außerhalb adapters/db"
+    }
+  ],
+  "notices": [
+    {
+      "kind": "coverage",
+      "file": "loose/A.kt"
+    },
+    {
+      "kind": "heuristic-limit",
+      "file": "web/page.ts",
+      "line": 1,
+      "form": "relativer Pfad, den der Auflösungs-Modus \"path\" nicht auflöst"
+    },
+    {
+      "kind": "text-model",
+      "file": "web/Page.kt",
+      "line": 5,
+      "form": "Schnittstelle mehrdeutig (dev.example.Clock)"
+    },
+    {
+      "kind": "strings",
+      "file": "web/page.ts",
+      "line": 2,
+      "form": "Zeichenketten in typescript nicht erkannt"
+    },
+    {
+      "kind": "build",
+      "file": "web/build.gradle.kts",
+      "line": 2,
+      "form": "Versionskatalog (libs.…)"
+    },
+    {
+      "kind": "resolution",
+      "layer": "domain",
+      "files": 1,
+      "symbols": 1
+    },
+    {
+      "kind": "resolution",
+      "layer": "web",
+      "files": 2,
+      "symbols": 2
+    },
+    {
+      "kind": "port-scope",
+      "glob": "app/orders/ports/inbound/**",
+      "scope": "app/orders/ports",
+      "cause": "direction",
+      "layers": [
+        "ports"
+      ]
+    }
+  ]
+}

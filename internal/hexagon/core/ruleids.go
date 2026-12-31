@@ -26,7 +26,7 @@ func ruleLayers(rule string) (source, target, ok bool) {
 		return true, true, true
 	case "import-unlisted", "forbidden-construct", "construct-leak", "shape-unlisted", "shape-differs":
 		return true, false, true
-	case "shape-unused", "layer-unassigned", "root-unmatched":
+	case "shape-unused", "layer-unassigned", "root-unmatched", "exception-expired", "exception-unused":
 		return false, false, true
 	}
 	return false, false, false

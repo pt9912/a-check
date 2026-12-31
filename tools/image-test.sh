@@ -21,6 +21,8 @@
 #                 Container; hinter dem Pfad Exit 2 (AC-FA-CLI-005). Mit python3
 #                 auf dem Host liest Expat das XML und json das JSON; fehlt es,
 #                 steht eine WARNUNG.
+#   (6) Ausnahme: `--today` am letzten Tag → gedeckt, Exit 0, am Tag danach Exit 1;
+#                 nativ == Container, auch ohne den Schalter (AC-FA-CONF-004).
 #
 # „Nativ" in einem Docker-only-Repo: das statische Binary wird aus dem Image
 # extrahiert (docker cp) und direkt ausgeführt — kein Host-Go (AGENTS §3.1).
@@ -229,4 +231,21 @@ fo_p=0; docker run --rm --network none -v "$WORK/fix":/src:ro "$IMG" /src --form
 [ "$fo_p" -eq 2 ] && [ ! -s "$WORK/fo.p.out" ] || fail "--format hinter dem Pfad: Exit $fo_p, want 2 und leeres stdout"
 echo "image-test: (5) AC-FA-CLI-005 — --format json|junit nativ == Container, stderr leer, Exit 1; hinter dem Pfad Exit 2"
 
-echo "image-test: OK — AC-FA-DIST-001 + AC-FA-CLI-002 + AC-FA-CLI-005 + AC-QA-02-Akzeptanz erfüllt"
+# --- (6) AC-FA-CONF-004: exceptions mit --today, nativ == Container ---------
+cp -r "$WORK/fix" "$WORK/exc"
+cat >>"$WORK/exc/.a-check.yml" <<'YML'
+exceptions:
+  - {id: EX-1, rule: core-impurity, scope: "**", owner: o, reason: r, approved_by: a, expires: 2027-01-31}
+YML
+for want in "2027-01-31 0" "2027-02-01 1"; do
+  day="${want% *}"; ex_n=0; ex_c=0
+  "$WORK/a-check" --today "$day" "$WORK/exc" >"$WORK/ex.n.out" 2>"$WORK/ex.n.err" || ex_n=$?
+  docker run --rm --network none -v "$WORK/exc":/src:ro "$IMG" --today "$day" /src >"$WORK/ex.c.out" 2>"$WORK/ex.c.err" || ex_c=$?
+  [ "$ex_n" -eq "${want#* }" ] && [ "$ex_c" -eq "$ex_n" ] || fail "--today $day: Exit nativ $ex_n, Container $ex_c, want ${want#* }"
+  cmp -s "$WORK/ex.n.out" "$WORK/ex.c.out" && cmp -s "$WORK/ex.n.err" "$WORK/ex.c.err" || fail "--today $day: Ausgabe nativ vs. Container nicht byte-identisch (AC-QA-01)"
+done
+docker run --rm --network none -v "$WORK/exc":/src:ro "$IMG" /src >"$WORK/ex.c" 2>&1 || true
+grep -qE "^ausnahmen: 1 deklariert, [0-9]+ Befund\(e\) gedeckt, Stichtag [0-9]{4}-[0-9]{2}-[0-9]{2}$" "$WORK/ex.c" || fail "ohne --today: Stichtag aus der Uhr fehlt (AC-FA-CONF-004)"
+echo "image-test: (6) AC-FA-CONF-004 — Ausnahme gedeckt bis zum letzten Tag, nativ == Container; Stichtag auch ohne --today"
+
+echo "image-test: OK — AC-FA-DIST-001 + AC-FA-CLI-002 + AC-FA-CLI-005 + AC-FA-CONF-004 + AC-QA-02-Akzeptanz erfüllt"
