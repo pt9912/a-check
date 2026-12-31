@@ -22,8 +22,6 @@ Welle-Datei, nicht hier.
 - [welle-21-befund-datensatz-und-bericht](../welle-21-befund-datensatz-und-bericht.md) — Regel-Kennung und
   Schichten je Befund, Bericht als JSON und JUnit (GitHub-Issues #18, #17).
 
-Nichts in Arbeit.
-
 **Woran gerade gearbeitet wird, sagt `ls docs/plan/planning/in-progress/` — nicht diese
 Datei.** Wellenlose Arbeit erscheint in der Roadmap nicht; ihr Zustand ist die
 Verzeichnis-Position (Baseline-Regelwerk `modul-06-roadmap.md` §Wann Arbeit eine Welle
