@@ -248,4 +248,30 @@ docker run --rm --network none -v "$WORK/exc":/src:ro "$IMG" /src >"$WORK/ex.c" 
 grep -qE "^ausnahmen: 1 deklariert, [0-9]+ Befund\(e\) gedeckt, Stichtag [0-9]{4}-[0-9]{2}-[0-9]{2}$" "$WORK/ex.c" || fail "ohne --today: Stichtag aus der Uhr fehlt (AC-FA-CONF-004)"
 echo "image-test: (6) AC-FA-CONF-004 — Ausnahme gedeckt bis zum letzten Tag, nativ == Container; Stichtag auch ohne --today"
 
+# --- (7) ADR-0025: unlesbarer Ordner neben der files-Suche (SPEC-EXTRACT-001) -
+# Das Image läuft als nonroot; der Ordner mit Modus 700 gehört dem Host-Nutzer.
+mkdir -p "$WORK/zu/app" "$WORK/zu/cache/zu"
+printf 'package app\n' >"$WORK/zu/app/a.go"
+for d in . app; do printf 'plugins { }\n' >"$WORK/zu/$d/build.gradle.kts"; done
+chmod 700 "$WORK/zu/cache/zu"
+zu_scan() { # <Block> <Glob> <Exit> <exclude>: Exit-Code und, bei 2, die Meldung
+  {
+    printf 'version: 1\nlanguages:\n  go: ["**/*.go"]\nlayers:\n  app: ["app/**"]\n  core: ["core/**"]\nedges:\n  - {from: app, to: core}\ncomposition_root: ["build.gradle.kts"]\nexclude: [%s]\n' "$4"
+    case "$1" in
+      shapes)      printf 'shapes:\n  - {files: ["%s"], dialect: kotlin, mode: allow-statements, allow: ["plugins { }"]}\n' "$2" ;;
+      build_edges) printf 'build_edges:\n  dialect: gradle-kotlin\n  files: ["%s"]\n' "$2" ;;
+    esac
+  } >"$WORK/zu/.a-check.yml"
+  zu_c=0; docker run --rm --network none -v "$WORK/zu":/src:ro "$IMG" /src >/dev/null 2>"$WORK/zu.err" || zu_c=$?
+  [ "$zu_c" -eq "$3" ] || fail "unlesbarer Ordner, $1 $2: Exit $zu_c, want $3 (stderr: $(cat "$WORK/zu.err"))"
+  [ "$3" -ne 2 ] || grep -q 'cache/zu: permission denied' "$WORK/zu.err" || fail "unlesbarer Ordner, $1 $2: Meldung nennt den Ordner nicht"
+}
+zu_scan keiner - 2 ''
+zu_scan keiner - 0 '"cache/**"'
+for b in shapes build_edges; do
+  for g in 'build.gradle.kts' 'b*.kts' 'app/build.gradle.kts' 'app/**/*.kts' '*/build.gradle.kts'; do zu_scan "$b" "$g" 0 '"cache/**"'; done
+  for g in '**/build.gradle.kts' '*/*/build.gradle.kts'; do zu_scan "$b" "$g" 2 '"cache/**"'; done
+done
+echo "image-test: (7) unlesbarer Ordner — Exit 2 nur, wo ein files-Glob dort treffen könnte"
+
 echo "image-test: OK — AC-FA-DIST-001 + AC-FA-CLI-002 + AC-FA-CLI-005 + AC-FA-CONF-004 + AC-QA-02-Akzeptanz erfüllt"

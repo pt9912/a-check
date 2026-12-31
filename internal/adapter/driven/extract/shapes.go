@@ -214,10 +214,12 @@ func shapePaths(entry int, root string, globs, exclude []string) ([]string, erro
 	return out, nil
 }
 
-// globFiles lists the regular files matching glob g, walking only the glob's
-// literal directory prefix (the segments before the first wildcard). It does not
-// prune by exclude: an excluded match must be SEEN to be reported as a
-// contradiction. .git is skipped.
+// globFiles lists the regular files matching glob g. It starts at the glob's
+// literal directory prefix (the segments before the first wildcard) and enters
+// only directories that can hold a match (dirCanHoldMatch), so an unreadable
+// directory aborts the run only where a match could be hidden. It does not prune
+// by exclude: an excluded match must be SEEN — shapes reports it as a
+// contradiction, build_edges counts it as a module. .git is skipped.
 func globFiles(root, g string) ([]string, error) {
 	base := literalPrefixDir(g)
 	start := filepath.Join(root, filepath.FromSlash(base))
@@ -237,23 +239,43 @@ func globFiles(root, g string) ([]string, error) {
 		if walkErr != nil {
 			return walkErr
 		}
-		if d.IsDir() {
-			if d.Name() == ".git" {
-				return filepath.SkipDir
-			}
-			return nil
-		}
 		rel, rerr := filepath.Rel(root, p)
 		if rerr != nil {
 			return rerr
 		}
 		rel = filepath.ToSlash(rel)
+		if d.IsDir() {
+			if d.Name() == ".git" || !dirCanHoldMatch(rel, g) {
+				return filepath.SkipDir
+			}
+			return nil
+		}
 		if d.Type().IsRegular() && core.MatchGlobs(rel, []string{g}) {
 			out = append(out, rel)
 		}
 		return nil
 	})
 	return out, werr
+}
+
+// dirCanHoldMatch reports whether some path below the directory rel can match
+// glob g. Up to the first glob segment holding "**", one glob segment matches
+// exactly one path segment; from there on every directory can hold a match. The
+// last glob segment names the file, so it never matches a directory.
+func dirCanHoldMatch(rel, g string) bool {
+	if rel == "." {
+		return true
+	}
+	globs := strings.Split(g, "/")
+	for i, seg := range strings.Split(rel, "/") {
+		if i < len(globs) && strings.Contains(globs[i], "**") {
+			return true
+		}
+		if i >= len(globs)-1 || !core.MatchGlobs(seg, globs[i:i+1]) {
+			return false
+		}
+	}
+	return true
 }
 
 // dirNoSymlink walks the components of the directory rel below root with Lstat.

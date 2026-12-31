@@ -1,6 +1,6 @@
 # Benutzerhandbuch: a-check
 
-**Handbuch-Version:** 1.61 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-31 ·
+**Handbuch-Version:** 1.62 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-31 ·
 **Autor:** pt9912 (Maintainer)
 
 ---
@@ -1315,6 +1315,13 @@ prunen; ein Teil-Muster wie `src/*` schließt nur die direkten Dateien aus und l
 ausgeschlossener unlesbarer Ordner bricht dagegen weiterhin mit Exit-Code 2 ab (kein
 stilles Überspringen, das eine Coverage-Lücke verstecken würde).
 
+Das gilt für den Quelltext-Scan. Die `files`-Globs von `shapes` und `build_edges` suchen
+**ohne** Rücksicht auf `exclude`, aber nur in Verzeichnissen, in denen der Glob treffen kann:
+`settings.gradle.kts` sieht nur in der Wurzel nach, `app/*/build.gradle.kts` nur in `app` und
+den Verzeichnissen direkt darunter. Ein Glob mit `**` sucht ab dieser Stelle überall und bricht darum
+an einem unlesbaren Ordner mit Exit-Code 2 ab, auch wenn `exclude` ihn nennt. Abhilfe steht
+in [Abschnitt 6](#fehler-a-check-bricht-mit-permission-denied-ab).
+
 Ein leerer Glob bricht mit Exit-Code 2 ab; ohne `exclude`-Block wird jede
 `languages`-Glob-Datei gescannt (bisheriges Verhalten). Wer zu breit ausschließt,
 schwächt sein eigenes Gate — die Config ist die deklarierte Wahrheit.
@@ -1556,6 +1563,21 @@ unbekannten Schlüssel; oder es wurde eine unbekannte Option übergeben.
 2. Lesen Sie die Fehlermeldung auf der Fehlerausgabe (sie nennt die Zeile).
 3. Vergleichen Sie mit dem Gerüst aus `--print-config`.
 
+<a id="fehler-a-check-bricht-mit-permission-denied-ab"></a>
+
+### Fehler: a-check bricht mit `permission denied` ab
+
+**Ursache:** Das Image läuft als eigener, unprivilegierter Benutzer. Ein Ordner im Baum, den
+nur Sie lesen dürfen (etwa ein Build-Cache mit Modus 700), ist für ihn gesperrt.
+
+**Lösung:**
+1. Beginnt die Meldung hinter `a-check:` direkt mit `open`, scheitert der Quelltext-Scan: Nehmen Sie den Ordner per `exclude`
+   aus, zum Beispiel `".cache-gradle/**"`.
+2. Nennt sie `shapes[…]` oder `build_edges`, hilft `exclude` nicht: Schreiben Sie den `files`-Glob
+   ohne `**` oder mit festem Verzeichnis davor (`app/**/build.gradle.kts`).
+3. Geht beides nicht, starten Sie den Container mit Ihrem Benutzer:
+   `docker run --rm --network none -u "$(id -u):$(id -g)" -v "$PWD:/src:ro" <a-check-image> /src`.
+
 ### Fehler: a-check findet nichts, obwohl Verstöße erwartet werden
 
 **Ursache:** Die `layers`- oder `languages`-Globs passen nicht auf Ihre Pfade —
@@ -1711,3 +1733,4 @@ und die [Spezifikation](../../spec/spezifikation.md); ein Überblick steht in de
 | 1.59 | 2026-12-31 | §4 neuer Absatz **„Eigene Kennungen je Befund (`rule_ids`, `id`)“**: projekteigene Regel-Nummern über Quellschicht, Zielschicht und Regel oder direkt an `tech`-, `constructs`- und `shapes`-Einträgen; mit mindestens einer Kennung endet jede Befundzeile auf `[id=… quelle=… ziel=…]`, ohne bleibt sie unverändert. §2 nennt das Anhängsel. |
 | 1.60 | 2026-12-31 | Neuer Abschnitt 3.8 **„Den Bericht maschinell auswerten (`--format`)“**: der Bericht als JSON oder JUnit XML mit Prüfmenge, Befunden und ungekürzten Hinweisen, samt CI-Beispiel; ohne den Schalter bleibt die Ausgabe unverändert. |
 | 1.61 | 2026-12-31 | §4 neuer Absatz **„Befristete Ausnahmen (`exceptions`)“**: einen Befund bis zu einem Ablaufdatum hinnehmen, sichtbar und mit Owner, Begründung und Genehmigung; enge Form zuerst, Fälle, in denen eine Ausnahme mehr deckt, Stichtag mit `--today`. §2 und §3.8 nennen gedeckte Befunde. |
+| 1.62 | 2026-12-31 | §4 `exclude`: Die Zusage zu unlesbaren Ordnern gilt für den Quelltext-Scan; `shapes` und `build_edges` suchen nur, wo ihr Glob treffen kann. §6 neuer Fall **`permission denied`**. |
