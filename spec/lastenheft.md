@@ -1004,7 +1004,7 @@ Form derselbe. Das JSON-Dokument trägt
   ([AC-FA-CONF-003](#ac-fa-conf-003)), Symbol, Muster, Treffer und Meldung — immer alle, leer, wo die Regel
   den Wert nicht bestimmt;
 - die **Prüfmenge**: gescannte Dateien, deklarierte Schichten, Importe der Schicht-Dateien und wie viele
-  davon auf eine Schicht auflösen, dasselbe für Build-Dateien;
+  davon auf eine Schicht auflösen, dasselbe für die Abhängigkeiten der Build-Dateien;
 - die **Hinweise**, die der Klartext auf stderr zeigt, als eigene Einträge und **ungekürzt**;
 - eine Schema-Kennung: hinzukommende Felder lassen sie stehen, ein entferntes, umbenanntes oder
   umgedeutetes Feld ändert sie.
@@ -1310,7 +1310,7 @@ Befunde `tech-leak`, `construct-leak` bzw. `shape-*` dieses Eintrags und geht `r
 
 Führt die Konfiguration **mindestens eine** Kennung, trägt **jede** Befundzeile hinter der Meldung
 Kennung, Quell- und Zielschicht in derselben Form; ohne Kennung bleibt die Ausgabe unverändert. Die
-Zuordnung ändert weder, was ein Befund ist, noch den Exit-Code.
+Zuordnung ändert weder, was ein Befund ist, noch ihre Zahl oder den Exit-Code.
 
 **Akzeptanzkriterien:**
 

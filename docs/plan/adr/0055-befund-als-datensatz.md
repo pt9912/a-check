@@ -27,7 +27,7 @@ und JUnit XML, weil der Wortlaut des Klartexts kein Vertrag ist.
 
 **Gemessen (`v0.27.0`):**
 
-- An einer Kopie von `odata-recorder` (Go, neun Schichten) mit fünf eingebauten Verstößen nennen
+- An einer Kopie von `odata-recorder` (Go, acht Schichten) mit fünf eingebauten Verstößen nennen
   `core-impurity`, `lateral-adapter` und `tech-leak` **keine** Schicht, `port-direction-mismatch` nennt
   beide, `import-unlisted` nur die Quelle. Die Lücke aus #18 ist also keine Kotlin-Eigenheit.
 - `a-check /src --bogus`, `a-check /src --print-mk` und `a-check /src --format json` scannen, drucken
@@ -94,12 +94,16 @@ offizielle JUnit-XML-Spezifikation gibt es nicht ([Testmo, Common JUnit XML](htt
    - Form: ein YAML-String `[A-Za-z0-9][A-Za-z0-9._:/-]*`. Eine Zahl (`id: 7`) ist wie bei `implements`
      kein String und Exit 2; `id: "7"` geht. Ein vorhandener, aber leerer oder `null`-Wert ist Exit 2 —
      auch an `tech`/`constructs`/`shapes`, wo der Schlüssel fehlen darf.
-   - **Ein Eintrag, der nie passen kann, ist Exit 2:** ein unbekannter Regelname; ein `from`/`to`, das
+   - **Drei Fehler in `rule_ids`, die einen Eintrag wirkungslos machten, sind Exit 2:** ein unbekannter Regelname; ein `from`/`to`, das
      weder Schicht noch Rolle ist; `rule` zusammen mit einem `from` oder `to`, das diese Regel nach der
      Tabelle in Punkt 1 nie füllt (etwa `{rule: construct-leak, to: app}`). **Kein** Fehler ist eine Regel, die nicht
-     eingeschaltet ist (`rule: cycle` ohne `cycles: fail`), und ein Eintrag, den ein früherer verdeckt.
-   - Zugeordnet wird **nach** der Auswertung, als reine Funktion über die Befunde. Keine Regel liest
-     `rule_ids`; was ein Befund ist, ändert sich nicht.
+     eingeschaltet ist (`rule: cycle` ohne `cycles: fail`), ein Eintrag, den ein früherer verdeckt, und eine
+     Schicht, deren **Rolle** die Regel ausschließt (`{rule: core-impurity, from: app}`): diese Prüfung wäre
+     eine zweite Fassung der Regeln.
+   - Zugeordnet wird **nach** der Auswertung und **nach** der Entdoppelung, als reine Funktion über die Befunde.
+     Keine Regel liest `rule_ids`. Entdoppelt wird weiter über Datei, Zeile, Regel und Meldung; melden zwei
+     `shapes`-Einträge dieselbe Anweisung, bleibt der Befund des **zuerst deklarierten** — mit dessen `id`, oder ohne,
+     wenn er keine hat (dann gilt `rule_ids`). So ändert eine Kennung nie die Zahl der Befunde.
 
 4. **Klartext: ohne Kennung byte-gleich, mit Kennung ein Anhängsel an jeder Zeile.** Führt die
    Konfiguration mindestens eine Kennung (`rule_ids` oder ein `id` am Eintrag), endet **jede** Befundzeile auf
@@ -110,17 +114,16 @@ offizielle JUnit-XML-Spezifikation gibt es nicht ([Testmo, Common JUnit XML](htt
 
    mit `-` für einen leeren Wert. Es hängt an der Konfiguration, nicht am einzelnen Befund: so haben alle
    Zeilen eines Laufs dieselbe Form, wie #18 es verlangt. Hinter der Meldung steht es, damit ein Muster auf
-   `pfad:zeile: regel:` weiter greift. Schichtnamen sind freie YAML-Schlüssel und werden mit `oneLine` auf eine Zeile
-   gebracht. Zählzeilen und Hinweise ändern sich nicht. Entdoppelt wird wie heute über den ganzen Befund: zwei
-   `shapes`-Einträge mit verschiedener `id`, die dieselbe Anweisung melden, ergeben **zwei** Befunde.
+   `pfad:zeile: regel:` weiter greift. Schichtnamen sind freie YAML-Schlüssel und werden mit dem `oneLine` des Kerns (umkehrbar: `\\`, `\n`, `\r`;
+   nicht dem gleichnamigen der Composition Root) auf eine Zeile gebracht. Zählzeilen und Hinweise ändern sich nicht.
 
 5. **`--format text|json|junit`**, Default `text`. `json` und `junit` schreiben **ein** Dokument auf
    stdout, stderr bleibt leer; Hinweise stehen darin **vollständig** (die Kürzung ist Darstellung des
    Klartexts), nur in einem Lauf, in dem auch der Klartext sie zeigt. Exit-Codes bleiben. Bei Exit 2 steht die Meldung als Text auf stderr und
    **nichts** auf stdout. Ebenfalls Exit 2: ein anderer Wert; `--format` neben `--version`,
-   `--print-config`, `--print-mk` oder `--print-graph`, auch mit dem Wert `text`; und `--format` **hinter** dem Pfad,
+   `--print-config`, `--print-mk` oder `--print-graph`, auch mit dem Wert `text` (ein auf `false` gesetzter Schalter zählt als nicht angegeben); und `--format` **hinter** dem Pfad,
    in jeder Schreibweise (`-format`, `--format=json`) — sonst bekäme eine CI still Klartext, wo sie JSON
-   verlangt hat.
+   verlangt hat. Steht `--format` mehrfach vor dem Pfad, gilt der letzte Wert, wie bei jedem Schalter mit Wert.
 
 6. **JSON** — ein Objekt, zwei Leerzeichen Einzug, Zeilenumbruch am Ende. Alle Schlüssel sind immer da, leer ist `""`,
    leere Listen sind `[]`:
@@ -145,7 +148,10 @@ offizielle JUnit-XML-Spezifikation gibt es nicht ([Testmo, Common JUnit XML](htt
    - **Prüfmenge:** `imports` und `resolved_imports` sind die Summen von `Symbols` und `Resolved` aus
      `LayerResolutions` — Dateien in einer Schicht, ohne Composition Root; auch ein Import in die eigene Schicht löst auf.
      Der Name sagt „aufgelöst“, nicht „Kante“, weil genau das gezählt wird. Die Build-Zahlen
-     zählen getrennt nach derselben Regel, weil die Auflösungs-Diagnose Build-Dateien ausnimmt.
+     stehen getrennt, weil die Auflösungs-Diagnose Build-Dateien ausnimmt, und werden **nicht** mit `LayerResolutions`
+     gezählt: Build-Kanten kommen vorab aufgelöst an, ihr Ziel bestimmt `importTarget`. Gezählt wird, was
+     `BuildImports` als Import liefert — eine Koordinate (nie aufgelöst) und eine Projektkante mit Modulverzeichnis; eine
+     Projektkante **ohne** Modulverzeichnis zählt nicht, sie steht als Hinweis `build` im Bericht.
    - **`notices`:** Reihenfolge der Hinweise wie im Klartext; je Eintrag `kind` und eigene Felder — `coverage`
      {`file`} · `heuristic-limit`, `text-model`, `strings`, `build` je {`file`, `line`, `form`} · `resolution`
      {`layer`, `files`, `symbols`} · `port-scope-ack` {`layer`, `reason`, `globs`, `causes`} ·
@@ -177,12 +183,15 @@ offizielle JUnit-XML-Spezifikation gibt es nicht ([Testmo, Common JUnit XML](htt
      ein befundfreier Lauf hätte keinen Testfall.
    - **Je Befund ein Testfall, dessen Name die Meldung (samt Anhängsel) einschließt.** `<datei>:<zeile>` allein ist nicht
      eindeutig: zwei `constructs`-Muster auf einer Zeile sind zwei Befunde, und GitLab zeigte nur den ersten.
+     **Grenze:** zwei gleichlautende `constructs`-Einträge ergeben heute zwei byte-gleiche Befunde und damit zwei gleiche
+     Testnamen; `failures` zählt beide, GitLab zeigt einen.
    - Zeichen, die XML 1.0 nicht erlaubt (ein ESC), und ungültiges UTF-8 werden U+FFFD. Das ist ein Verlust, den JSON
      nicht hat; Tab, LF und CR in Attributen werden Zeichenreferenzen.
    - Keine Zeit-, Host- oder Zeitstempel-Angabe: sie wäre nicht deterministisch.
 
-8. **Ort.** Die Zuordnung der Kennungen liegt im Kern, alle drei Formen im Report-Adapter. Die Composition Root sammelt
-   die Hinweise als Daten und formatiert sie für `text` wie heute. Gerendert wird mit der Standardbibliothek.
+8. **Ort.** Die Zuordnung der Kennungen liegt im Kern. Der Report-Adapter schreibt die Befunde in allen drei Formen und bei
+   `json`/`junit` das ganze Dokument samt Hinweisen; den Klartext der Hinweise schreibt weiter die Composition Root,
+   die sie als Daten sammelt. Gerendert wird mit der Standardbibliothek.
 
 **Beispieltabelle.** Rollen wie in den Issues: `domain`, `ports`, `app` (Rolle `app`), `persistence` und `web`
 (Rolle `adapter`), dazu `app-internal` (Rolle `domain`). Der umsetzende Slice macht sie zur Testtabelle.
@@ -205,7 +214,19 @@ offizielle JUnit-XML-Spezifikation gibt es nicht ([Testmo, Common JUnit XML](htt
 | 14 | Regex-Treffer mit ESC und Backslash | Feld `match` roh: JSON `\u001b` und `\\`; JUnit U+FFFD für das ESC |
 | 15 | befundfreier Baum, zwölf ungedeckte Dateien | JSON: `findings: []`, zwölf `coverage`; JUnit: ein bestandener Testfall |
 | 16 | `a-check /src --format json`, `a-check /src -format=json`, `--format xml`, `--format text --print-mk` | je Exit 2, stdout leer |
-| 17 | zwei `shapes`-Einträge für dieselbe Datei melden dieselbe Anweisung; `id: S-1` und `S-2`, dann ohne `id` | zwei Befunde; ohne `id` einer |
+| 17 | zwei `shapes`-Einträge für dieselbe Datei melden dieselbe Anweisung; `id: S-1` und `S-2` | **ein** Befund mit `S-1`, `shape-unlisted: 1` |
+| 18 | wie 17, der erste Eintrag ohne `id`, der zweite `S-2`; `{rule: shape-unlisted, id: A}` | ein Befund mit `A` |
+| 19 | `{from: app, to: ports, id: A}`; Befund `app → persistence` | keine Kennung — alle genannten Felder müssen passen |
+| 20 | `{rule: tech-leak, from: app, id: A}`; `app-impurity` aus `app` | keine Kennung — auch `rule` muss passen |
+| 21 | ein `tech`-, ein `constructs`- und ein `shapes`-Eintrag **ohne** `id`, `rule_ids` je Regel `T`, `C`, `S` | `T`, `C`, `S` — Rückfall auf `rule_ids` |
+| 22 | `constructs` mit `id: C-01` und `{rule: construct-leak, id: A}` | `C-01` |
+| 23 | Zeile 1 als `json` und `junit` | Feld `message` und Attribut `message` ohne Anhängsel; Testname und Inhalt des `failure` mit |
+| 24 | in `rule_ids` ein doppelter Schlüssel, ein unbekannter Schlüssel, ein Eintrag, der kein Objekt ist | je Exit 2 |
+| 25 | `{rule: core-impurity, from: app, id: A}` | lädt, passt nie |
+| 26 | `--format json` neben `--version`, `--print-config`, `--print-graph`; `--format xml --help`; `--format json --format text /src` | je Exit 2; Hilfe mit Exit 0; Klartext |
+| 27 | ein Treffer mit einem Byte, das kein UTF-8 ist | in beiden Formen U+FFFD, das Dokument bleibt gültig |
+| 28 | je Hinweis-Art ein Baum, der sie auslöst; der Baum mit Dateien ohne Schicht dazu mit `coverage: fail` | je `kind` die Felder aus Punkt 6; mit `coverage: fail` Befunde `layer-unassigned` und **kein** `coverage` |
+| 29 | `app/build.gradle.kts` mit `project(":web")` (Modul in der Schicht `web`), `project(":nix")` (kein Modul) und einer Koordinate; eine `app`-Datei mit einem Import nach `persistence` und einem externen | `imports: 2`, `resolved_imports: 1`, `build_files: 1`, `build_dependencies: 2`, `resolved_build_dependencies: 1`, ein Hinweis `build` |
 
 ## Verglichene Alternativen
 
@@ -225,6 +246,7 @@ Exit-Code bestehender Aufrufe) · die Version des Werkzeugs im Bericht
 
 ## Konsequenzen
 
+- **Der `ReportPort` ändert sich:** er nimmt neben den Befunden Prüfmenge, Hinweise und Form entgegen.
 - **Ein älteres a-check lehnt `rule_ids`, `id` und `--format` ab** (Exit 2): erst den Pin heben, dann die Konfiguration.
 - **Wer die erste Kennung einträgt, ändert jede Befundzeile.** Ein Auswerter, der die Zeile bis zum Ende liest, sieht
   das Anhängsel.
