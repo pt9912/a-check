@@ -78,7 +78,7 @@ Lifecycle-Verzeichnis und wird hier **nicht** gespiegelt.
 | Slice | Titel | Bezug |
 |---|---|---|
 | [slice-231](done/slice-231-befund-datensatz-anforderung.md) | Befund als Datensatz: Anforderung und ADR | #18, #17 |
-| [slice-232](in-progress/slice-232-befund-felder-und-regel-ids.md) | Befund-Felder und Regel-IDs: Umsetzung | #18 |
+| [slice-232](done/slice-232-befund-felder-und-regel-ids.md) | Befund-Felder und Regel-IDs: Umsetzung | #18 |
 | [slice-233](open/slice-233-bericht-json-junit.md) | Maschinenlesbarer Bericht | #17 |
 
 **Reihenfolge:** wie gelistet; jeder Slice baut auf dem davor auf.
