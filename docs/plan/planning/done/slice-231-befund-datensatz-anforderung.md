@@ -4,7 +4,7 @@
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
 wechselt nur durch `git mv` (`make slice-mv`).
 
-**Welle:** welle-21 — [Welle-Plan](../welle-21-befund-datensatz-und-bericht.md).
+**Welle:** welle-21 — [Welle-Plan](welle-21-befund-datensatz-und-bericht.md).
 
 **Bezug:** GitHub-Issues #18, #17; [AC-FA-CONF-003](../../../../spec/lastenheft.md#ac-fa-conf-003) und [AC-FA-CLI-005](../../../../spec/lastenheft.md#ac-fa-cli-005) (hier neu), [AC-FA-CLI-001](../../../../spec/lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes) (Ausgabe, Exit-Codes), [AC-FA-CONF-001](../../../../spec/lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml) (Schema).
 

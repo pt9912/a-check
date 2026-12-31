@@ -46,7 +46,7 @@ dieser Welle**: Steht er in der Slice-Liste unten, ist er falsch platziert.
 
 - Maintainer-Wort, slice-231 umzusetzen (2026-12-31) — die zweite Hälfte des Triggers der Zeile
   *Gradle-Konsument: Ideen* unter *Nächste Wellen*.
-- [welle-20](done/welle-20-results.md) liegt in `done/`: der Treffer von `construct-leak` steht in der Meldung.
+- [welle-20](welle-20-results.md) liegt in `done/`: der Treffer von `construct-leak` steht in der Meldung.
 
 ## 3. Closure-Trigger (Welle schließt)
 
@@ -58,7 +58,7 @@ Das *Mehr* sind zwei Gegenproben über Felder und Formate zugleich; jeder Slice 
 
 - Alle Slices aus §4 liegen in `done/`.
 - `make ci` Exit 0 auf dem finalen Stand — Ausgabe in eine Datei, Exit-Code getrennt geprüft
-  (Replay-Ersatz laut [MR-028](../../../harness/conventions.md#mr-028)).
+  (Replay-Ersatz laut [MR-028](../../../../harness/conventions.md#mr-028)).
 - **Gegenprobe vorwärts:** die Beispielbäume aus #18 und #17 in **einem** Lauf je Format, mit
   `rule_ids` und einem Eintrags-`id` — dieselben Befunde, Kennungen und Schichten in Klartext, JSON
   und JUnit, am Befund gesehen, nicht am Exit-Code; dazu eine Nicht-Kotlin-Konfiguration.
@@ -67,7 +67,7 @@ Das *Mehr* sind zwei Gegenproben über Felder und Formate zugleich; jeder Slice 
 - Ergebnis-Notiz `done/welle-21-results.md` geschrieben.
 
 **Kein Teil des Closure-Triggers:** Release und Schließen der Issues — Maintainer-Aktion nach außen
-([`docs/user/releasing.md`](../../user/releasing.md)).
+([`docs/user/releasing.md`](../../../user/releasing.md)).
 
 ## 4. Slices in dieser Welle
 
@@ -77,9 +77,9 @@ Lifecycle-Verzeichnis und wird hier **nicht** gespiegelt.
 
 | Slice | Titel | Bezug |
 |---|---|---|
-| [slice-231](done/slice-231-befund-datensatz-anforderung.md) | Befund als Datensatz: Anforderung und ADR | #18, #17 |
-| [slice-232](done/slice-232-befund-felder-und-regel-ids.md) | Befund-Felder und Regel-IDs: Umsetzung | #18 |
-| [slice-233](done/slice-233-bericht-json-junit.md) | Maschinenlesbarer Bericht | #17 |
+| [slice-231](slice-231-befund-datensatz-anforderung.md) | Befund als Datensatz: Anforderung und ADR | #18, #17 |
+| [slice-232](slice-232-befund-felder-und-regel-ids.md) | Befund-Felder und Regel-IDs: Umsetzung | #18 |
+| [slice-233](slice-233-bericht-json-junit.md) | Maschinenlesbarer Bericht | #17 |
 
 **Reihenfolge:** wie gelistet; jeder Slice baut auf dem davor auf.
 
@@ -88,7 +88,7 @@ Lifecycle-Verzeichnis und wird hier **nicht** gespiegelt.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Roadmap-Struktur: fünf Abschnitte.
 
-- Blockiert: keine Welle zwingend. Die Ausnahmen (#13, [slice-244](open/slice-244-ausnahmen-anforderung.md))
+- Blockiert: keine Welle zwingend. Die Ausnahmen (#13, [slice-244](../open/slice-244-ausnahmen-anforderung.md))
   können Befunde über Regel und Kennung ansprechen, sobald es sie gibt; der Abgleich gehört dorthin.
 - Wird blockiert von: keiner Welle.
 

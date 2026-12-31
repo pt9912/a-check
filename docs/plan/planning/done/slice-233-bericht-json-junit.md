@@ -4,7 +4,7 @@
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
 wechselt nur durch `git mv` (`make slice-mv`).
 
-**Welle:** welle-21 — [Welle-Plan](../welle-21-befund-datensatz-und-bericht.md).
+**Welle:** welle-21 — [Welle-Plan](welle-21-befund-datensatz-und-bericht.md).
 
 **Bezug:** GitHub-Issue #17; [AC-FA-CLI-005](../../../../spec/lastenheft.md#ac-fa-cli-005); die Anforderung und ADR aus slice-231; [AC-FA-CLI-001](../../../../spec/lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes).
 
