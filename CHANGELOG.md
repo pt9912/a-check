@@ -6,6 +6,8 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.29.1] - 2026-12-31
+
 ### Fixed
 
 - **`shapes` und `build_edges` brechen nicht mehr an unbeteiligten unlesbaren Ordnern ab** ([ADR-0025](docs/plan/adr/0025-exclude-verzeichnis-prune.md),
