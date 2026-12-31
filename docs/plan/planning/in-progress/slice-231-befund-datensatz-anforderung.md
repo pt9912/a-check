@@ -14,7 +14,7 @@ wechselt nur durch `git mv` (`make slice-mv`).
 
 **Autor:** Claude. **Datum:** 2026-12-01, auf den Stand von `v0.27.0` gebracht 2026-12-31.
 
-**Lerneintrag — Form:** wird bei Closure benannt.
+**Lerneintrag — Form:** geschärfte Regel.
 
 ---
 
@@ -57,17 +57,17 @@ folgt in slice-232 und slice-233. Der getroffene Text in der Meldung (#22) liegt
 
 ## 2. Definition of Done
 
-- [ ] Lastenheft: neue Anforderung für Regel-IDs und Befund-Felder, neue Anforderung für den
+- [x] Lastenheft: neue Anforderung für Regel-IDs und Befund-Felder, neue Anforderung für den
       maschinenlesbaren Bericht — je drei Pfade plus Out-of-Scope, Versions-Bump, Historie.
-- [ ] ADR „Befund als Datensatz" mit Index-Eintrag — gelesen gegen den **bestehenden
+- [x] ADR „Befund als Datensatz" mit Index-Eintrag — gelesen gegen den **bestehenden
       Ausgabecode** (`internal/cli/cli.go`, `internal/adapter/driven/report/`), nicht nur gegen
       die Issues.
-- [ ] Spezifikation geschärft (Felder, JSON-Schema, JUnit-Abbildung, `rule_ids`-Schema) und
+- [x] Spezifikation geschärft (Felder, JSON-Schema, JUnit-Abbildung, `rule_ids`-Schema) und
       CHANGELOG `[Unreleased]`.
-- [ ] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben (oder „keine Beobachtung" notiert).
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+- [x] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben (oder „keine Beobachtung" notiert).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang.
 
 `make gates` und `make verify` grün — Ausgabe in eine Datei, Exit-Code getrennt geprüft.
 
@@ -79,6 +79,8 @@ folgt in slice-232 und slice-233. Der getroffene Text in der Meldung (#22) liegt
 | `docs/plan/adr/0055-…md`, `docs/plan/adr/README.md` | neu / update | Befund als Datensatz |
 | `spec/spezifikation.md` | update | Felder, Formate, Schema |
 | `CHANGELOG.md` | update | Vertragsänderung in `[Unreleased]` |
+| `spec/architecture.md`, `docs/user/releasing.md` | update | nachgetragen: Berichtsform in den Rollen (Review F-6), Stand des Lastenhefts |
+| `.claude/commands/slice.md` | update | nachgetragen: Lerneintrag |
 
 Vor dem Schreiben gelesen: wie `cli.go` heute Befunde sortiert, zählt und zusammenfasst, welche
 Hinweise auf stderr stehen, und welche Felder `core.Finding` schon trägt.
@@ -113,15 +115,57 @@ DoD vollständig, Gates grün, Closure-Notiz mit Lerneintrag.
 
 - **Ausgabe ohne Ausgabecode festgelegt** (`BEO-SPEC/anforderung-legt-ausgabe-ohne-ausgabecode-fest`,
   5×, verkörpert). Gegenmaßnahme: die ADR zitiert für jede Zeilenform die
-  Stelle, die sie heute erzeugt. — **Ausgang:** wird bei Closure gesetzt.
+  Stelle, die sie heute erzeugt. — **Ausgang:** *entfallen*, gestrichen mit Begründung: das Risiko trat im
+  Entwurf an zwei Stellen ein (Review F-1, F-3), beide sind vor `Accepted` behoben und nachgeprüft.
 - **Vertrag an einem Konsumenten belegt** (`BEO-SPEC/vertrag-auf-einen-konsumenten-belegt`, 3×, verkörpert):
   die Felder werden zusätzlich gegen a-checks eigenen Lauf und einen Nicht-Kotlin-Konsumenten
-  geprüft. — **Ausgang:** wird bei Closure gesetzt.
+  geprüft. — **Ausgang:** *entfallen*, gestrichen mit Begründung: die Lücke ist an einer Kopie von `odata-recorder`
+  (Go) gemessen, der Vorrang Schicht vor Rolle an `d-check` und `pg-change-feed` belegt; a-checks eigener Lauf trägt
+  nichts bei, er hat keinen Befund. Die Messung **mit** den neuen Schlüsseln steht im Closure-Trigger der welle-21.
 
 ## 7. Closure-Notiz
 
-*(beim Abschluss ausfüllen — wird vor dem `git mv` nach `done/` gefüllt; die drei Paarungen trägt die
-Closure der welle-21)*
+**Lerneintrag — Form: geschärfte Regel.** Eine Beispieltabelle trägt für jede Vorrang-Regel eine Zeile, in der
+Deklarations- und Sortierordnung sich widersprechen, und prüft dort auch die Zahl der Befunde. Anlass ist die Zeile zum
+Vorrang des zuerst deklarierten `shapes`-Eintrags: Sie widersprach erst dem Vertrag (Review F-1) und belegte ihn nach der
+Reparatur noch nicht (N-1).
+
+**Geliefert:** [AC-FA-CONF-003](../../../../spec/lastenheft.md#ac-fa-conf-003) und
+[AC-FA-CLI-005](../../../../spec/lastenheft.md#ac-fa-cli-005) (Lastenheft 0.41.0),
+[ADR-0055](../../adr/0055-befund-als-datensatz.md) `Accepted` mit 29 Beispielzeilen, Spezifikation 0.53.0,
+Architektur 0.7.0. Kein Code.
+
+**Belege:** `make gates` und `make verify` grün auf dem Stand der Closure. Gemessen an `v0.27.0`: `--format json` hinter
+dem Pfad scannt heute still weiter; `core-impurity`, `lateral-adapter` und `tech-leak` nennen an einem Go-Konsumenten
+keine Schicht.
+
+**Review:** [Report](../../../reviews/2026-12-31-slice-231-befund-datensatz-anforderung.md) — 1 HIGH, 4 MEDIUM, 5 LOW,
+3 INFO; Nachprüfung der Korrekturen: 1 MEDIUM, 1 INFO. F-1 bis F-10, F-12, N-1 und N-2 behoben. F-11 bleibt (die `id` eines
+`tech`-Eintrags gilt nur für `tech-leak`, benanntes Out-of-Scope), F-13 auch (CHANGELOG-Rubrik ohne Vorbild, bis slice-233
+umsetzt). Die Korrekturen zu N-1 und N-2, je ein Satz, und der Regel-Zusatz liefen nicht durch einen weiteren Review.
+
+**Was hat funktioniert:** die Feld-Tabelle je Regel vor dem Text aus dem Kern zu lesen; der Review fand an ihren 19 Regeln
+keinen Fehler.
+
+**Was ging anders als geplant:** JUnit trägt einen Testfall je Befund statt je Regel — je Regel zeigte der Bericht Regeln als
+bestanden, die nicht eingeschaltet sind. Der Vorrang in `rule_ids` ist die Deklarationsreihenfolge.
+
+**Steering-Loop-Eintrag:** geschärfte Regel — liegt in `.claude/commands/slice.md` §Vor der ersten Änderung
+(`seit slice-231`). Auslöser: `BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung` (7×).
+
+**Beobachtungs-Register (`../observations/`):** `evidence/slice-231.md` in
+`BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung` (7×) und
+`BEO-SPEC/anforderung-legt-ausgabe-ohne-ausgabecode-fest` (6×), beide *verkörpert*.
+
+**Folge-Slices:** slice-232, slice-233 (beide geplant, welle-21).
+
+**Risiken aus §6:** beide *entfallen*, mit Begründung.
+
+**Drei Paarungen:** trägt die Closure der welle-21.
+
+**Trigger-Audit, vier Klassen:** Carveout 0 offen · bootstrap-aware Gate 0 · ADR 0 fällig · Hard Rule 0.
+
+**Trigger-Audit der aktiven MR:** [`MR-016`](../../../../harness/conventions.md#mr-016) [`MR-019`](../../../../harness/conventions.md#mr-019) [`MR-025`](../../../../harness/conventions.md#mr-025) [`MR-027`](../../../../harness/conventions.md#mr-027) [`MR-028`](../../../../harness/conventions.md#mr-028) [`MR-029`](../../../../harness/conventions.md#mr-029) [`MR-030`](../../../../harness/conventions.md#mr-030) — 0 offen (geprüft 2026-12-31).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

@@ -1,0 +1,2 @@
+**Vorgang:** slice-231
+**Fund:** Der Vertrag zählte die Abhängigkeiten der Build-Dateien „nach derselben Regel“ wie `LayerResolutions`; diese Funktion kennt vorab aufgelöste Kanten nicht und hätte null gemeldet (Review F-3). Die Entdoppelung in `EvaluateShapes` war gelesen, ihre Folge für zwei Einträge mit verschiedener Kennung nicht: aus einem Befund wurden zwei (F-1). Sechster Beleg; gefunden vom Review, den der Ausgang vorsieht.
