@@ -19,9 +19,6 @@ ist **derivativ**: Der Zustand sind die flachen Welle-Dateien; woran gearbeitet 
 `Welle:`-Feld der Slices in `in-progress/`. Ziel, Trigger und Closure-Kriterien stehen in der
 Welle-Datei, nicht hier.
 
-- [welle-21-befund-datensatz-und-bericht](../welle-21-befund-datensatz-und-bericht.md) — Regel-Kennung und
-  Schichten je Befund, Bericht als JSON und JUnit (GitHub-Issues #18, #17).
-
 Nichts in Arbeit.
 
 **Woran gerade gearbeitet wird, sagt `ls docs/plan/planning/in-progress/` — nicht diese
@@ -102,6 +99,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Roadmap-Strukt
 | welle-18-multi-arch-image | 2026-10-07 | [`done/welle-18-results.md`](../done/welle-18-results.md) — Multi-Arch-Image `linux/amd64` + `linux/arm64` für [AC-FA-DIST-001](../../../../spec/lastenheft.md#ac-fa-dist-001--distribution-image---print-mk-a-checkmk)/[AC-FA-DIST-002](../../../../spec/lastenheft.md#ac-fa-dist-002) mit [ADR-0043](../../adr/0043-multi-arch-ein-bau-getestet-dann-getaggt.md), drei Slices (slice-216…slice-218), ausgeliefert mit `v0.23.0`. Verifikation: `make ci` Exit 0, Release-Pipeline mit nativem arm64-Test grün, derselbe Index-Digest auf GHCR und Docker Hub, Carveout-Bestand null |
 | welle-19-gradle-konsument-wuensche | 2026-12-02 | [`done/welle-19-results.md`](../done/welle-19-results.md) — sieben Issues eines Kotlin-Gradle-Konsumenten (#15, #21, #16, #20, #19, #14, #23) hinter Opt-ins: [AC-FA-EXTRACT-002](../../../../spec/lastenheft.md#ac-fa-extract-002), [AC-FA-EXTRACT-003](../../../../spec/lastenheft.md#ac-fa-extract-003), [AC-FA-RULE-011](../../../../spec/lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak) erweitert, [AC-FA-RULE-013](../../../../spec/lastenheft.md#ac-fa-rule-013)…[AC-FA-RULE-016](../../../../spec/lastenheft.md#ac-fa-rule-016) mit [ADR-0046](../../adr/0046-build-kanten-gradle-kotlin.md)…[ADR-0053](../../adr/0053-constructs-zeichenketten-ausblenden.md), zwölf Slices (slice-234…slice-249), Lastenheft 0.37.0, noch nicht veröffentlicht. Verifikation: `make ci` Exit 0, Gegenprobe vorwärts 11 Befunde in acht Regeln, Gegenprobe rückwärts 13 Konsumenten byte-gleich zu `v0.24.0`, Carveout-Bestand null |
 | welle-20-gradle-konsument-nice-to-have | 2026-12-02 | [`done/welle-20-results.md`](../done/welle-20-results.md) — die Stufe *Nice to have* aus #25 (#22, #24): [AC-FA-RULE-011](../../../../spec/lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak) nennt den getroffenen Text, [AC-FA-CONF-001](../../../../spec/lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml) um `target_by_file` erweitert ([ADR-0054](../../adr/0054-zielschicht-aus-der-gefundenen-datei.md) `Accepted`); Rückwärts-Gegenprobe gegen `v0.25.0` byte-gleich an zehn Konfigurationen |
+| welle-21-befund-datensatz-und-bericht | 2026-12-31 | [`done/welle-21-results.md`](../done/welle-21-results.md) — #18 und #17: [AC-FA-CONF-003](../../../../spec/lastenheft.md#ac-fa-conf-003) (`rule_ids`, `id`) und [AC-FA-CLI-005](../../../../spec/lastenheft.md#ac-fa-cli-005) (`--format json`/`junit`) mit [ADR-0055](../../adr/0055-befund-als-datensatz.md) `Accepted`, noch nicht veröffentlicht; Rückwärts-Gegenprobe gegen `v0.27.0` byte-gleich an 27 lokalen Bäumen |
 
 ## Historische Trigger-Verschiebungen
 
