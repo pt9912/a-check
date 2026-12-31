@@ -65,7 +65,7 @@ without a runnable proof (baseline rulebook `modul-09-implementierung.md`).
   writes into the repository it checks.
 - **See the graph** instead of a list — `--print-graph` renders the layer edges.
 - **Feed your CI** — `--format json` or `--format junit` writes the report as one document
-  (in the release after `v0.27.0`).
+  (since `v0.28.0`).
 - **Two real consumers** run it today: `b-cad` (C++) and `belief-agent` (Kotlin/KMP).
 
 What is *not* there yet is named where it belongs: open requirements live in
@@ -124,7 +124,7 @@ Against the published image (digest-pinned, network-less, read-only):
 
 ```bash
 docker run --rm --network none -v "$PWD:/src:ro" \
-  ghcr.io/pt9912/a-check@sha256:3e490399622771e8e8cb16f57f8ddd9d2103986f9223991c3ab62873a7b00665 /src
+  ghcr.io/pt9912/a-check@sha256:88814462d6e8f8c5ba86aba13228fc62b42697625ae439be518df75383854383 /src
 ```
 
 Consumers wire a-check in as a `make a-check` gate — **without a script copy**: the shipped

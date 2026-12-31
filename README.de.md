@@ -65,7 +65,7 @@ Erfolgsmeldung ohne lauffähigen Beleg (Baseline-Regelwerk `modul-09-implementie
   schreibt nie in das geprüfte Repository.
 - **Den Graphen sehen** statt einer Liste — `--print-graph` zeichnet die Schicht-Kanten.
 - **Die CI füttern** — `--format json` oder `--format junit` schreibt den Bericht als ein Dokument
-  (im Release nach `v0.27.0`).
+  (seit `v0.28.0`).
 - **Zwei echte Konsumenten** fahren ihn heute: `b-cad` (C++) und `belief-agent` (Kotlin/KMP).
 
 Was noch **nicht** da ist, steht dort, wo es hingehört: offene Anforderungen im
@@ -129,7 +129,7 @@ Gegen das veröffentlichte Image (digest-gepinnt, netzlos, read-only):
 
 ```bash
 docker run --rm --network none -v "$PWD:/src:ro" \
-  ghcr.io/pt9912/a-check@sha256:3e490399622771e8e8cb16f57f8ddd9d2103986f9223991c3ab62873a7b00665 /src
+  ghcr.io/pt9912/a-check@sha256:88814462d6e8f8c5ba86aba13228fc62b42697625ae439be518df75383854383 /src
 ```
 
 Konsumenten binden a-check als `make a-check`-Gate ein — **ohne

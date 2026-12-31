@@ -6,6 +6,8 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-31
+
 ### Added
 
 - **Eigene Regel-Kennungen und Schichten je Befund:** `rule_ids` und ein `id` an `tech`-,
@@ -26,7 +28,7 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 - **Beispieltabellen mit Vorrang-Regeln:** der Slice-Workflow verlangt eine Zeile, in der Deklarations- und
   Sortierordnung sich widersprechen (slice-231), und je Stelle, die ein Vertragssatz nennt, einen Fall mit
-  unterscheidbaren Werten (slice-232).
+  unterscheidbaren Werten (slice-232); für ein Ausgabeformat steht fremder Text an jeder Ausgabestelle (slice-233).
 - **Sub-Area `CLI`:** `cmd/` und `internal/cli/` stehen in der Modus-Deklaration von
   `harness/conventions.md`; Mess-Regel 1 verlangt zusätzlich die Tiefe einer Messung (slice-251).
 

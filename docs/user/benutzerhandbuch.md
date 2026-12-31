@@ -578,7 +578,7 @@ exclude: ["**/*_test.go"]
 
 ### 3.8 Den Bericht maschinell auswerten (`--format`)
 
-**Voraussetzung:** eine a-check-Version nach `v0.27.0`. Ältere kennen den Schalter nicht (Exit-Code 2).
+**Voraussetzung:** a-check ab `v0.28.0`. Ältere Versionen kennen den Schalter nicht (Exit-Code 2).
 
 **Vorgehen:** Setzen Sie `--format json` oder `--format junit` **vor** den Pfad und leiten Sie stdout in eine
 Datei um:
