@@ -1,4 +1,4 @@
-**Stand:** offen (1×)
+**Stand:** offen (2×)
 
 Unterhalb der Schwelle. Der erste Fall: eine gleichnamige Kotlin-Datei, die das Symbol nicht deklariert — die
 Spezifikation und die ADR zur deklarations-bewussten Auflösung führen sie nur als Paketverzeichnis-Evidenz (fail-open,

@@ -18,7 +18,7 @@ wechselt nur durch `git mv` (`make slice-mv`).
 
 **Autor:** Claude. **Datum:** 2026-12-31.
 
-**Lerneintrag — Form:** wird bei Closure benannt.
+**Lerneintrag — Form:** geschärfte Regel.
 
 ---
 
@@ -69,15 +69,15 @@ nicht; der Ausweg ist heute `docker run -u "$(id -u):$(id -g)"`.
 
 ## 2. Definition of Done
 
-- [ ] `shapes` und `build_edges` betreten nur Verzeichnisse, unter denen der Glob treffen kann: die Tabelle aus §1.1 als Test, je
+- [x] `shapes` und `build_edges` betreten nur Verzeichnisse, unter denen der Glob treffen kann: die Tabelle aus §1.1 als Test, je
       Bedingung eine Mutation; Treffermenge, Reihenfolge und Meldungen sonst unverändert (Vergleich gegen `v0.29.0` an allen lokalen Konfigurationen).
-- [ ] Spezifikation und Benutzerhandbuch: Die Zusage zu unlesbaren Ordnern nennt, für welche Suche sie gilt, dazu die Grenze bei `**` und
+- [x] Spezifikation und Benutzerhandbuch: Die Zusage zu unlesbaren Ordnern nennt, für welche Suche sie gilt, dazu die Grenze bei `**` und
       den Weg über `docker run -u`; CHANGELOG `[Unreleased]`.
-- [ ] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben (oder „keine Beobachtung" notiert).
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen.
+- [x] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben (oder „keine Beobachtung" notiert).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang.
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen.
 
 `make gates` und `make verify` grün — Ausgabe in eine Datei, Exit-Code getrennt geprüft.
 
@@ -109,13 +109,54 @@ DoD vollständig, Gates grün, Closure-Notiz mit Lerneintrag.
 
 - **Ein Treffer geht verloren:** Schneidet der Abgleich ein Verzeichnis zu viel ab, prüft `shapes` eine Datei still nicht mehr. Die
   Glob-Übersetzung kennt Sonderfälle: `**` steht auch mitten im Segment, und `**/m.kts` trifft auch `am.kts`. Gegenmittel: Test gegen den
-  vollen Durchlauf als Vergleich. — **Ausgang:** wird bei Closure gesetzt.
+  vollen Durchlauf als Vergleich. — **Ausgang:** *entfallen*, gestrichen mit Begründung: Der Fall trat im Lauf ein (Review N-1,
+  Zeilenumbruch im Verzeichnisnamen), ist behoben und wird von `TestGlobFilesEqualsFullWalk` gehalten.
 - **Ein Fehler wird still:** Ein unlesbarer Ordner, in dem der Glob treffen könnte, muss Exit 2 bleiben (Tabelle, Zeilen 6 und 8). —
-  **Ausgang:** wird bei Closure gesetzt.
+  **Ausgang:** *entfallen*, gestrichen mit Begründung: `tools/image-test.sh` Schritt (7) hält Exit 2 samt Meldung für beide Blöcke.
 
 ## 7. Closure-Notiz
 
-*Wird vor dem `git mv` nach `done/` geschrieben.*
+**Lerneintrag — Form: geschärfte Regel.** Ein Vergleichstest gegen einen Maßstab braucht Eingaben, an denen sich die Bausteine
+der beiden Seiten unterscheiden. `**` wird zu `.*`, `*` zu `[^/]*`; verschieden sind sie auch beim Zeilenumbruch. Der Vergleichstest
+führte keinen solchen Namen und war grün, während ein Treffer still verloren ging.
+
+**Geliefert:** `dirCanHoldMatch` in `internal/adapter/driven/extract/shapes.go`; Spezifikation 0.54.2, Handbuch 1.62 mit dem Fall
+`permission denied`, CHANGELOG.
+
+**Belege:** `make gates`, `make image-test` und `make verify` grün. Die Tabelle aus §1.1 trägt `tools/image-test.sh` Schritt (7); `v0.29.0` fällt
+dort durch. Vergleich mit `v0.29.0` an 29 lokalen Konfigurationen: acht gehen mit dem Standard-Nutzer von Exit 2 auf 0, sonst alles
+byte-gleich, mit dem Host-Nutzer alle 29. Zufallsvergleich mit dem vollen Durchlauf: 26 758 Globs, 4 180 treffend, keine Abweichung.
+
+**Mutationen** (rot in `TestDirCanHoldMatch` = D, `TestGlobFilesEqualsFullWalk` = G): Wurzel nicht betreten (D, G) · `**` nicht erkannt (D, G) ·
+Text vor `**` ignoriert (D) · nur exakt verglichen (D, G) · mit `**` statt `*` verglichen (D, G) · Grenze des letzten Segments um eins
+verschoben, beide Richtungen (D, G) · Segment-Vergleich entfernt (D) · wörtlich statt als Glob (D, G) · Rückgabe am Ende (D, G) · `.git` betreten (G).
+Die Verdrahtung in `globFiles` fällt nur in `make image-test`: Die Unit-Tests laufen als root und kennen keinen unlesbaren Ordner.
+
+**Review:** [Report](../../../reviews/2026-12-31-slice-252-dateisuche.md) — 3 HIGH, 2 MEDIUM, 3 LOW, 2 INFO; F-1 bis F-9 behoben. Die Nachprüfung
+fand in der Lösung zu F-3 den stillen Verlust N-1 (HIGH); er ist behoben und in einer zweiten Nachprüfung bestätigt.
+Offen bleiben zwei INFO: F-10 außerhalb des Slice, und N-2 ohne Änderung — bei einem Zeilenumbruch im Namen betritt `a**/m.kts` ein Verzeichnis zu viel, nie eines zu wenig.
+
+**Was hat funktioniert:** Der Image-Test mit einem wirklich unlesbaren Ordner, und die Nachprüfung der Korrekturen: Ohne sie wäre N-1 ausgeliefert.
+
+**Was ging anders als geplant:** Fünf Befunde betrafen Sätze, die mehr sagten als der Code; einer davon führte zu einer Code-Änderung.
+
+**Steering-Loop-Eintrag:** geschärfte Regel — liegt in `.claude/commands/slice.md` §Vor der ersten Änderung (`seit slice-252`).
+Auslöser: `BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung`.
+
+**Beobachtungs-Register (`../observations/`):** `evidence/slice-252.md` in `BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung` (verkörpert, geschärft)
+und in `BEO-SPEC/bestandsvertrag-weicht-vom-code-ab` (2×, offen).
+
+**Folge-Slices:** keine. *Benannt, ohne Slice:* Globs mit Nicht-ASCII-Zeichen treffen nie (`globToRegexp` übersetzt byteweise, Review F-10);
+gemessen an `v0.29.0`: Schicht `für/**`, `für/a.go` bleibt ohne Schicht, Exit 0 mit Hinweis. Ob daraus ein Slice wird, entscheidet der Maintainer.
+
+**Risiken aus §6:** beide *entfallen*, mit Begründung.
+
+**Drei Paarungen:** Anker — der Zielort trägt `seit slice-252` · Folge-Slice — keiner genannt · Register — beide Pfade
+existieren mit nicht leerem `evidence/` (`make verify-observations`).
+
+**Trigger-Audit, vier Klassen:** Carveout 0 offen · bootstrap-aware Gate 0 · ADR 0 fällig · Hard Rule 0.
+
+**Trigger-Audit der aktiven MR:** [`MR-016`](../../../../harness/conventions.md#mr-016) [`MR-019`](../../../../harness/conventions.md#mr-019) [`MR-025`](../../../../harness/conventions.md#mr-025) [`MR-027`](../../../../harness/conventions.md#mr-027) [`MR-028`](../../../../harness/conventions.md#mr-028) [`MR-029`](../../../../harness/conventions.md#mr-029) [`MR-030`](../../../../harness/conventions.md#mr-030) — 0 offen (geprüft 2026-12-31).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
