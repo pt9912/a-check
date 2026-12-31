@@ -64,6 +64,8 @@ Ausgabe, die ohne sie anders wäre; sonst ist er grün, ohne den Fall zu enthalt
 dem sie wirkt, nicht nur die abgelehnten (`seit slice-245`).
 Hält ein Test zwei Wege gegeneinander (Abkürzung gegen vollen Durchlauf), enthalten seine Eingaben die Zeichen, an denen sich die
 Bausteine beider Seiten unterscheiden — `.*` trifft keinen Zeilenumbruch, `[^/]*` schon (`seit slice-252`).
+Nennt die Doku eine Grenze je Sprache oder je Form, läuft vor dem Commit je genannter Form ein kleiner Baum, einmal für die Auslösung und
+einmal für die Folge; „bleibt ungeprüft“ ist eine Aussage über den Lauf, nicht über das Muster (`seit slice-253`).
 Schreibt ein Slice ein Ausgabeformat, setzt der Test fremden Text (`&`, `<`, Anführungszeichen, Zeilenumbruch) an **jede** Stelle, an
 der das Format ihn ausgibt, nicht nur an die auffälligste (`seit slice-233`). Zu den Bedingungen zählen auch die der **Ausgabe** — Kappung, Restzahl,
 Zählung, Ort zwischen den Nachbar-Hinweisen (`seit slice-249`); der Reviewer prüft die Klasse fest

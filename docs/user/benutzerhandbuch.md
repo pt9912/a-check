@@ -689,8 +689,8 @@ ungeprüft oder fallen an eine Schicht, die das Verzeichnis umschließt.
 ganz gelesen. Für Namen ohne Anführungszeichen gilt:
 
 - **Kotlin, Java, Rust und Python `import …`:** Der Name endet vor dem ersten anderen Zeichen, `import firma.büro.Akte` wird zu
-  `firma.b`. a-check ordnet den gekürzten Namen zu. Liegt `firma` ganz in einer Schicht, stimmt das Ergebnis; sonst kann die Kante
-  ungeprüft bleiben oder der falschen Schicht zufallen und einen **falschen Befund** ergeben. Beginnt der Name mit einem solchen
+  `firma.b`. a-check ordnet den gekürzten Namen zu. Die Kante kann dadurch ungeprüft bleiben, oder es
+  entsteht ein **falscher Befund**. Beginnt der Name mit einem solchen
   Zeichen, liest a-check das Ziel nicht.
 - **C#:** Steht ein solches Zeichen im Namensraum oder im Alias, wird die Zeile nicht gelesen.
 - **Python `from … import`:** Steht es im Modulpfad hinter `from`, wird die Zeile nicht gelesen; die Namen hinter `import` stören nicht.

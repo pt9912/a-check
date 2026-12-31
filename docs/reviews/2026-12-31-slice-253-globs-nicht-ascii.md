@@ -118,3 +118,24 @@ Geprüft sind Namen mit Umlaut in der Mitte, am Anfang, als Alias und als import
 
 **Merge-blockierend:** ja — wegen N-1 bis N-3. Offen sind 1 HIGH, 2 MEDIUM, 2 LOW und 1 INFO (F-8, ohne Aktion). Alle betreffen Doku-Sätze, der Code ist unverändert.
 **Neue Finding-Klasse:** Unbelegte Häufigkeitsangabe.
+
+## Zweite Nachprüfung — Commit `ef589985`
+
+Geprüft sind nur die geänderten Sätze, gegen die Muster und die Messungen der ersten Nachprüfung, dazu zwei neue Bäume mit `a-check:dev`.
+
+| Befund | Stand |
+|---|---|
+| F-3, N-1 | behoben. Der Satz nennt `target_by_file` und die umschließende Schicht |
+| N-2 | behoben in Handbuch und Spezifikation |
+| N-3 | behoben |
+| N-4 | behoben. Die Spezifikation nennt das Symbol `static`; „liest a-check das Ziel nicht“ im Handbuch stimmt |
+| N-5 | behoben, „meist“ ist weg. Der Ersatzsatz bringt N-6 mit |
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-6 | HIGH | **„Liegt `firma` ganz in einer Schicht, stimmt das Ergebnis“ gilt nicht für die Regeln innerhalb einer Schicht.** Die Schicht stimmt dann, das Unterverzeichnis nicht. Gemessen in Java: eine `adapter`-Schicht `src/firma/**`, `src/firma/büro/A.java` importiert `firma.büro.teil.B` aus dem eigenen Adapter. Ergebnis `lateral-adapter: Adapter importiert anderen Adapter firma.b`, Exit 1; derselbe Baum mit `buero` ergibt Exit 0. | [AC-QA-02](../../spec/lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze) | `docs/user/benutzerhandbuch.md:692` | ja — die beiden Bäume | Doku-Aussage widerspricht dem Code |
+
+### Aktualisiertes Verdikt
+
+**Merge-blockierend:** ja — allein wegen N-6, einem Satz im Handbuch. Die übrigen geänderten Sätze in Handbuch und Spezifikation sind ohne Befund.
+Offen sind 1 HIGH (N-6) und 1 INFO (F-8, ohne Aktion).
