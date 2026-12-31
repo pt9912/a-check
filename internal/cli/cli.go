@@ -160,7 +160,7 @@ func Run(args []string, out, errw io.Writer) int {
 		_, _ = fmt.Fprintf(errw, "a-check: %v\n", err)
 		return 2
 	}
-	code := report.New(out, errw).Report(res.findings)
+	code := report.New(out, errw, m.HasIDs()).Report(res.findings)
 	if !m.Coverage {
 		// with coverage: fail the same files are findings layer-unassigned (ADR-0052 point 1)
 		writeCoverageNotice(errw, core.UncoveredFiles(m, append(append([]core.FileImports{}, res.files...), res.buildFiles...)))
@@ -219,6 +219,7 @@ func scan(root string, m core.Model) (scanResult, error) {
 	findings = append(findings, core.EvaluateShapes(m, shapes, ".a-check.yml")...)
 	findings = append(findings, core.CoverageFindings(m, append(append([]core.FileImports{}, files...), buildFiles...))...)
 	findings = append(findings, core.RootFindings(m, files, ".a-check.yml")...)
+	core.AssignIDs(m, findings) // after the evaluation and its dedupe (ADR-0055 point 3)
 	core.SortFindings(findings)
 	return scanResult{files: files, buildFiles: buildFiles, buildNotes: buildNotes, textNotes: textNotes, findings: findings}, nil
 }
@@ -503,6 +504,9 @@ forbidden_constructs:             # Schicht -> verbotene Text-Muster, an jeder R
 #     match: regex                #   ausserhalb ist ein Befund construct-leak. Greift auch
 #     adapter: adapters/plugin    #   in Dateien ohne Schicht; Kommentare zaehlen nicht.
 #     composition_root: forbid    #   Default allow (Composition Root ausgenommen).
+# rule_ids:                       # optional: eigene Kennung je Befund (AC-FA-CONF-003/ADR-0055); der erste
+#   - {from: adapter, to: adapter, id: R-03}  # passende Eintrag gilt. from/to: Schicht, sonst Rolle;
+#   - {rule: port-impurity, id: R-11}         # id geht auch an tech-, constructs- und shapes-Eintraegen.
 # shapes:                         # optional: Sollform je Datei (AC-FA-RULE-012/ADR-0041) — in der
 #   - files: ["domain/build.gradle.kts"]  # Datei steht nur, was allow nennt; jede andere Anweisung
 #     dialect: kotlin             #   ist ein Befund shape-unlisted. Kommentare, Leerraum und

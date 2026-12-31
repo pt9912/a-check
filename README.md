@@ -47,6 +47,8 @@ written out without an `import` ([AC-FA-EXTRACT-003](spec/lastenheft.md#ac-fa-ex
 Every finding names the file, line, rule and reason; exit codes: `0` clean, `1` findings,
 `2` usage/config error
 ([AC-FA-CLI-001](spec/lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes)).
+With `rule_ids`, findings also carry your project's own rule ids plus source and target layer
+([AC-FA-CONF-003](spec/lastenheft.md#ac-fa-conf-003)).
 
 ## What can I do today?
 

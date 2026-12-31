@@ -47,6 +47,8 @@ ausgeschriebene Namen ohne `import` ([AC-FA-EXTRACT-003](spec/lastenheft.md#ac-f
 Jeder Befund nennt Datei, Zeile, Regel und Grund; Exit-Codes: `0` sauber,
 `1` Befunde, `2` Nutzungs-/Konfigurationsfehler
 ([AC-FA-CLI-001](spec/lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes)).
+Mit `rule_ids` tragen Befunde zusätzlich die Regel-Kennungen Ihres Projekts samt Quell- und Zielschicht
+([AC-FA-CONF-003](spec/lastenheft.md#ac-fa-conf-003)).
 
 ## Was kann ich heute tun?
 

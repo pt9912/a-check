@@ -46,10 +46,18 @@ func compositionRootFindings(m Model, f FileImports) []Finding {
 	var fs []Finding
 	for _, imp := range f.Imports {
 		if tech, isTech := matchTech(imp.Symbol, m.Techs); isTech && tech.ForbidCompositionRoot && !tech.inAdapter(f.Path) {
-			fs = append(fs, Finding{f.Path, imp.Line, "tech-leak", "Tech " + tech.Pattern + " außerhalb " + tech.adapterLabel() + " (composition_root: forbid)"})
+			fs = append(fs, techLeak(f, imp, tech, " (composition_root: forbid)"))
 		}
 	}
 	return append(fs, constructFindings(m, f, true)...)
+}
+
+// techLeak builds the finding tech-leak; the caller sets the target layer where
+// the rule determines one.
+func techLeak(f FileImports, imp Import, tech Tech, suffix string) Finding {
+	return Finding{Path: f.Path, Line: imp.Line, Rule: "tech-leak",
+		Msg: "Tech " + tech.Pattern + " außerhalb " + tech.adapterLabel() + suffix,
+		ID:  tech.ID, Source: f.Layer, Symbol: imp.Symbol, Pattern: tech.Pattern}
 }
 
 // constructFindings reports every raw-text construct hit that sits outside its
@@ -72,9 +80,10 @@ func constructFindings(m Model, f FileImports, inCompositionRoot bool) []Finding
 			msg += " (composition_root: forbid)"
 		}
 		if h.Text != "" {
-			msg += ", Treffer: " + oneLine(h.Text) // one line, reversibly, like the shape messages (SPEC-RULE-001)
+			msg += ", Treffer: " + OneLine(h.Text) // one line, reversibly, like the shape messages (SPEC-RULE-001)
 		}
-		fs = append(fs, Finding{f.Path, h.Line, "construct-leak", msg})
+		fs = append(fs, Finding{Path: f.Path, Line: h.Line, Rule: "construct-leak", Msg: msg,
+			ID: c.ID, Source: f.Layer, Pattern: c.Pattern, Match: h.Text})
 	}
 	return fs
 }
@@ -131,13 +140,15 @@ func ruleFor(m Model, f FileImports, imp Import, idx fileIndex) (Finding, bool, 
 	srcRole := roleOf(f.Layer, m)
 	tgtRole := roleOf(tl, m)
 	tech, isTech := matchTech(imp.Symbol, m.Techs)
-	if find, ok := impurityFinding(f, imp, srcRole, tgtRole, isTech); ok {
-		return find, true, nil // core-/app-/port-impurity (domain-seitig, kategorisch)
+	find, ok := impurityFinding(f, imp, srcRole, tgtRole, isTech) // core-/app-/port-impurity (domain-seitig, kategorisch)
+	if !ok {
+		find = connectivityRule(m, f, imp, srcRole, tgtRole, tech, isTech, cand, tl)
 	}
-	if find := connectivityRule(m, f, imp, srcRole, tgtRole, tech, isTech, cand, tl); find.Rule != "" {
-		return find, true, nil
+	if find.Rule == "" {
+		return Finding{}, false, nil
 	}
-	return Finding{}, false, nil
+	find.Source, find.Target, find.Symbol = f.Layer, tl, imp.Symbol
+	return find, true, nil
 }
 
 // importTarget returns the target layer and the resolved candidate of one
@@ -171,11 +182,11 @@ func connectivityRule(m Model, f FileImports, imp Import, srcRole, tgtRole strin
 func lateralRule(m Model, f FileImports, imp Import, srcRole, tgtRole string, tech Tech, isTech bool, cand, tl string) Finding {
 	switch {
 	case srcRole == "adapter" && tgtRole == "adapter" && lateral(m, f, cand, tl):
-		return Finding{f.Path, imp.Line, "lateral-adapter", "Adapter importiert anderen Adapter " + imp.Symbol}
+		return Finding{Path: f.Path, Line: imp.Line, Rule: "lateral-adapter", Msg: "Adapter importiert anderen Adapter " + imp.Symbol}
 	case srcRole == "app" && tl == f.Layer && lateralSlice(m, f.Path, cand):
-		return Finding{f.Path, imp.Line, "lateral-slice", "app-Slice importiert fremde Slice " + imp.Symbol}
+		return Finding{Path: f.Path, Line: imp.Line, Rule: "lateral-slice", Msg: "app-Slice importiert fremde Slice " + imp.Symbol}
 	case isTech && !tech.inAdapter(f.Path):
-		return Finding{f.Path, imp.Line, "tech-leak", "Tech " + tech.Pattern + " außerhalb " + tech.adapterLabel()}
+		return techLeak(f, imp, tech, "")
 	}
 	return Finding{}
 }
@@ -186,11 +197,11 @@ func lateralRule(m Model, f FileImports, imp Import, srcRole, tgtRole string, te
 func directionRule(m Model, f FileImports, imp Import, srcRole, tgtRole, cand, tl string) Finding {
 	switch {
 	case srcRole == "adapter" && tgtRole == "port" && directionMismatch(m, f.Layer, tl):
-		return Finding{f.Path, imp.Line, "port-direction-mismatch", f.Layer + " (" + dirOf(f.Layer, m) + ") -> " + tl + " (" + dirOf(tl, m) + "): " + imp.Symbol}
+		return Finding{Path: f.Path, Line: imp.Line, Rule: "port-direction-mismatch", Msg: f.Layer + " (" + dirOf(f.Layer, m) + ") -> " + tl + " (" + dirOf(tl, m) + "): " + imp.Symbol}
 	case srcRole == "app" && tgtRole == "port" && portLocality(m, f.Path, cand):
-		return Finding{f.Path, imp.Line, "port-locality", "app außerhalb Port-Scope " + portScope(cand, m) + ": " + imp.Symbol}
+		return Finding{Path: f.Path, Line: imp.Line, Rule: "port-locality", Msg: "app außerhalb Port-Scope " + portScope(cand, m) + ": " + imp.Symbol}
 	case tl != "" && wrongDirection(m, f, tl):
-		return Finding{f.Path, imp.Line, "wrong-direction", layerLabel(f.Layer) + " -> " + tl + " (" + imp.Symbol + ")"}
+		return Finding{Path: f.Path, Line: imp.Line, Rule: "wrong-direction", Msg: layerLabel(f.Layer) + " -> " + tl + " (" + imp.Symbol + ")"}
 	}
 	return Finding{}
 }
@@ -220,7 +231,7 @@ func impurityFinding(f FileImports, imp Import, srcRole, tgtRole string, isTech 
 	if rule == "" {
 		return Finding{}, false
 	}
-	return Finding{f.Path, imp.Line, rule, who + imp.Symbol}, true
+	return Finding{Path: f.Path, Line: imp.Line, Rule: rule, Msg: who + imp.Symbol}, true
 }
 
 // EffectiveRole returns a layer's effective role: the explicit role: takes
@@ -352,11 +363,11 @@ func directionMismatch(m Model, srcLayer, tgtLayer string) bool {
 	}
 	return portFor(sd) != td
 }
-// sortFindings imposes the TOTAL order of SPEC-DET-001: path, line, rule, msg.
-// The message is the last key on purpose — one line can carry several findings
-// of the same rule (two constructs / two forbidden_constructs patterns), and
-// with a non-total key the unstable sort.Slice would order those siblings by
-// chance (AC-QA-01).
+// sortFindings imposes the TOTAL order of SPEC-DET-001: path, line, rule, msg,
+// then the remaining fields in declaration order. One line can carry several
+// findings of the same rule (two constructs / two forbidden_constructs
+// patterns), and with a non-total key the unstable sort.Slice would order those
+// siblings by chance (AC-QA-01).
 func sortFindings(fs []Finding) {
 	sort.Slice(fs, func(i, j int) bool {
 		if fs[i].Path != fs[j].Path {
@@ -368,8 +379,24 @@ func sortFindings(fs []Finding) {
 		if fs[i].Rule != fs[j].Rule {
 			return fs[i].Rule < fs[j].Rule
 		}
-		return fs[i].Msg < fs[j].Msg
+		if fs[i].Msg != fs[j].Msg {
+			return fs[i].Msg < fs[j].Msg
+		}
+		return fieldsBefore(fs[i], fs[j])
 	})
+}
+
+// fieldsBefore compares the fields after Msg: ID, Source, Target, Symbol,
+// Pattern, Match.
+func fieldsBefore(a, b Finding) bool {
+	x := [...]string{a.ID, a.Source, a.Target, a.Symbol, a.Pattern, a.Match}
+	y := [...]string{b.ID, b.Source, b.Target, b.Symbol, b.Pattern, b.Match}
+	for i := range x {
+		if x[i] != y[i] {
+			return x[i] < y[i]
+		}
+	}
+	return false
 }
 
 // MatchGlobs reports whether the repo-relative path matches any of the globs.

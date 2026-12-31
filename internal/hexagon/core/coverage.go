@@ -44,11 +44,12 @@ func RootFindings(m Model, files []FileImports, configPath string) []Finding {
 				continue
 			}
 			out = append(out, Finding{Path: configPath, Line: rc.RootLines[i], Rule: "root-unmatched",
-				Msg: fmt.Sprintf("resolution.%s: unter dem roots-Eintrag %s liegt keine gescannte Datei", lang, oneLine(raw))})
+				Msg: fmt.Sprintf("resolution.%s: unter dem roots-Eintrag %s liegt keine gescannte Datei", lang, OneLine(raw))})
 		}
 	}
+	out = dedupeFindings(out)
 	sortFindings(out)
-	return dedupeSorted(out)
+	return out
 }
 
 // rootHasFile reports whether a scanned file of lang lies under the cleaned

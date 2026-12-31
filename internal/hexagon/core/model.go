@@ -148,6 +148,7 @@ type Tech struct {
 	Pattern               string
 	Adapters              []string
 	ForbidCompositionRoot bool
+	ID                    string            // id of the entry's tech-leak findings (AC-FA-CONF-003); empty without one
 	match                 func(string) bool // compiled matcher; nil ⇒ substring on Pattern
 }
 
@@ -163,6 +164,7 @@ type Construct struct {
 	Pattern               string
 	Zones                 []string
 	ForbidCompositionRoot bool
+	ID                    string            // id of the entry's construct-leak findings (AC-FA-CONF-003); empty without one
 	IgnoreStrings         bool              // strings: ignore — matched against the source with its strings masked (ADR-0053)
 	re                    *regexp.Regexp    // compiled pattern for match: regex; nil ⇒ substring on Pattern
 }
@@ -188,6 +190,7 @@ type Model struct {
 	Coverage        bool                        // coverage: fail — the rule layer-unassigned is on, the coverage notice off (AC-FA-RULE-016, ADR-0052)
 	QualifiedNames  bool                        // qualified_names: [kotlin] — names without import are edges (AC-FA-EXTRACT-003, ADR-0050)
 	Implements      []ImplementsEntry           // where implemented interfaces may come from (AC-FA-RULE-015, ADR-0050)
+	RuleIDs         []RuleID                    // ids per finding, first match wins (AC-FA-CONF-003, ADR-0055)
 }
 
 // TechMatches reports whether any tech pattern matches sym — the test a
@@ -229,14 +232,22 @@ func TextModelNotes(files []FileImports, extra ...LimitNote) []LimitNote {
 	return uniq
 }
 
-// Finding is one rule violation. Its fields define the TOTAL sort order
-// (SPEC-DET-001): Path, then Line, then Rule, then Msg. Msg is what makes the
-// order total — one file line can carry several findings of the SAME rule (two
-// constructs or two forbidden_constructs patterns matching one line), and
-// without it their order would depend on the input ordering (AC-QA-01).
+// Finding is one rule violation. Its fields, in this order, define the TOTAL
+// sort order (SPEC-DET-001): one file line can carry several findings of the
+// SAME rule (two constructs or two forbidden_constructs patterns matching one
+// line), and without the later keys their order would depend on the input
+// ordering (AC-QA-01). The rule fills the fields after Msg where it determines
+// them and leaves them empty otherwise; no output code derives them
+// (ADR-0055 point 1, field table of SPEC-RULE-001).
 type Finding struct {
-	Path string
-	Line int
-	Rule string
-	Msg  string
+	Path    string
+	Line    int
+	Rule    string
+	Msg     string
+	ID      string // id of the entry behind the finding, else of the first matching rule_ids entry
+	Source  string // layer of the file at Path
+	Target  string // layer the reported dependency points at
+	Symbol  string // import symbol, or the full name of an implemented interface
+	Pattern string // tech, constructs or forbidden_constructs pattern, or the unused allow entry
+	Match   string // text a constructs regex hit, raw and uncut
 }

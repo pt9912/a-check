@@ -80,7 +80,7 @@ func cycleFinding(c Cycle, sites map[[2]string]edgeSite) Finding {
 		msg += "; Gruppe: " + strings.Join(c.Group, ", ")
 	}
 	first := sites[[2]string{path[0], path[1]}]
-	return Finding{Path: first.path, Line: first.line, Rule: "cycle", Msg: msg}
+	return Finding{Path: first.path, Line: first.line, Rule: "cycle", Msg: msg, Source: path[0], Target: path[1]}
 }
 
 // Cycle is one strongly connected group of at least two layers: Group holds its

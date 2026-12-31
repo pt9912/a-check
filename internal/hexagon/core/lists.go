@@ -94,7 +94,8 @@ func layerListFindings(m Model, f FileImports, idx fileIndex) []Finding {
 		rule = "port-impurity"
 	}
 	for _, c := range f.ForbiddenHits {
-		fs = append(fs, Finding{Path: f.Path, Line: c.Line, Rule: rule, Msg: "verbotenes Konstrukt: " + c.Symbol})
+		fs = append(fs, Finding{Path: f.Path, Line: c.Line, Rule: rule, Msg: "verbotenes Konstrukt: " + c.Symbol,
+			Source: f.Layer, Pattern: c.Symbol})
 	}
 	list := m.AllowedImports[f.Layer]
 	if len(list) == 0 {
@@ -107,7 +108,8 @@ func layerListFindings(m Model, f FileImports, idx fileIndex) []Finding {
 		// an ambiguous resolution (err) never reaches here: ruleFor ran over the
 		// same import first and Evaluate returned exit 2
 		if tl, _, err := importTarget(m, f, imp, idx); err == nil && tl == "" {
-			fs = append(fs, Finding{Path: f.Path, Line: imp.Line, Rule: "import-unlisted", Msg: "Schicht " + f.Layer + " erlaubt " + imp.Symbol + " nicht (allowed_imports)"})
+			fs = append(fs, Finding{Path: f.Path, Line: imp.Line, Rule: "import-unlisted", Msg: "Schicht " + f.Layer + " erlaubt " + imp.Symbol + " nicht (allowed_imports)",
+				Source: f.Layer, Symbol: imp.Symbol})
 		}
 	}
 	return fs

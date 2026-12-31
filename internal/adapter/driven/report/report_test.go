@@ -11,7 +11,7 @@ import (
 
 func TestReportFindings(t *testing.T) {
 	var out, errb bytes.Buffer
-	code := report.New(&out, &errb).Report([]core.Finding{
+	code := report.New(&out, &errb, false).Report([]core.Finding{
 		{Path: "a.go", Line: 3, Rule: "core-impurity", Msg: "x"},
 		{Path: "b.go", Line: 1, Rule: "tech-leak", Msg: "y"},
 	})
@@ -28,7 +28,7 @@ func TestReportFindings(t *testing.T) {
 
 func TestReportClean(t *testing.T) {
 	var out, errb bytes.Buffer
-	code := report.New(&out, &errb).Report(nil)
+	code := report.New(&out, &errb, false).Report(nil)
 	if code != 0 {
 		t.Fatalf("expected exit 0, got %d", code)
 	}

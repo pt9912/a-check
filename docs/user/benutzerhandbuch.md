@@ -1,6 +1,6 @@
 # Benutzerhandbuch: a-check
 
-**Handbuch-Version:** 1.58 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-30 ·
+**Handbuch-Version:** 1.59 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-31 ·
 **Autor:** pt9912 (Maintainer)
 
 ---
@@ -117,7 +117,9 @@ Das mitgelieferte `a-check.mk` läuft unter beiden unverändert: es ruft `$(DOCK
   auf der Fehlerausgabe (stderr) steht die Zusammenfassung `gesamt: 0 Befund(e)`.
 - **Exit-Code 1** — mindestens ein Befund. Jeder Befund steht auf stdout als
   `pfad:zeile: regel: meldung`; die Zusammenfassung (Anzahl je Regel und
-  Gesamtzahl) steht auf stderr.
+  Gesamtzahl) steht auf stderr. Trägt die Konfiguration eigene Kennungen
+  (`rule_ids`, Abschnitt 4), endet jede Befundzeile zusätzlich auf
+  `[id=… quelle=… ziel=…]`.
 - **Exit-Code 2** — Nutzungs- oder Konfigurationsfehler (z. B. fehlende oder
   ungültige `.a-check.yml`, unbekannte Option).
 
@@ -611,7 +613,7 @@ bildet auf eine Liste von Datei-Globs ab, z. B. `cpp: ["**/*.h", "**/*.cpp"]`,
 `rust: ["**/*.rs"]`, `kotlin: ["**/*.kt"]`, `java: ["**/*.java"]`, `python: ["**/*.py"]`,
 `csharp: ["**/*.cs"]`, `typescript: ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"]`.
 **Optionalblöcke:** `adapter_sink`, `tech`, `composition_root`, `allow`,
-`forbidden_constructs`, `allowed_imports`, `constructs`, `shapes`, `build_edges`, `cycles`, `coverage`, `qualified_names`, `implements`, `markers`, `resolution`, `exclude`. Fehlt ein Optionalblock, entfällt die
+`forbidden_constructs`, `allowed_imports`, `constructs`, `shapes`, `build_edges`, `cycles`, `coverage`, `qualified_names`, `implements`, `rule_ids`, `markers`, `resolution`, `exclude`. Fehlt ein Optionalblock, entfällt die
 zugehörige Prüfung (kein stiller Standardwert) — fehlt z. B. `adapter_sink`,
 darf **kein** Adapter einen anderen importieren (strengere Auslegung). Das
 vollständige Schema steht in der [Spezifikation](../../spec/spezifikation.md).
@@ -996,6 +998,50 @@ Rumpf — Deklarationen darin bekommen den Namen der Klasse als Präfix, Deklara
 dagegen nicht; ein gleichnamiger Typ außerhalb
 der gescannten Kotlin-Dateien verdeckt nichts. Java ist ausgenommen; ohne Kotlin in `languages` ist der
 Block ein Konfigurationsfehler (Exit-Code 2).
+
+**Eigene Kennungen je Befund (`rule_ids`, `id`).** Führt Ihr Projekt seine Architektur-Regeln unter
+eigenen Nummern, ordnet a-check sie den Befunden zu
+([`AC-FA-CONF-003`](../../spec/lastenheft.md#ac-fa-conf-003)):
+
+```yaml
+rule_ids:                                    # der erste passende Eintrag gilt
+  - {from: app, to: adapter, id: R-01}       # from/to: Schichtname, sonst Rolle
+  - {rule: port-impurity, id: R-11}          # rule: Regelname aus Abschnitt 3.4
+tech:
+  - {pattern: "java.sql", adapter: adapters/persistence, id: R-05}
+```
+
+Ein Eintrag braucht `id` und mindestens eines von `from`, `to` und `rule`; alle genannten Angaben
+müssen passen. Die Reihenfolge entscheidet, darum stehen genaue Einträge vor allgemeinen. Ein `id` an
+einem `tech`-, `constructs`- oder `shapes`-Eintrag gilt für dessen Befunde (`tech-leak`,
+`construct-leak`, `shape-*`) und geht `rule_ids` vor. Importiert der Kern, die Anwendung oder ein Port
+das `tech`-Muster, heißt der Befund `core-`, `app-` oder `port-impurity` und bekommt seine Kennung nur
+aus `rule_ids`.
+
+Sobald die Konfiguration **mindestens eine** Kennung enthält, endet **jede** Befundzeile auf Kennung,
+Quellschicht und Zielschicht; `-` heißt „keine“:
+
+```text
+app/src/…/PlaceOrder.kt:5: app-impurity: Application importiert dev.example.persistence.Repo [id=R-01 quelle=app ziel=persistence]
+web/src/…/OrderPage.kt:3: tech-leak: Tech java.sql außerhalb adapters/persistence [id=R-05 quelle=web ziel=-]
+```
+
+Wertet ein Skript die Befundzeilen aus, passen Sie es vor der ersten Kennung an. Ohne Kennung bleibt
+die Ausgabe, wie sie war. Zusammenfassung, Hinweise und Exit-Code ändern sich in keinem Fall.
+
+- **Ein Schichtname geht einer Rolle gleichen Namens vor.** Heißt eine Schicht `app` und trägt eine
+  zweite Schicht `rules` die Rolle `app`, trifft `from: app` nur die Schicht `app`. Für beide schreiben
+  Sie zwei Einträge.
+- **`ziel` ist leer**, wenn der Befund keine Zielschicht hat — bei einem fremden Import, einem
+  Text-Muster oder einer `shapes`-Anweisung. **`quelle` ist leer**, wenn die Datei in keiner Schicht
+  liegt oder der Befund auf die `.a-check.yml` zeigt.
+- **Exit-Code 2** gibt es bei einem unbekannten Regel-, Schicht- oder Rollennamen, bei einer Kennung,
+  die kein String aus Buchstaben, Ziffern und `. _ : / -` ist (`id: 7` braucht Anführungszeichen), und
+  bei `from` oder `to` an einer Regel, die diese Schicht nie nennt (`construct-leak` mit `to`). Eine
+  Regel, die nicht eingeschaltet ist, und ein Eintrag, den ein früherer verdeckt, sind kein Fehler.
+
+Wer ein Image pinnt, hebt den Pin vor dem ersten `rule_ids` oder `id`: Ältere Versionen brechen an den
+unbekannten Schlüsseln mit Exit-Code 2 ab.
 
 **Abdeckung als Befund (`coverage: fail`, `strict`).** Der Abdeckungs-Hinweis (Abschnitt 2) nennt
 Dateien in keiner Schicht, ändert aber den Exit-Code nicht. Soll das Gate zusagen, dass jeder Code
@@ -1524,3 +1570,4 @@ und die [Spezifikation](../../spec/spezifikation.md); ein Überblick steht in de
 | 1.56 | 2026-12-02 | §4 `constructs`: bei `match: regex` nennt `construct-leak` den **getroffenen Text** (`…, Treffer: <text>`; mit `strings: ignore` aus der Zeile ohne Zeichenketten; `match: substring` unverändert); §3.4-Zeile ergänzt. §2 verweist auf die drei Hinweise, die bisher nur bei ihrem Schlüssel standen (Kotlin-Textmodell, `strings: ignore`, Build). |
 | 1.57 | 2026-12-02 | §4 neuer Absatz **„Zielschicht aus der gefundenen Datei (`target_by_file`)“**: ein Import in einen Schicht-Glob mit `**` in der Mitte wird beurteilt, wenn das Ziel als Datei im Scan liegt; was sich mit dem Schalter sonst ändert (Datei in keiner Schicht, Deklarationsreihenfolge); §3.4-Kasten verweist darauf. |
 | 1.58 | 2026-12-30 | §1: **`a-check --version`** nennt die Version des Werkzeugs, ohne Konfiguration und ohne gemountetes Repository; für ältere Images der Weg über das Label. |
+| 1.59 | 2026-12-31 | §4 neuer Absatz **„Eigene Kennungen je Befund (`rule_ids`, `id`)“**: projekteigene Regel-Nummern über Quellschicht, Zielschicht und Regel oder direkt an `tech`-, `constructs`- und `shapes`-Einträgen; mit mindestens einer Kennung endet jede Befundzeile auf `[id=… quelle=… ziel=…]`, ohne bleibt sie unverändert. §2 nennt das Anhängsel. |

@@ -90,7 +90,7 @@ func TestEvaluateShapesDedupe(t *testing.T) {
 
 // SortFindings fasst nichts zusammen — zwei gleiche constructs-Befunde bleiben zwei.
 func TestSortFindingsKeepsDuplicates(t *testing.T) {
-	fs := []Finding{{"b", 1, "r", "m"}, {"a", 1, "r", "m"}, {"a", 1, "r", "m"}}
+	fs := []Finding{{Path: "b", Line: 1, Rule: "r", Msg: "m"}, {Path: "a", Line: 1, Rule: "r", Msg: "m"}, {Path: "a", Line: 1, Rule: "r", Msg: "m"}}
 	SortFindings(fs)
 	if len(fs) != 3 || fs[0].Path != "a" || fs[2].Path != "b" {
 		t.Fatalf("%+v", fs)
@@ -256,7 +256,7 @@ func TestOneLineInjective(t *testing.T) {
 	}
 	seen := map[string]string{}
 	for in, want := range cases {
-		got := oneLine(in)
+		got := OneLine(in)
 		if got != want || strings.ContainsAny(got, "\r\n") {
 			t.Errorf("oneLine(%q) = %q, want %q", in, got, want)
 		}

@@ -43,7 +43,8 @@ func TestImplements_Issue19(t *testing.T) {
 	}
 	got, notes := ImplementsFindings(m, files)
 	want := []Finding{{Path: "persistence/SystemClock.kt", Line: 7, Rule: "implements",
-		Msg: "Impl implementiert dev.app.Clock aus app (persistence)"}}
+		Msg: "Impl implementiert dev.app.Clock aus app (persistence)",
+		Source: "persistence", Target: "app", Symbol: "dev.app.Clock"}}
 	if !reflect.DeepEqual(got, want) || notes != nil {
 		t.Fatalf("got %+v %+v\nwant %+v", got, notes, want)
 	}

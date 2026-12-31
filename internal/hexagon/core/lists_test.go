@@ -69,9 +69,9 @@ func TestLayerLists(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []Finding{
-		{Path: "app/a.kt", Line: 4, Rule: "forbidden-construct", Msg: "verbotenes Konstrukt: java.sql."},
-		{Path: "ports/p.kt", Line: 2, Rule: "port-impurity", Msg: "verbotenes Konstrukt: impl "},
-		{Path: "types/t.kt", Line: 2, Rule: "import-unlisted", Msg: "Schicht types erlaubt java.math.BigDecimal nicht (allowed_imports)"},
+		{Path: "app/a.kt", Line: 4, Rule: "forbidden-construct", Msg: "verbotenes Konstrukt: java.sql.", Source: "app", Pattern: "java.sql."},
+		{Path: "ports/p.kt", Line: 2, Rule: "port-impurity", Msg: "verbotenes Konstrukt: impl ", Source: "ports", Pattern: "impl "},
+		{Path: "types/t.kt", Line: 2, Rule: "import-unlisted", Msg: "Schicht types erlaubt java.math.BigDecimal nicht (allowed_imports)", Source: "types", Symbol: "java.math.BigDecimal"},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got  %+v\nwant %+v", got, want)

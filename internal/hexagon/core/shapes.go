@@ -41,6 +41,7 @@ type Shape struct {
 	Allow   []ShapeAllow
 	Unused  bool
 	Expect  string
+	ID      string // id of the entry's shape-* findings (AC-FA-CONF-003); empty without one
 }
 
 // Statement is one top-level statement of a shapes file in its normalized form,
@@ -223,21 +224,24 @@ func EvaluateShapes(m Model, s ShapeScan, configPath string) []Finding {
 	}
 	for _, f := range s.Files {
 		sh := m.Shapes[f.Entry]
+		source := LayerOf(f.Path, m.Layers) // the scan does not read a shapes file as a source
 		if sh.Mode == "exact" {
 			if d, ok := firstDifference(f, s.Expected[f.Entry]); ok {
+				d.ID, d.Source = sh.ID, source
 				fs = append(fs, d)
 			}
 			continue
 		}
 		for _, st := range f.Statements {
 			if !markAllowed(sh, s.Literals[f.Entry], st.Text, hit[f.Entry]) {
-				fs = append(fs, Finding{Path: f.Path, Line: st.Line, Rule: "shape-unlisted", Msg: oneLine(st.Text)})
+				fs = append(fs, Finding{Path: f.Path, Line: st.Line, Rule: "shape-unlisted", Msg: OneLine(st.Text), ID: sh.ID, Source: source})
 			}
 		}
 	}
 	fs = append(fs, unusedFindings(m, hit, configPath)...)
+	fs = dedupeFindings(fs)
 	sortFindings(fs)
-	return dedupeSorted(fs)
+	return fs
 }
 
 // markAllowed reports whether a normalized statement equals a literal entry or
@@ -263,11 +267,11 @@ func firstDifference(f ShapeFile, want []Statement) (Finding, bool) {
 	for i := 0; i < len(got) || i < len(want); i++ {
 		switch {
 		case i >= len(got):
-			return Finding{Path: f.Path, Line: f.Lines, Rule: "shape-differs", Msg: "fehlt: " + oneLine(want[i].Text)}, true
+			return Finding{Path: f.Path, Line: f.Lines, Rule: "shape-differs", Msg: "fehlt: " + OneLine(want[i].Text)}, true
 		case i >= len(want):
-			return Finding{Path: f.Path, Line: got[i].Line, Rule: "shape-differs", Msg: oneLine(got[i].Text) + " (nicht in der Sollform)"}, true
+			return Finding{Path: f.Path, Line: got[i].Line, Rule: "shape-differs", Msg: OneLine(got[i].Text) + " (nicht in der Sollform)"}, true
 		case got[i].Text != want[i].Text:
-			return Finding{Path: f.Path, Line: got[i].Line, Rule: "shape-differs", Msg: oneLine(got[i].Text) + " (erwartet: " + oneLine(want[i].Text) + ")"}, true
+			return Finding{Path: f.Path, Line: got[i].Line, Rule: "shape-differs", Msg: OneLine(got[i].Text) + " (erwartet: " + OneLine(want[i].Text) + ")"}, true
 		}
 	}
 	return Finding{}, false
@@ -276,7 +280,7 @@ func firstDifference(f ShapeFile, want []Statement) (Finding, bool) {
 // unusedFindings reports every allow entry of an `unused: fail` entry that
 // matched in none of its files (Opt-in, no warn level — ADR-0041 point 7). The
 // message is `literal: ` or `regex: ` plus the entry in its declared form,
-// trailing line ends dropped, written by oneLine (SPEC-RULE-001). The prefix
+// trailing line ends dropped, written by OneLine (SPEC-RULE-001). The prefix
 // keeps the kind unambiguous for every literal text (ADR-0042 point 5).
 func unusedFindings(m Model, hit [][]bool, configPath string) []Finding {
 	var fs []Finding
@@ -292,8 +296,9 @@ func unusedFindings(m Model, hit [][]bool, configPath string) []Finding {
 			if a.Regex {
 				kind = "regex: "
 			}
-			msg := kind + oneLine(strings.TrimRight(a.Pattern, "\r\n"))
-			fs = append(fs, Finding{Path: configPath, Line: a.Line, Rule: "shape-unused", Msg: msg})
+			entry := strings.TrimRight(a.Pattern, "\r\n")
+			fs = append(fs, Finding{Path: configPath, Line: a.Line, Rule: "shape-unused", Msg: kind + OneLine(entry),
+				ID: sh.ID, Pattern: entry})
 		}
 	}
 	return fs
@@ -304,26 +309,31 @@ func unusedFindings(m Model, hit [][]bool, configPath string) []Finding {
 // collapses nothing — two identical constructs entries legitimately report twice.
 func SortFindings(fs []Finding) { sortFindings(fs) }
 
-// dedupeSorted collapses byte-identical neighbours of a SORTED list — only for
-// the shapes findings, where two entries for one file or two equal statements on
-// one line yield the same line twice; the second line carries nothing new
-// (SPEC-CONF-001).
-func dedupeSorted(fs []Finding) []Finding {
+// dedupeFindings keeps the FIRST of all findings that share path, line, rule and
+// message — the finding line without its suffix, so an id never changes the
+// number of findings (ADR-0055 point 3). First is the input order: for shapes
+// the declaration order of the entries, which a sorted list no longer has. Two
+// entries for one file or two equal statements on one line yield the same line
+// twice; the second carries nothing new (SPEC-CONF-001).
+func dedupeFindings(fs []Finding) []Finding {
+	seen := make(map[Finding]bool, len(fs))
 	out := fs[:0]
-	for i, f := range fs {
-		if i > 0 && f == fs[i-1] {
+	for _, f := range fs {
+		k := Finding{Path: f.Path, Line: f.Line, Rule: f.Rule, Msg: f.Msg}
+		if seen[k] {
 			continue
 		}
+		seen[k] = true
 		out = append(out, f)
 	}
 	return out
 }
 
-// oneLine writes a statement or entry for a finding message on ONE line, and
+// OneLine writes a statement, an entry or a layer name of a finding on ONE line, and
 // reversibly: backslash as `\\`, LF as `\n`, CR as `\r` (SPEC-RULE-001). The
 // mapping is injective — two different texts never share a message —, which the
 // dedupe of byte-identical findings relies on. Only the output is escaped;
 // comparisons use the raw text.
-func oneLine(s string) string {
+func OneLine(s string) string {
 	return strings.NewReplacer(`\`, `\\`, "\n", `\n`, "\r", `\r`).Replace(s)
 }

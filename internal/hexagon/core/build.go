@@ -208,13 +208,14 @@ func (idx moduleIndex) resolve(p string, modules map[string]string) (string, boo
 // EvaluateBuild runs the rules over the build files (ADR-0046 point 5): the same
 // Evaluate as for sources, on a list of its own so the build files never enter
 // the source file index of the multi-root resolution. Byte-identical lines are
-// reported once.
+// reported once; of two dependencies on one line with one tech-leak message the
+// smaller finding of the total order stays, since Evaluate returns it sorted.
 func EvaluateBuild(m Model, files []FileImports) ([]Finding, error) {
 	fs, err := Evaluate(m, files)
 	if err != nil {
 		return nil, err
 	}
-	return dedupeSorted(fs), nil
+	return dedupeFindings(fs), nil
 }
 
 // ignoredSymbol is the substring test of markers.ignore_symbols, the same the

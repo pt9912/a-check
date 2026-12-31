@@ -26,6 +26,7 @@ type yamlTech struct {
 	Adapter         yaml.Node `yaml:"adapter"`          // scalar OR list (AC-FA-RULE-003 0.14.0)
 	Match           string    `yaml:"match"`            // "substring" (default) or "regex" (ADR-0015)
 	CompositionRoot string    `yaml:"composition_root"` // "allow" (default) or "forbid" (AC-FA-RULE-003 0.14.0)
+	ID              yaml.Node `yaml:"id"`               // rule id (AC-FA-CONF-003); raw, see decodeID
 }
 
 // yamlConstruct is one `constructs` entry (AC-FA-RULE-011, ADR-0027): the same
@@ -37,6 +38,7 @@ type yamlConstruct struct {
 	Match           string    `yaml:"match"`            // "substring" (default) or "regex"
 	CompositionRoot string    `yaml:"composition_root"` // "allow" (default) or "forbid"
 	Strings         string    `yaml:"strings"`          // "match" (default) or "ignore" (ADR-0053)
+	ID              yaml.Node `yaml:"id"`               // rule id (AC-FA-CONF-003); raw, see decodeID
 }
 
 // yamlShape is one `shapes` entry (AC-FA-RULE-012, ADR-0041). allow entries are
@@ -50,6 +52,7 @@ type yamlShape struct {
 	Allow   []yaml.Node `yaml:"allow"`
 	Unused  string      `yaml:"unused"`
 	Expect  string      `yaml:"expect"`
+	ID      yaml.Node   `yaml:"id"` // rule id (AC-FA-CONF-003); raw, see decodeID
 }
 
 // yamlBuildEdges is the build_edges block (AC-FA-EXTRACT-002, ADR-0046). Unknown
@@ -134,6 +137,7 @@ type yamlConfig struct {
 	Coverage        yaml.Node                 `yaml:"coverage"`    // Abdeckung als Befund (ADR-0052); roh wie cycles
 	QualifiedNames  yaml.Node                 `yaml:"qualified_names"` // voll qualifizierte Namen als Kanten (ADR-0050); roh wie cycles
 	Implements      yaml.Node                 `yaml:"implements"`      // Herkunft implementierter Schnittstellen (ADR-0050); roh, damit eine leere Liste ein Fehler ist
+	RuleIDs         yaml.Node                 `yaml:"rule_ids"`        // Kennungen je Befund (ADR-0055); roh, damit leer und null ein Fehler sind
 }
 
 // decodeImplementsEntry decodes one implements entry strictly by hand —
@@ -161,6 +165,84 @@ func decodeImplementsEntry(c *yaml.Node) (core.ImplementsEntry, error) {
 		return core.ImplementsEntry{}, fmt.Errorf("iface_layer und impl_layer sind Pflicht")
 	}
 	return core.ImplementsEntry{IfaceLayer: vals["iface_layer"], ImplLayer: vals["impl_layer"]}, nil
+}
+
+// decodeID reads the optional id of a tech, constructs or shapes entry
+// (AC-FA-CONF-003): an absent key is no id, a present one must be valid — the
+// raw node tells an empty or null value from an absent key.
+func decodeID(n yaml.Node) (string, error) {
+	if n.Kind == 0 {
+		return "", nil
+	}
+	return idValue(&n)
+}
+
+func idValue(n *yaml.Node) (string, error) {
+	if n.Kind != yaml.ScalarNode || n.Tag != "!!str" || !core.ValidID(n.Value) {
+		return "", fmt.Errorf("id %q ungültig (String der Form [A-Za-z0-9][A-Za-z0-9._:/-]*)", n.Value)
+	}
+	return n.Value, nil
+}
+
+// decodeRuleIDs reads rule_ids (AC-FA-CONF-003, ADR-0055 point 3): a non-empty
+// list of objects; the values are checked against layers and rules in the core.
+func decodeRuleIDs(m *core.Model, n yaml.Node, path string) error {
+	if n.Kind == 0 {
+		return nil
+	}
+	if n.Kind != yaml.SequenceNode || len(n.Content) == 0 {
+		return fmt.Errorf("%s: rule_ids: erwartet eine nicht leere Liste von {from, to, rule, id}", path)
+	}
+	var entries []core.RuleID
+	for i, c := range n.Content {
+		e, err := decodeRuleID(c)
+		if err != nil {
+			return fmt.Errorf("%s: rule_ids[%d]: %w", path, i, err)
+		}
+		entries = append(entries, e)
+	}
+	if err := core.CheckRuleIDs(entries, *m); err != nil {
+		return fmt.Errorf("%s: %w", path, err)
+	}
+	m.RuleIDs = entries
+	return nil
+}
+
+// decodeRuleID decodes one rule_ids entry strictly by hand, like
+// decodeImplementsEntry: yaml.Node.Decode does not inherit KnownFields.
+func decodeRuleID(c *yaml.Node) (core.RuleID, error) {
+	var e core.RuleID
+	if c.Kind != yaml.MappingNode {
+		return e, fmt.Errorf("erwartet ein Objekt {from, to, rule, id}")
+	}
+	fields := map[string]*string{"from": &e.From, "to": &e.To, "rule": &e.Rule, "id": &e.ID}
+	for i := 0; i+1 < len(c.Content); i += 2 {
+		k, v := c.Content[i].Value, c.Content[i+1]
+		dst, known := fields[k]
+		switch {
+		case !known:
+			return e, fmt.Errorf("unbekannter Schlüssel %q", k)
+		case *dst != "":
+			return e, fmt.Errorf("doppelter Schlüssel %q", k)
+		case k == "id":
+			id, err := idValue(v)
+			if err != nil {
+				return e, err
+			}
+			*dst = id
+		case v.Kind != yaml.ScalarNode || v.Tag != "!!str" || v.Value == "":
+			return e, fmt.Errorf("%s muss ein nicht leerer String sein", k)
+		default:
+			*dst = v.Value
+		}
+	}
+	if e.ID == "" {
+		return e, fmt.Errorf("id fehlt")
+	}
+	if e.From == "" && e.To == "" && e.Rule == "" {
+		return e, fmt.Errorf("mindestens eines von from, to, rule fehlt")
+	}
+	return e, nil
 }
 
 // Adapter implements port.ConfigPort.
@@ -265,7 +347,7 @@ func decodeOptionalBlocks(m *core.Model, yc yamlConfig, path string) error {
 }
 
 // decodeSwitches reads the top-level switches cycles (ADR-0048) and
-// qualified_names (ADR-0050) — apart from decodeOptionalBlocks for the same
+// qualified_names (ADR-0050), implements and rule_ids — apart from decodeOptionalBlocks for the same
 // reason that one is apart from Load: the lint profile's branch ceiling.
 func decodeSwitches(m *core.Model, yc yamlConfig, path string) error {
 	if yc.Cycles.Kind != 0 {
@@ -285,7 +367,10 @@ func decodeSwitches(m *core.Model, yc yamlConfig, path string) error {
 		return err
 	}
 	m.QualifiedNames = qn
-	return decodeImplements(m, yc.Implements, yc.Languages, path)
+	if err := decodeImplements(m, yc.Implements, yc.Languages, path); err != nil {
+		return err
+	}
+	return decodeRuleIDs(m, yc.RuleIDs, path)
 }
 
 // decodeImplements reads implements (AC-FA-RULE-015, ADR-0050 point 6): a
@@ -357,6 +442,9 @@ func decodeShapes(entries []yamlShape, path string) ([]core.Shape, error) {
 		}
 		sh, err := core.NewShape(s.Files, s.Dialect, s.Mode, allow, s.Unused, s.Expect)
 		if err != nil {
+			return nil, fmt.Errorf("%s: shapes[%d]: %w", path, i, err)
+		}
+		if sh.ID, err = decodeID(s.ID); err != nil {
 			return nil, fmt.Errorf("%s: shapes[%d]: %w", path, i, err)
 		}
 		out = append(out, sh)
@@ -480,6 +568,11 @@ func decodeTechs(entries []yamlTech, path string) ([]core.Tech, error) {
 		if terr != nil {
 			return nil, fmt.Errorf("%s: %w", path, terr)
 		}
+		id, err := decodeID(t.ID)
+		if err != nil {
+			return nil, fmt.Errorf("%s: tech-Muster %q: %w", path, t.Pattern, err)
+		}
+		tech.ID = id
 		out = append(out, tech)
 	}
 	return out, nil
@@ -504,6 +597,11 @@ func decodeConstructs(entries []yamlConstruct, path string) ([]core.Construct, e
 			return nil, fmt.Errorf("%s: %w", path, serr)
 		}
 		con.IgnoreStrings = ignore
+		id, err := decodeID(c.ID)
+		if err != nil {
+			return nil, fmt.Errorf("%s: constructs-Muster %q: %w", path, c.Pattern, err)
+		}
+		con.ID = id
 		out = append(out, con)
 	}
 	return out, nil
