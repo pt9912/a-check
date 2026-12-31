@@ -4,8 +4,7 @@
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
 wechselt nur durch `git mv` (`make slice-mv`).
 
-**Welle:** geplant — Zeile *Gradle-Konsument: Ausnahmen (#13)* unter *Nächste Wellen* der
-[Roadmap](../in-progress/roadmap.md); eine Welle-Datei entsteht erst bei der Eröffnung.
+**Welle:** [welle-22-ausnahmen](../welle-22-ausnahmen.md)
 
 **Bezug:** GitHub-Issue #13; die Anforderung und ADR aus slice-244.
 
@@ -27,13 +26,14 @@ lädt; der Befund erscheint als „gedeckt durch EX-1" und zählt nicht für den
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- **Der Vertrag.** *Ein Folge-Slice hat ihn geliefert:* slice-244.
+- **Der Vertrag.** *Ein anderer Slice liefert ihn:* slice-244.
+- **`exceptions_forbidden`.** *Ein anderer Vorgang:* Out-of-Scope der [Welle](../welle-22-ausnahmen.md).
 
 ## 2. Definition of Done
 
-- [ ] Config und Flag: `exceptions`, `exceptions_forbidden`, `--today` dekodiert, Pflichtfelder
+- [ ] Config und Flag: `exceptions`, `--today` dekodiert, Pflichtfelder
       fail-closed (Test je Fehlerfall).
-- [ ] Kern und Ausgabe: Deckung, Ablauf, ungenutzte Ausnahme, verbotene Kombination; gedeckte
+- [ ] Kern und Ausgabe: Deckung, Ablauf, ungenutzte Ausnahme; gedeckte
       Befunde in Klartext und Bericht; ohne `exceptions` byte-gleich (Test, Mutationsprobe am
       Befund).
 - [ ] Spezifikation, Benutzerhandbuch, README, CHANGELOG `[Unreleased]`.
@@ -60,7 +60,7 @@ lädt; der Befund erscheint als „gedeckt durch EX-1" und zählt nicht für den
 **Rückführungen — vorab benannt:**
 
 - `in-progress` → `next`: Config, Kern und Ausgabe sprengen eine Review-Sitzung — dann
-  Deckung zuerst, Ablauf/Verbote danach.
+  Deckung zuerst, Ablauf danach.
 
 ## 5. Closure-Trigger
 
@@ -74,7 +74,7 @@ DoD vollständig, Gates grün, Closure-Notiz mit Lerneintrag.
 ## 7. Closure-Notiz
 
 *Wird vor dem `git mv` nach `done/` geschrieben. Die drei Paarungen trägt die Closure der
-welle-19.*
+welle-22.*
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

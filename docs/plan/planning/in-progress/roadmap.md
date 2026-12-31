@@ -19,6 +19,9 @@ ist **derivativ**: Der Zustand sind die flachen Welle-Dateien; woran gearbeitet 
 `Welle:`-Feld der Slices in `in-progress/`. Ziel, Trigger und Closure-Kriterien stehen in der
 Welle-Datei, nicht hier.
 
+- [welle-22-ausnahmen](../welle-22-ausnahmen.md) — befristete Ausnahmen mit Ablaufdatum, sichtbar im
+  Bericht (GitHub-Issue #13).
+
 Nichts in Arbeit.
 
 **Woran gerade gearbeitet wird, sagt `ls docs/plan/planning/in-progress/` — nicht diese
@@ -39,7 +42,6 @@ wichtigste Slices und geschätzter Aufwand (S/M/L, kein Termin).
 | driving/driven-Vertiefung (Teil A) | ein Konsument mit Richtungs-**Namen**, die die Grammatik treffen, **plus** geklärte Verhaltens-Neutralität | [slice-013](../open/slice-013-driving-driven-vertiefung.md) | M |
 | Namespace-Auflösung (C#) | ein C#-Konsument, dessen Namespace ≠ Verzeichnis ist | Folge-ADR + Backend-Slice | M |
 | Ziel-seitige Abdeckung | eine der drei Bedingungen aus [slice-045 §0](../open/slice-045-intern-extern-dateimenge.md) tritt ein | [slice-045](../open/slice-045-intern-extern-dateimenge.md) | M |
-| Gradle-Konsument: Ausnahmen (#13) | ein Konsument meldet an #13 konkreten Bedarf, **oder** Maintainer-Wort — #25 stuft sie für den belegten Anwendungsfall als „derzeit nicht nötig“ ein | [slice-244](../open/slice-244-ausnahmen-anforderung.md), [slice-245](../open/slice-245-ausnahmen.md) | M |
 
 _(Kein fixer Termin — Wellen feuern auf Trigger. Abgeschlossene Wellen stehen ausschließlich im
 Closure-Log.)_
