@@ -23,6 +23,8 @@
 #                 steht eine WARNUNG.
 #   (6) Ausnahme: `--today` am letzten Tag → gedeckt, Exit 0, am Tag danach Exit 1;
 #                 nativ == Container, auch ohne den Schalter (AC-FA-CONF-004).
+#   (7) Unlesbarer Ordner neben der Dateisuche von `shapes`/`build_edges` →
+#                 Exit 2 nur, wo ein `files`-Glob dort treffen könnte (ADR-0025).
 #
 # „Nativ" in einem Docker-only-Repo: das statische Binary wird aus dem Image
 # extrahiert (docker cp) und direkt ausgeführt — kein Host-Go (AGENTS §3.1).
@@ -269,7 +271,7 @@ zu_scan() { # <Block> <Glob> <Exit> <exclude>: Exit-Code und, bei 2, die Meldung
 zu_scan keiner - 2 ''
 zu_scan keiner - 0 '"cache/**"'
 for b in shapes build_edges; do
-  for g in 'build.gradle.kts' 'b*.kts' 'app/build.gradle.kts' 'app/**/*.kts' '*/build.gradle.kts'; do zu_scan "$b" "$g" 0 '"cache/**"'; done
+  for g in 'build.gradle.kts' 'b*.kts' 'a**/build.gradle.kts' 'app/build.gradle.kts' 'app/**/*.kts' '*/build.gradle.kts'; do zu_scan "$b" "$g" 0 '"cache/**"'; done
   for g in '**/build.gradle.kts' '*/*/build.gradle.kts'; do zu_scan "$b" "$g" 2 '"cache/**"'; done
 done
 echo "image-test: (7) unlesbarer Ordner — Exit 2 nur, wo ein files-Glob dort treffen könnte"

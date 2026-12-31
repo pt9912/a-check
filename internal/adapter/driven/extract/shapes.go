@@ -219,7 +219,8 @@ func shapePaths(entry int, root string, globs, exclude []string) ([]string, erro
 // only directories that can hold a match (dirCanHoldMatch), so an unreadable
 // directory aborts the run only where a match could be hidden. It does not prune
 // by exclude: an excluded match must be SEEN — shapes reports it as a
-// contradiction, build_edges counts it as a module. .git is skipped.
+// contradiction, build_edges counts it as a module. A directory named .git is
+// skipped; a literal prefix below it (.git/hooks) is still a valid start.
 func globFiles(root, g string) ([]string, error) {
 	base := literalPrefixDir(g)
 	start := filepath.Join(root, filepath.FromSlash(base))
@@ -259,19 +260,20 @@ func globFiles(root, g string) ([]string, error) {
 }
 
 // dirCanHoldMatch reports whether some path below the directory rel can match
-// glob g. Up to the first glob segment holding "**", one glob segment matches
-// exactly one path segment; from there on every directory can hold a match. The
-// last glob segment names the file, so it never matches a directory.
+// glob g. Up to the first "**", one glob segment matches exactly one path
+// segment. In the segment holding "**", the text before it must match the start
+// of the path segment; what follows can match at any depth. The last glob
+// segment names the file, so without "**" it never matches a directory.
 func dirCanHoldMatch(rel, g string) bool {
 	if rel == "." {
 		return true
 	}
 	globs := strings.Split(g, "/")
 	for i, seg := range strings.Split(rel, "/") {
-		if i < len(globs) && strings.Contains(globs[i], "**") {
-			return true
+		if head, _, deep := strings.Cut(globs[i], "**"); deep {
+			return core.MatchGlobs(seg, []string{head + "**"})
 		}
-		if i >= len(globs)-1 || !core.MatchGlobs(seg, globs[i:i+1]) {
+		if i == len(globs)-1 || !core.MatchGlobs(seg, globs[i:i+1]) {
 			return false
 		}
 	}

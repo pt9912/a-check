@@ -1318,8 +1318,9 @@ stilles Überspringen, das eine Coverage-Lücke verstecken würde).
 Das gilt für den Quelltext-Scan. Die `files`-Globs von `shapes` und `build_edges` suchen
 **ohne** Rücksicht auf `exclude`, aber nur in Verzeichnissen, in denen der Glob treffen kann:
 `settings.gradle.kts` sieht nur in der Wurzel nach, `app/*/build.gradle.kts` nur in `app` und
-den Verzeichnissen direkt darunter. Ein Glob mit `**` sucht ab dieser Stelle überall und bricht darum
-an einem unlesbaren Ordner mit Exit-Code 2 ab, auch wenn `exclude` ihn nennt. Abhilfe steht
+den Verzeichnissen direkt darunter. Könnte der Glob in einem unlesbaren Ordner treffen, bricht
+a-check mit Exit-Code 2 ab, auch wenn `exclude` ihn nennt: `**/build.gradle.kts` trifft in jedem
+Ordner, `*/*/build.gradle.kts` in jedem der zweiten Ebene. Abhilfe steht
 in [Abschnitt 6](#fehler-a-check-bricht-mit-permission-denied-ab).
 
 Ein leerer Glob bricht mit Exit-Code 2 ab; ohne `exclude`-Block wird jede
@@ -1571,11 +1572,12 @@ unbekannten Schlüssel; oder es wurde eine unbekannte Option übergeben.
 nur Sie lesen dürfen (etwa ein Build-Cache mit Modus 700), ist für ihn gesperrt.
 
 **Lösung:**
-1. Beginnt die Meldung hinter `a-check:` direkt mit `open`, scheitert der Quelltext-Scan: Nehmen Sie den Ordner per `exclude`
-   aus, zum Beispiel `".cache-gradle/**"`.
-2. Nennt sie `shapes[…]` oder `build_edges`, hilft `exclude` nicht: Schreiben Sie den `files`-Glob
-   ohne `**` oder mit festem Verzeichnis davor (`app/**/build.gradle.kts`).
-3. Geht beides nicht, starten Sie den Container mit Ihrem Benutzer:
+1. Nennt die Meldung einen Ordner ohne `shapes[…]` oder `build_edges` davor, scheitert der
+   Quelltext-Scan: Nehmen Sie den Ordner per `exclude` aus, zum Beispiel `".cache-gradle/**"`.
+2. Steht `shapes[…]` oder `build_edges` vor dem Ordner, hilft `exclude` nicht: Schreiben Sie den
+   `files`-Glob so, dass er dort nicht treffen kann, etwa mit festem Verzeichnis am Anfang
+   (`app/**/build.gradle.kts`).
+3. Nennt sie eine Datei, die a-check prüfen soll, oder geht beides nicht, starten Sie den Container mit Ihrem Benutzer:
    `docker run --rm --network none -u "$(id -u):$(id -g)" -v "$PWD:/src:ro" <a-check-image> /src`.
 
 ### Fehler: a-check findet nichts, obwohl Verstöße erwartet werden

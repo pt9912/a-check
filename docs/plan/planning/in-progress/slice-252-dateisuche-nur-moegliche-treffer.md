@@ -85,11 +85,11 @@ nicht; der Ausweg ist heute `docker run -u "$(id -u):$(id -g)"`.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `internal/adapter/driven/extract/shapes.go` (`globFiles`) | update | ein Verzeichnis nur betreten, wenn seine Segmente zum Anfang des Globs passen; ab einem Segment mit `**` jedes |
-| Tests in `internal/adapter/driven/extract/` und `internal/cli/` | neu | [AC-FA-RULE-012](../../../../spec/lastenheft.md#ac-fa-rule-012), [AC-FA-EXTRACT-002](../../../../spec/lastenheft.md#ac-fa-extract-002) |
+| `internal/adapter/driven/extract/shapes.go` (`globFiles`) | update | ein Verzeichnis nur betreten, wenn seine Segmente zum Anfang des Globs passen; bei `**` zählt der Text davor |
+| Tests in `internal/adapter/driven/extract/`; `tools/image-test.sh` Schritt (7) statt eines CLI-Tests, weil die Unit-Tests als root laufen | neu | [AC-FA-RULE-012](../../../../spec/lastenheft.md#ac-fa-rule-012), [AC-FA-EXTRACT-002](../../../../spec/lastenheft.md#ac-fa-extract-002) |
 | `spec/spezifikation.md`, `docs/user/benutzerhandbuch.md`, `CHANGELOG.md` | update | Zusage auf die richtige Suche begrenzen |
 
-**Vor dem Code zu klären:** ob eine ADR nötig ist. Vorschlag: nein, weil kein Glob eine andere Datei trifft und keine Regel lockerer wird.
+**ADR nötig?** Nein: Kein Glob trifft eine andere Datei, und ein nicht ausgenommener unlesbarer Ordner bricht weiter ab, weil der Quelltext-Scan zuerst läuft.
 
 ## 4. Trigger
 

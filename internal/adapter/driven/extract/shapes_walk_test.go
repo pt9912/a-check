@@ -11,7 +11,7 @@ import (
 	"github.com/pt9912/a-check/internal/hexagon/core"
 )
 
-func TestDirCanHoldMatch(t *testing.T) { // AC-FA-RULE-012, AC-FA-EXTRACT-002: welche Verzeichnisse die files-Suche betritt
+func TestDirCanHoldMatch(t *testing.T) { // AC-FA-RULE-012, AC-FA-EXTRACT-002: das Prädikat der files-Suche; dass globFiles es anwendet, prüft tools/image-test.sh (7)
 	for _, c := range []struct {
 		dir, glob string
 		want      bool
@@ -34,6 +34,10 @@ func TestDirCanHoldMatch(t *testing.T) { // AC-FA-RULE-012, AC-FA-EXTRACT-002: w
 		{"web/a", "app/**/m.kts", false},
 		{"xa/b/c", "x**/m.kts", true}, // ** mitten im Segment überspannt Verzeichnisse
 		{"a/xb/c", "*/x**.kts", true},
+		{"cache", "x**/m.kts", false}, // der Text vor ** muss passen
+		{"a/yb/c", "*/x**.kts", false},
+		{"cache", "c?c**/m.kts", true},
+		{"cache", "***", true},
 	} {
 		if got := dirCanHoldMatch(c.dir, c.glob); got != c.want {
 			t.Errorf("dirCanHoldMatch(%q, %q) = %v, want %v", c.dir, c.glob, got, c.want)

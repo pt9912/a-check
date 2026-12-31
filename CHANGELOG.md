@@ -11,7 +11,8 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 - **`shapes` und `build_edges` brechen nicht mehr an unbeteiligten unlesbaren Ordnern ab** ([ADR-0025](docs/plan/adr/0025-exclude-verzeichnis-prune.md),
   slice-252): Ein `files`-Glob wie `settings.gradle.kts` durchsuchte den ganzen Baum und endete mit Exit 2, sobald der
   Container-Nutzer irgendwo einen Ordner nicht lesen durfte. Die Suche betritt jetzt nur Verzeichnisse, unter denen der Glob
-  treffen kann. Welche Dateien sie findet, ändert sich nicht. Globs mit `**` brechen dort weiterhin ab, auch bei `exclude`;
+  treffen kann. Welche Dateien sie findet, ändert sich nicht. Kann ein Glob in einem unlesbaren Ordner treffen (etwa
+  `**/build.gradle.kts`), bleibt es bei Exit 2, auch bei `exclude`;
   das Handbuch nennt die Grenze und die Abhilfe.
 
 ## [0.29.0] - 2026-12-31
