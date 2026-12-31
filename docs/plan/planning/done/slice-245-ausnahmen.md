@@ -4,7 +4,7 @@
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
 wechselt nur durch `git mv` (`make slice-mv`).
 
-**Welle:** [welle-22-ausnahmen](../welle-22-ausnahmen.md)
+**Welle:** [welle-22-ausnahmen](welle-22-ausnahmen.md)
 
 **Bezug:** GitHub-Issue #13; [AC-FA-CONF-004](../../../../spec/lastenheft.md#ac-fa-conf-004), [ADR-0056](../../adr/0056-befristete-ausnahmen.md).
 
@@ -27,7 +27,7 @@ ergänzt um die übrigen Pflichtfelder nach [AC-FA-CONF-004](../../../../spec/la
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - **Der Vertrag.** *Ein anderer Slice liefert ihn:* slice-244.
-- **`exceptions_forbidden`.** *Ein anderer Vorgang:* Out-of-Scope der [Welle](../welle-22-ausnahmen.md).
+- **`exceptions_forbidden`.** *Ein anderer Vorgang:* Out-of-Scope der [Welle](welle-22-ausnahmen.md).
 
 ## 2. Definition of Done
 

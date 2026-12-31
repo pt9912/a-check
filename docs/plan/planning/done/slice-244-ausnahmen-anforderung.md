@@ -4,7 +4,7 @@
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
 wechselt nur durch `git mv` (`make slice-mv`).
 
-**Welle:** [welle-22-ausnahmen](../welle-22-ausnahmen.md)
+**Welle:** [welle-22-ausnahmen](welle-22-ausnahmen.md)
 
 **Bezug:** GitHub-Issue #13; [AC-FA-CONF-004](../../../../spec/lastenheft.md#ac-fa-conf-004) (neu), [AC-FA-CONF-001](../../../../spec/lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml), [AC-FA-CLI-001](../../../../spec/lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes), [AC-QA-01](../../../../spec/lastenheft.md#ac-qa-01--determinismus) (Determinismus trotz Datum).
 
@@ -40,7 +40,7 @@ der auflösenden Arbeit; eine abgelaufene, unvollständige oder scope-fremde Aus
 - **Code.** *Schicht-Abgrenzung*: slice-245.
 - **`exceptions_forbidden`** (verbotene Kombinationen). *Ein anderer Vorgang* — aus dem Ziel genommen am 2026-12-31, die in
   §4 vorab benannte Rückführung: der Block stünde in derselben Datei wie die Ausnahmen, und welche Sperre trägt, braucht
-  einen echten Fall. Er steht im Out-of-Scope der [Welle](../welle-22-ausnahmen.md).
+  einen echten Fall. Er steht im Out-of-Scope der [Welle](welle-22-ausnahmen.md).
 - **Ausnahmen für Hinweise** (Port-Scope, Abdeckung). *Bestand bleibt bewusst stehen*: die
   Port-Scope-Meldung hat ihre eigene Quittierung ([AC-FA-CONF-002](../../../../spec/lastenheft.md#ac-fa-conf-002)); Hinweise
   ändern keinen Exit-Code, eine Ausnahme hätte dort nichts zu decken.
@@ -69,7 +69,7 @@ der auflösenden Arbeit; eine abgelaufene, unvollständige oder scope-fremde Aus
 
 ## 4. Trigger
 
-**Start** (`open` → `next`): [welle-22](../welle-22-ausnahmen.md) ist eröffnet und slice-233 liegt in `done/`.
+**Start** (`open` → `next`): [welle-22](welle-22-ausnahmen.md) ist eröffnet und slice-233 liegt in `done/`.
 
 **Rückführungen — vorab benannt:**
 

@@ -41,7 +41,7 @@ dieser Welle**: Steht er in der Slice-Liste unten, ist er falsch platziert.
 
 - Maintainer-Wort, #13 anzugehen (2026-12-31) — die zweite Hälfte des Triggers der Zeile
   *Gradle-Konsument: Ausnahmen (#13)* unter *Nächste Wellen*.
-- [welle-21](done/welle-21-results.md) liegt in `done/`: Befunde tragen Regel, Datei und Symbol als Felder, und
+- [welle-21](welle-21-results.md) liegt in `done/`: Befunde tragen Regel, Datei und Symbol als Felder, und
   es gibt einen maschinenlesbaren Bericht.
 
 ## 3. Closure-Trigger (Welle schließt)
@@ -54,7 +54,7 @@ Das *Mehr* sind die Gegenproben am fertigen Bild über alle Formate und über fr
 
 - Alle Slices aus §4 liegen in `done/`.
 - `make ci` Exit 0 auf dem finalen Stand — Ausgabe in eine Datei, Exit-Code getrennt geprüft
-  (Replay-Ersatz laut [MR-028](../../../harness/conventions.md#mr-028)).
+  (Replay-Ersatz laut [MR-028](../../../../harness/conventions.md#mr-028)).
 - **Gegenprobe vorwärts:** der Beispielbaum aus #13 und ein Nicht-Kotlin-Baum mit einem eingebauten
   Verstoß, je einmal gültig, abgelaufen und ungenutzt — derselbe Stand der Ausnahme in Klartext, JSON und
   JUnit, am Befund gesehen, nicht am Exit-Code.
@@ -63,7 +63,7 @@ Das *Mehr* sind die Gegenproben am fertigen Bild über alle Formate und über fr
 - Ergebnis-Notiz `done/welle-22-results.md` geschrieben.
 
 **Kein Teil des Closure-Triggers:** Release und Schließen des Issues — Maintainer-Aktion nach außen
-([`docs/user/releasing.md`](../../user/releasing.md)).
+([`docs/user/releasing.md`](../../../user/releasing.md)).
 
 ## 4. Slices in dieser Welle
 
@@ -73,8 +73,8 @@ Lifecycle-Verzeichnis und wird hier **nicht** gespiegelt.
 
 | Slice | Titel | Bezug |
 |---|---|---|
-| [slice-244](done/slice-244-ausnahmen-anforderung.md) | Ausnahmen als Vertrag: Anforderung und ADR | #13 |
-| [slice-245](done/slice-245-ausnahmen.md) | Ausnahmen: Umsetzung | #13 |
+| [slice-244](slice-244-ausnahmen-anforderung.md) | Ausnahmen als Vertrag: Anforderung und ADR | #13 |
+| [slice-245](slice-245-ausnahmen.md) | Ausnahmen: Umsetzung | #13 |
 
 **Reihenfolge:** wie gelistet.
 
