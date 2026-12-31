@@ -6,6 +6,15 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Vertrag, noch nicht umgesetzt
+
+- **Eigene Regel-Kennungen und Schichten je Befund:** `rule_ids` und ein `id` an `tech`-,
+  `constructs`- und `shapes`-Einträgen; mit mindestens einer Kennung endet jede Befundzeile auf
+  `[id=… quelle=… ziel=…]`, ohne bleibt die Ausgabe byte-gleich. Lastenheft 0.41.0
+  (AC-FA-CONF-003), Spezifikation 0.53.0. (#18)
+- **Bericht als JSON und JUnit XML:** `--format text|json|junit`. Lastenheft 0.41.0 (AC-FA-CLI-005),
+  Spezifikation 0.53.0. (#17)
+
 ### Changed
 
 - **Bau aus den Quellen braucht Go 1.27.2:** die `go`-Direktive in `go.mod` steht auf `1.27.2`

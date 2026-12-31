@@ -1,6 +1,6 @@
 # Lastenheft — a-check
 
-**Version:** 0.40.0
+**Version:** 0.41.0
 
 **Status:** Draft
 
@@ -383,7 +383,7 @@ Befund wird, bleibt es, und ein eigener Hinweis nennt ihn mit dem Grund.
 - **Boundary (Treffer-Text mit `strings: ignore`):** Given `strings: ignore` und `val m = "java.sql.Connection"; val c: java.sql.ResultSet`, when `a-check` läuft, then nennt der Befund `java.sql.ResultSet` — der Treffer stammt aus der Zeile ohne die Zeichenkette.
 - **Determinismus:** Given zwei `constructs`-Muster, die **dieselbe Zeile** derselben Datei treffen und beide außerhalb ihrer Zone liegen, when `a-check` läuft, then zwei Befunde in stabiler, byte-identisch reproduzierbarer Reihenfolge ([AC-QA-01](#ac-qa-01--determinismus)).
 
-**Out-of-Scope:** den Treffer als eigenes Feld eines Berichts (ein maschinenlesbares Format ist ein eigener Vorgang); eine Kürzung langer Treffer; kein Parser — String-Literale bleiben Text-Heuristik ([AC-QA-02](#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)), außer dem Schalter `strings: ignore` für Kotlin und Go; das Ausblenden von Zeichenketten in einer anderen Sprache (jede braucht eine eigene Zerlegung: Textblöcke, Verbatim, Rohstrings mit Begrenzern, Lifetimes); `strings` an `forbidden_constructs` oder `shapes`; keine RE2-fremden Features (Lookaround/Backreferences); keine Auto-Inferenz von Zonen; ein **Verbot je Schicht** (Muster in bestimmten Schichten verboten, anderswo egal) und eine fail-closed **Import-Allowlist** je Schicht — beide regelt [AC-FA-RULE-014](#ac-fa-rule-014); eine eigene **Graph-Kante** für `constructs` ([AC-FA-CLI-002](#ac-fa-cli-002--architektur-graph-ausgabe) zeigt Nicht-Kanten-Semantik als Legende, nicht als Verbindung).
+**Out-of-Scope:** den Treffer als eigenes Feld eines Berichts (dafür [AC-FA-CLI-005](#ac-fa-cli-005)); eine Kürzung langer Treffer; kein Parser — String-Literale bleiben Text-Heuristik ([AC-QA-02](#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)), außer dem Schalter `strings: ignore` für Kotlin und Go; das Ausblenden von Zeichenketten in einer anderen Sprache (jede braucht eine eigene Zerlegung: Textblöcke, Verbatim, Rohstrings mit Begrenzern, Lifetimes); `strings` an `forbidden_constructs` oder `shapes`; keine RE2-fremden Features (Lookaround/Backreferences); keine Auto-Inferenz von Zonen; ein **Verbot je Schicht** (Muster in bestimmten Schichten verboten, anderswo egal) und eine fail-closed **Import-Allowlist** je Schicht — beide regelt [AC-FA-RULE-014](#ac-fa-rule-014); eine eigene **Graph-Kante** für `constructs` ([AC-FA-CLI-002](#ac-fa-cli-002--architektur-graph-ausgabe) zeigt Nicht-Kanten-Semantik als Legende, nicht als Verbindung).
 
 ### AC-FA-RULE-012 — Sollform je Datei (Regel `shapes`)
 
@@ -888,7 +888,8 @@ Namen, die Verwendung von `X` nicht).
 **Beschreibung:** `a-check [pfad]` prüft das Repo unter `pfad` (Default `/src`
 im Container) gegen die `.a-check.yml`. Exit-Codes: `0` kein Befund, `1`
 mindestens ein Befund, `2` Nutzungs-/Konfigurationsfehler. Befunde auf stdout,
-Zusammenfassung auf stderr (analog `d-check`).
+Zusammenfassung auf stderr (analog `d-check`) — so in der Default-Form `text`; die maschinenlesbaren
+Formen regelt [AC-FA-CLI-005](#ac-fa-cli-005).
 
 **Akzeptanzkriterien:**
 
@@ -987,6 +988,47 @@ ohne gemountetes Repo. `--version` steht **allein**: ein weiterer gesetzter Modu
 
 **Out-of-Scope:** der Image-Digest (das Binary kann ihn nicht kennen, er entsteht erst beim Push); Commit-Hash, Bau-Datum und Go-Version (kein Bedarf gemeldet; ein Bau-Datum machte zwei Bauten desselben Stands verschieden); eine Prüfung auf neuere Versionen (das Werkzeug ist netzlos, `AC-QA-02`); die Version in der Scan-, Usage- oder `--print-*`-Ausgabe; eine Kurzform `-V`; ein maschinenlesbares Format.
 
+### AC-FA-CLI-005 — Maschinenlesbarer Bericht (`--format`)
+
+<a id="ac-fa-cli-005"></a>
+
+**Verfeinert:** [AC-FA-CLI-001](#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes) um die Wahl der
+Berichtsform. Anlass: a-check läuft als Gate in der CI, und dort werden Befunde als Testbericht, in
+einem Dashboard oder als Artefakt ausgewertet; der Wortlaut des Klartexts ist dafür kein Vertrag.
+
+**Beschreibung:** `a-check --format text|json|junit [pfad]` wählt die Form des Berichts, Default `text`.
+`json` und `junit` schreiben **ein** Dokument auf stdout, stderr bleibt leer; der Exit-Code ist in jeder
+Form derselbe. Das JSON-Dokument trägt
+
+- je Befund die Felder Regel, Kennung, Datei, Zeile, Quellschicht, Zielschicht
+  ([AC-FA-CONF-003](#ac-fa-conf-003)), Symbol, Muster, Treffer und Meldung — immer alle, leer, wo die Regel
+  den Wert nicht bestimmt;
+- die **Prüfmenge**: gescannte Dateien, deklarierte Schichten, Importe der Schicht-Dateien und wie viele
+  davon auf eine Schicht auflösen, dasselbe für Build-Dateien;
+- die **Hinweise**, die der Klartext auf stderr zeigt, als eigene Einträge und **ungekürzt**;
+- eine Schema-Kennung: hinzukommende Felder lassen sie stehen, ein entferntes, umbenanntes oder
+  umgedeutetes Feld ändert sie.
+
+Das JUnit-Dokument trägt je Befund einen fehlgeschlagenen Testfall, dessen Name Fundstelle und Meldung
+nennt, und immer einen bestandenen Testfall `Scan` mit Prüfmenge und Hinweisen — auch ein befundfreier
+Lauf ist damit ein nicht leerer Testbericht.
+
+**Akzeptanzkriterien:**
+
+- **Happy:** Given ein Baum mit genau einem Befund `app-impurity`, when `a-check --format json` läuft, then steht auf stdout ein gültiges JSON-Dokument mit diesem Befund samt Quell- und Zielschicht und Symbol, der Prüfmenge und den Hinweisen, stderr ist leer, Exit-Code 1; when `--format junit`, then ein wohlgeformtes XML-Dokument mit genau einem `failure`.
+- **Boundary:** *(ohne Befund)* Given ein befundfreier Baum mit zwölf Dateien ohne Schicht, when `--format json`, then eine leere Befundliste und alle **zwölf** Dateien als Hinweise, Exit-Code 0; when `--format junit`, then ein bestandener Testfall und kein `failure`.
+- **Boundary (gleiche Fundstelle):** Given zwei Befunde derselben Regel auf derselben Zeile mit verschiedenen Meldungen, when `--format junit`, then zwei Testfälle mit verschiedenen Namen.
+- **Boundary (fremder Text):** Given ein Treffer, der ein Steuerzeichen, ein Anführungszeichen oder ein `<` enthält, when `--format json` oder `junit`, then bleibt das Dokument gültig bzw. wohlgeformt.
+- **Boundary (Default):** Given kein `--format` oder `--format text`, when `a-check` läuft, then die Klartext-Ausgabe aus [AC-FA-CLI-001](#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes).
+- **Boundary (Determinismus):** Given derselbe Baum, when `--format json` oder `junit` zweimal läuft, then byte-identische Ausgabe ([AC-QA-01](#ac-qa-01--determinismus)).
+- **Negative:** Given `--format xml`, `--format` neben `--version` oder einem `--print-*`-Schalter **oder** `a-check /src --format json` (Schalter hinter dem Pfad), when es läuft, then Exit-Code **2**, eine Meldung auf stderr und **nichts** auf stdout; given eine ungültige Konfiguration bei `--format json`, then dasselbe.
+
+**Out-of-Scope:** weitere Formate (SARIF, Checkstyle); eine Ausgabe in eine Datei (stdout genügt, und
+a-check schreibt nie, [AC-QA-02](#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)); ein JSON-Schema als
+eigenes Artefakt; Laufzeit, Zeitstempel und Werkzeug-Version im Bericht; ein Format für Fehler mit
+Exit-Code 2 und für die `--print-*`-Ausgaben; andere Schalter hinter dem Pfad; ein Schalter im Fragment
+aus `--print-mk`.
+
 ### AC-FA-CONF-001 — Konfigurationsdatei `.a-check.yml`
 
 **Beschreibung:** `.a-check.yml` deklariert: die Sprache(n) + Datei-Globs je
@@ -1027,6 +1069,8 @@ Ein optionaler Schlüssel **`cycles: fail`** schaltet die Zyklus-Regel ein
 ([AC-FA-RULE-013](#ac-fa-rule-013)).
 Ein optionaler Schlüssel **`coverage: fail`** und `strict: true` in `resolution.<sprache>` machen
 Abdeckungs-Lücken zu Befunden ([AC-FA-RULE-016](#ac-fa-rule-016)).
+Ein optionaler **`rule_ids`**-Block und ein optionales `id` an `tech`-, `constructs`- und
+`shapes`-Einträgen ordnen Befunden eigene Kennungen zu ([AC-FA-CONF-003](#ac-fa-conf-003)).
 Ein optionaler **`build_edges`**-Block liest Projektkanten und Koordinaten aus Build-Dateien als
 zweite Kanten-Quelle ([AC-FA-EXTRACT-002](#ac-fa-extract-002)); fehlt er, gibt es nur Import-Kanten.
 Ein optionaler `resolution`-Block deklariert **je Sprache**, wie Import-Symbole auf Schichten
@@ -1241,6 +1285,46 @@ der den Schlüssel nicht kennt, lehnt ihn wie jeden unbekannten Schlüssel ab
 nicht gegen einen später **hinzukommenden** Port-Glob derselben Schicht — sie gilt für alle Globs der
 Schicht, und die Zeile nennt nur ihre Zahl.
 
+### AC-FA-CONF-003 — Regel-Kennungen und Schichten je Befund
+
+<a id="ac-fa-conf-003"></a>
+
+**Verfeinert:** [AC-FA-CONF-001](#ac-fa-conf-001--konfigurationsdatei-a-checkyml) um den Block
+`rule_ids` und das Feld `id` an Einträgen von `tech`, `constructs` und `shapes`, und
+[AC-FA-CLI-001](#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes) um ein Anhängsel der Befundzeile.
+Anlass: Ein Projekt führt eigene Architekturregeln mit eigenen Kennungen und will jeden Befund einer
+davon zuordnen. Ein fester Regelname wie `wrong-direction` steht für mehrere davon, je nachdem, zwischen
+welchen Schichten die Kante liegt, und nicht jede Meldung nennt beide Schichten.
+
+**Beschreibung:** Jeder Befund trägt eine **Quellschicht** (die Schicht der Datei, in der er steht) und
+eine **Zielschicht** (die Schicht, auf die die beanstandete Abhängigkeit zeigt). Was die Regel nicht
+bestimmt, bleibt **leer**: eine Datei ohne Schicht, ein Ziel außerhalb des Repos, eine Regel ohne Ziel
+(etwa `construct-leak`), ein Befund an der Konfigurationsdatei. Ein erfundener Name steht dort nie.
+
+`rule_ids` ist eine Liste von Einträgen `{from, to, rule, id}` mit Pflichtfeld `id` und mindestens einem
+der drei anderen. `from` und `to` nennen eine Schicht oder, wenn keine Schicht so heißt, eine Rolle
+([AC-FA-RULE-006](#ac-fa-rule-006--schicht-rollen-generische-regel-anwendung)), `rule` einen Regelnamen.
+Ein Befund erhält die `id` des **ersten** Eintrags, dessen genannte Felder alle passen; eine leere
+Schicht passt auf nichts. Ein `id` an einem `tech`-, `constructs`- oder `shapes`-Eintrag gilt für die
+Befunde `tech-leak`, `construct-leak` bzw. `shape-*` dieses Eintrags und geht `rule_ids` vor.
+
+Führt die Konfiguration **mindestens eine** Kennung, trägt **jede** Befundzeile hinter der Meldung
+Kennung, Quell- und Zielschicht in derselben Form; ohne Kennung bleibt die Ausgabe unverändert. Die
+Zuordnung ändert weder, was ein Befund ist, noch den Exit-Code.
+
+**Akzeptanzkriterien:**
+
+- **Happy:** Given `rule_ids: [{from: app, to: adapter, id: R-01}]` und eine `app`-Datei, die aus der Adapter-Schicht `persistence` importiert, when `a-check` läuft, then trägt der Befund `app-impurity` die Kennung `R-01`, die Quellschicht `app` und die Zielschicht `persistence`; jede andere Befundzeile desselben Laufs trägt das Anhängsel ebenfalls, mit `-` für leere Werte.
+- **Boundary:** *(Vorrang)* Given zwei passende `rule_ids`-Einträge, when der Befund entsteht, then gilt der zuerst deklarierte; given zusätzlich ein `tech`-Eintrag mit `id: T-01`, when er einen `tech-leak` erzeugt, then trägt dieser `T-01`.
+- **Boundary (Schicht vor Rolle):** Given die Schichten `app` und `rules`, beide mit Rolle `app`, und `{from: app, id: A}`, when ein Befund aus `rules` entsteht, then bleibt seine Kennung leer; hieße keine Schicht `app`, träfe der Eintrag beide.
+- **Boundary (ohne Kennung):** Given eine Konfiguration ohne `rule_ids` und ohne `id`, when `a-check` läuft, then sind stdout, stderr und Exit-Code byte-gleich zu vorher.
+- **Negative:** Given einen Eintrag ohne `id` oder nur mit `id`, eine `id`, die kein nicht leerer String der Form `[A-Za-z0-9][A-Za-z0-9._:/-]*` ist, ein `from`/`to`, das weder Schicht noch Rolle ist, einen unbekannten Regelnamen oder Schlüssel, ein `rule` mit einem `from`/`to`, das diese Regel nie füllt, **oder** ein leeres `rule_ids`, when `a-check` lädt, then Exit-Code **2** mit einer Meldung, die Eintrag und Fehler nennt.
+
+**Out-of-Scope:** Kennungen für Hinweise (sie sind keine Befunde); eine Kennung **statt** des
+Regelnamens; `id` an Einträgen anderer Blöcke (`rule` mit `from` deckt sie); die Kennung eines
+`tech`-Eintrags an einer Reinheits-Regel, die sein Muster auslöst; eine Meldung über Befunde ohne
+Kennung, über verdeckte `rule_ids`-Einträge oder über Einträge zu nicht eingeschalteten Regeln.
+
 ## 4. Nichtfunktionale Anforderungen
 
 ### AC-QA-01 — Determinismus
@@ -1364,3 +1448,4 @@ eine Zeile hier (Baseline-Regelwerk `grundlagen-source-precedence.md` §Spec-Str
 | 0.38.0 | 2026-12-02 | **CR „`construct-leak` nennt den getroffenen Text“** (GitHub-Issue #22) — **`AC-FA-RULE-011`** erweitert: bei einem `constructs`-Eintrag mit `match: regex` nennt die Meldung zusätzlich den ersten Treffer der Regex in der Zeile (mit `strings: ignore` aus der Zeile ohne Zeichenketten); ein leerer Treffer entfällt, `match: substring` bleibt byte-gleich. Out-of-Scope: der Treffer als Feld eines Berichts, eine Kürzung langer Treffer. |
 | 0.39.0 | 2026-12-02 | **CR „Importziel bei Schicht-Globs mit `**` in der Mitte“** (GitHub-Issue #24) — **`AC-FA-CONF-001`** erweitert: ein optionaler Schlüssel `target_by_file: true` je Sprache (nur `mode: fixed-root`) macht die Schicht der real gefundenen Datei zur Zielschicht eines Imports, auch für einen Schicht-Glob mit `**` in der Mitte; ohne den Schlüssel byte-gleich. Eine reale Datei in keiner Schicht ist mit dem Schalter extern. Fail-closed: anderer Wert oder anderer `mode` ist Exit 2. Out-of-Scope: Default, Ziele ohne gescannte Datei. |
 | 0.40.0 | 2026-12-30 | **CR „Versions-Ausgabe“** — neu **`AC-FA-CLI-004`**: `a-check --version` gibt `a-check <version>` auf stdout aus (Exit-Code 0, ohne Konfiguration und ohne Quellen), gleich dem Versions-Label des Image, ohne Versionsangabe beim Bau `0.0.0-dev`; ein weiterer Modus-Schalter oder ein Positionsargument ist Exit-Code 2. **`AC-FA-CLI-003`**: das `--version`-Flag verlässt die Out-of-Scope-Liste; die Handbuch-URL bleibt tag-frei, ihre Begründung stützt sich nicht mehr darauf, dass das Binary seine Version nicht kennt. |
+| 0.41.0 | 2026-12-31 | **CR „Befund als Datensatz“** (GitHub-Issues #18, #17) — neu **`AC-FA-CONF-003`**: jeder Befund trägt Quell- und Zielschicht (leer, wo die Regel sie nicht bestimmt); `rule_ids` ordnet Befunden eigene Kennungen zu (erster passender Eintrag, Schichtname vor Rolle), ein `id` an `tech`/`constructs`/`shapes` geht vor; mit mindestens einer Kennung trägt jede Befundzeile ein Anhängsel, ohne bleibt die Ausgabe byte-gleich. Neu **`AC-FA-CLI-005`**: `--format text\|json\|junit` — ein Dokument auf stdout mit Befund-Feldern, Prüfmenge und ungekürzten Hinweisen, stderr leer, Exit-Code unverändert; `--format` neben `--version`/`--print-*` oder hinter dem Pfad ist Exit 2. `AC-FA-CLI-001`, `AC-FA-CONF-001` und `AC-FA-RULE-011` verweisen darauf. |

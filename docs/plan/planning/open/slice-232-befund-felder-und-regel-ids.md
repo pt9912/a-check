@@ -6,7 +6,7 @@ wechselt nur durch `git mv` (`make slice-mv`).
 
 **Welle:** welle-21 — [Welle-Plan](../welle-21-befund-datensatz-und-bericht.md).
 
-**Bezug:** GitHub-Issue #18; die Anforderung und ADR aus slice-231. (#22 liegt seit dem Schnitt
+**Bezug:** GitHub-Issue #18; [AC-FA-CONF-003](../../../../spec/lastenheft.md#ac-fa-conf-003); die Anforderung und ADR aus slice-231. (#22 liegt seit dem Schnitt
 nach #25 in slice-248.)
 
 **Berührte Spec-Stellen:** [SPEC-RULE-001](../../../../spec/spezifikation.md#spec-rule-001--regel-auswertung), [SPEC-CONF-001](../../../../spec/spezifikation.md#spec-conf-001--konfigurationsschema), [SPEC-CLI-001](../../../../spec/spezifikation.md#spec-cli-001--aufruf-scan-wurzel-und-exit-codes) — nachgezogen, wo die Umsetzung präzisiert.

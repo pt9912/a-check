@@ -1,6 +1,6 @@
 # Spezifikation — a-check
 
-**Version:** 0.52.0
+**Version:** 0.53.0
 
 **Status:** Draft
 
@@ -76,6 +76,9 @@ coverage: fail                  # schichtlose Dateien als Befund statt Hinweis (
 qualified_names: [kotlin]       # voll qualifizierte Namen als Kanten (optional, heute nur kotlin)
 implements:                     # woher implementierte Schnittstellen kommen (optional)
   - {iface_layer: app, impl_layer: adapter}
+rule_ids:                       # eigene Kennungen je Befund (optional): der erste passende Eintrag gilt
+  - {from: adapter, to: adapter, id: R-03}      # Schichtname oder, wenn keine Schicht so heißt, Rolle
+  - {rule: port-impurity, id: R-11}             # nach Regelname; id auch an tech/constructs/shapes-Einträgen
 build_edges:                    # Kanten aus Build-Dateien (optional)
   dialect: gradle-kotlin
   files: ["**/build.gradle.kts"]
@@ -93,7 +96,7 @@ resolution:                     # Symbol→Layer-Auflösung je Sprache (optional
   unbekannter Schlüssel → Exit 2 (die Menge steht **normativ nur** dort, hier bloß verwiesen —
   **kein Duplikat**).
 - **Optionalblöcke:** `adapter_sink`, `tech`, `composition_root`, `allow`,
-  `markers`, `forbidden_constructs`, `allowed_imports`, `constructs`, `shapes`, `build_edges`, `cycles`, `coverage`, `qualified_names`, `implements`, `resolution`, `exclude`. Fehlt ein Optionalblock, entfällt die
+  `markers`, `forbidden_constructs`, `allowed_imports`, `constructs`, `shapes`, `build_edges`, `cycles`, `coverage`, `qualified_names`, `implements`, `rule_ids`, `resolution`, `exclude`. Fehlt ein Optionalblock, entfällt die
   zugehörige Prüfung — nicht still, sondern bewusst nicht-konfiguriert. Die je
   Block präzisierte Anforderung:
   - `adapter_sink` → gemeinsame Senke aus [AC-FA-RULE-002](lastenheft.md#ac-fa-rule-002--keine-lateralen-adapter-kanten-regel-lateral-adapter); fehlt sie, darf **kein** Adapter einen anderen importieren (strengere Auslegung).
@@ -107,6 +110,7 @@ resolution:                     # Symbol→Layer-Auflösung je Sprache (optional
   - `shapes` → **Sollform je Datei** ([AC-FA-RULE-012](lastenheft.md#ac-fa-rule-012)): Liste von Einträgen mit den Schlüsseln `files` (Pflicht, nicht-leere Liste von Globs relativ zur Scan-Wurzel, dieselbe Glob-Semantik wie `layers`; ein führendes `./` wird entfernt), `dialect` (Pflicht, geschlossene Menge `{kotlin, gomod, json}`; der Dialekt wird **erklärt, nicht erraten** — Dateiname und Endung der getroffenen Dateien werden nicht geprüft; vorgesehener Gegenstand sind `*.kt`/`*.kts`, `go.mod` bzw. JSON-Dateien wie `package.json`, keine Bedingung), `mode` (Pflicht, `{allow-statements, exact}`), `allow` (Pflicht genau bei `allow-statements`, nicht-leere Liste), `unused` (optional, nur bei `allow-statements`, Wert `fail`; fehlt er, wird ein trefferloser Eintrag nicht gemeldet) und `expect` (Pflicht genau bei `exact`, ein Pfad relativ zur Scan-Wurzel). Weder ein `files`-Glob noch `expect` darf aus der Scan-Wurzel hinauszeigen: ein absoluter Pfad oder ein Pfad, der nach lexikalischer Normalisierung mit `..` beginnt, ist ein Konfigurationsfehler (Hermetik, [AC-QA-02](lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)). Ein `allow`-Eintrag ist **entweder** ein String (≡ `{pattern: <string>, match: literal}`) **oder** ein Objekt `{pattern, match}` mit `match ∈ {literal, regex}` (Default `literal`). Ein `literal`-Eintrag wird **wie die geprüfte Datei** normalisiert ([SPEC-EXTRACT-001](#spec-extract-001--import-extraktion)) und muss dabei genau **eine** Anweisung ergeben. Ein `regex`-Eintrag ist **RE2**; er muss **für sich und** umhüllt als `^(?:<pattern>)$` kompilieren und wird in der umhüllten Form gegen die ganze normalisierte Anweisung geprüft — voll verankert, kein Suchlauf. Die Prüfung am Roh-Muster ist tragend: ein Muster wie `a)|(.*` kompiliert nur umhüllt und träfe dann jede Anweisung. **Grenze der Regex-Einträge** ([AC-QA-02](lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)): der Regex sieht die normalisierte Anweisung als **Text**, nicht als Token-Folge — ein `.*`, das für den Inhalt einer Zeichenkette gemeint ist, überspannt auch Code (`version=".*"` trifft `version="1"+run{…}+""`). Für variablen Zeichenketten-Inhalt ist darum eine Klasse zu schreiben, die keinen Begrenzer und keine Vorlage durchquert (`"[^"$\\]*"`); diese Form ist die dokumentierte, nicht die erzwungene. **Fail-closed beim Laden (Exit 2):** unbekannter Schlüssel im Eintrag oder im `allow`-Objekt; fehlendes oder leeres `files`, leerer Glob; ein Glob oder `expect`, das aus der Scan-Wurzel hinauszeigt; unbekannter `dialect`, `mode`, `match` oder `unused`-Wert; `allow` fehlt oder ist leer bei `allow-statements`; `allow` oder `unused` bei `exact`; `expect` fehlt bei `exact` oder steht bei `allow-statements`; leeres `pattern`; ein Regex-Muster, das für sich **oder** umhüllt nicht kompiliert (`\Qfoo` kompiliert nur für sich). Der Konfigurations-Adapter prüft dabei nur Schlüssel, Werte und Regex; **die Zerlegbarkeit der `literal`-Einträge** prüft die Extraktion ([SPEC-EXTRACT-001](#spec-extract-001--import-extraktion)) in ihrem validierenden Einstieg, **vor** jedem Dateizugriff — ein `literal`-Eintrag, der sich nicht zerlegen lässt oder **mehr als eine** Anweisung ergibt, ist damit Exit 2 im Scan **und** im no-scan-Pfad `--print-graph` ([SPEC-CLI-002](#spec-cli-002--graph-renderer-vertrag)). **Fail-closed beim Scan (Exit 2,** vor jeder Ausgabe auf stdout, stderr nennt Eintrag und Glob bzw. Datei**):** ein `files`-Glob, der **keine** Datei trifft; ein `files`-Glob, dessen literaler Verzeichnis-Präfix einen **Symlink** enthält (er wird nicht verfolgt — unterhalb des Präfixes folgt die Suche ohnehin keinem Symlink und nimmt nur reguläre Dateien); eine getroffene Datei, die zugleich ein `exclude`-Glob ausnimmt (Widerspruch der Konfiguration); eine fehlende `expect`-Datei oder eine, die **keine reguläre Datei** ist; ein `expect`-Pfad, in dem **irgendein** Bestandteil ein Symlink ist (er wird nicht verfolgt — er könnte aus der Scan-Wurzel hinauszeigen); eine `expect`-Datei, die **dieselbe Datei** ist wie eine von den `files` des Eintrags getroffene — nach lexikalischer Normalisierung des Pfads (`d//b.kts`, `x/../d/b.kts`) oder als Hardlink (der Eintrag könnte nie melden); eine geprüfte oder `expect`-Datei, die sich nicht zerlegen lässt. Die Einträge werden in **Deklarationsreihenfolge** geprüft, sodass bei mehreren Fehlern stets derselbe zuerst gemeldet wird ([SPEC-DET-001](#spec-det-001--determinismus-vertrag)). `shapes` ist von `languages`, `layers` und `composition_root` **unabhängig**: eine Datei braucht weder eine Sprache noch eine Schicht, und die Composition Root ist nicht ausgenommen. Trifft ein Glob dieselbe Datei in **zwei** Einträgen, wird sie in beiden geprüft. **Byte-gleiche** `shape-*`-Befundzeilen werden **einmal** ausgegeben — gleich ob sie aus zwei Einträgen oder aus zwei gleichen Anweisungen auf einer Zeile stammen; die Zeile trägt keine weitere Information. Fehlt der Block, entfallen `shape-unlisted`, `shape-differs` und `shape-unused`.
   - `qualified_names` → **voll qualifizierte Namen** ([AC-FA-EXTRACT-003](lastenheft.md#ac-fa-extract-003)): Liste von Sprachen aus der geschlossenen Menge `{kotlin}`; eine leere Liste, eine andere Sprache, ein anderer Typ oder `kotlin`, ohne dass `languages` den Schlüssel `kotlin` trägt → Exit 2. Ohne `package_base` in `resolution.kotlin` zählen nur Namen, die ein `tech`-Muster treffen. Fehlt der Schlüssel, liest a-check keine Namen.
   - `implements` → **Herkunft implementierter Schnittstellen** ([AC-FA-RULE-015](lastenheft.md#ac-fa-rule-015)): Liste von Einträgen mit genau den Schlüsseln `iface_layer` und `impl_layer` (beide Pflicht); ein Wert ist der Name einer Schicht oder, wenn keine Schicht so heißt, die effektive Rolle mindestens einer Schicht. Fehlender, doppelter oder unbekannter Schlüssel, ein Wert, der kein nicht leerer String ist oder keines von beiden trifft, ein Eintrag, der kein Objekt ist, ein Wert von `implements`, der keine nicht leere Liste ist, oder `implements`, ohne dass `languages` den Schlüssel `kotlin` trägt → Exit 2. Fehlt der Block, gibt es die Regel nicht.
+  - `rule_ids` → **Kennungen je Befund** ([AC-FA-CONF-003](lastenheft.md#ac-fa-conf-003)): nicht leere Liste von Objekten mit den Schlüsseln `id` (Pflicht) und `from`, `to`, `rule` (mindestens einer Pflicht). `from`/`to` nennen den Namen einer Schicht oder, wenn keine Schicht so heißt, die **effektive** Rolle mindestens einer Schicht — dieselbe Bedeutung wie bei `implements`. `rule` nennt einen Regelnamen aus der Tabelle in [SPEC-RULE-001](#spec-rule-001--regel-auswertung). Jeder Wert ist ein nicht leerer YAML-String (`id: 7` ist keiner, `id: "7"` schon; ein Alias zählt nicht), `id` in der Form `[A-Za-z0-9][A-Za-z0-9._:/-]*`. Dieselbe Bedingung gilt für das optionale **`id`** an `tech`-, `constructs`- und `shapes`-Einträgen: fehlt es, hat der Eintrag keine Kennung; steht es leer oder als `null` da, ist das ein Fehler. **Fail-closed beim Laden (Exit 2,** die Meldung nennt Eintrag und Fehler**):** `rule_ids` ist leer, `null` oder keine Liste; ein Eintrag ist kein Objekt; ein Schlüssel ist unbekannt oder doppelt; `id` fehlt; keiner der drei anderen Schlüssel steht da; ein Wert verletzt seine Bedingung; `rule` steht mit einem `from`, obwohl die Regel nach der Feld-Tabelle in [SPEC-RULE-001](#spec-rule-001--regel-auswertung) **nie** eine Quellschicht trägt, oder mit einem `to`, obwohl sie nie eine Zielschicht trägt. **Kein** Fehler: eine Regel, die nicht eingeschaltet ist; ein Eintrag, den ein früherer verdeckt. Fehlen Block und jedes `id`, tragen alle Befunde eine leere Kennung.
   - `cycles` → **Zyklen zwischen Schichten** ([AC-FA-RULE-013](lastenheft.md#ac-fa-rule-013)): einziger zulässiger Wert `fail`, er schaltet die Regel `cycle` ein ([SPEC-RULE-001](#spec-rule-001--regel-auswertung)); jeder andere Wert → Exit 2, auch ein leerer oder `null`. Fehlt der Schlüssel, gibt es die Regel nicht.
   - `coverage` → **Abdeckung als Befund** ([AC-FA-RULE-016](lastenheft.md#ac-fa-rule-016)): einziger zulässiger Wert `fail`, er schaltet die Regel `layer-unassigned` ein ([SPEC-RULE-001](#spec-rule-001--regel-auswertung)) und die Abdeckungs-Diagnose ab ([SPEC-CLI-001](#spec-cli-001--aufruf-scan-wurzel-und-exit-codes)); jeder andere Wert → Exit 2, auch ein leerer oder `null`. Fehlt der Schlüssel, gilt die Diagnose ohne Befund.
   - `build_edges` → **Kanten aus Build-Dateien** ([AC-FA-EXTRACT-002](lastenheft.md#ac-fa-extract-002)): ein Objekt mit den Schlüsseln `dialect` (Pflicht, geschlossene Menge `{gradle-kotlin}`), `files` (Pflicht, nicht-leere Liste von Globs relativ zur Scan-Wurzel, dieselbe Glob-Semantik wie `layers`, ein führendes `./` entfällt), `modules` (optional, Map **Gradle-Projektpfad → Verzeichnis** relativ zur Scan-Wurzel) und `ignore_configurations` (optional, Liste von Namen oder Mustern in Dateinamen-Glob-Syntax — `*`, `?`, `[…]`, `\\` maskiert —, verglichen mit der ganzen **wirksamen** Konfiguration, [SPEC-EXTRACT-001](#spec-extract-001--import-extraktion)). **Fail-closed beim Laden (Exit 2):** unbekannter Schlüssel; `dialect` fehlt oder ist unbekannt; `files` fehlt oder ist leer, ein leerer Glob; ein Glob oder ein `modules`-Verzeichnis, das absolut ist oder nach lexikalischer Normalisierung mit `..` beginnt; ein `modules`-Schlüssel, der nicht mit `:` beginnt oder nur `:` ist; ein leeres `modules`-Verzeichnis; ein leerer oder als Muster nicht übersetzbarer Eintrag in `ignore_configurations`. **Fail-closed beim Scan (Exit 2,** vor jeder Ausgabe auf stdout**):** ein `files`-Glob ohne Treffer; ein Glob, dessen literaler Verzeichnis-Präfix einen Symlink enthält; eine gelesene Build-Datei, die sich nach dem Dialekt nicht zerlegen lässt ([SPEC-EXTRACT-001](#spec-extract-001--import-extraktion)). Eine getroffene Datei, die `exclude` ausnimmt, wird **übersprungen** (sie zählt aber zur Modul-Menge, [SPEC-EXTRACT-001](#spec-extract-001--import-extraktion)). Die Build-Dateien brauchen weder eine Sprache aus `languages` noch einen eigenen Schicht-Eintrag. Fehlt der Block, gibt es keine Build-Kanten und keinen Build-Hinweis.
@@ -591,6 +595,38 @@ Meldung); ≥ 1 Befund ⇒ Exit-Code 1.
 | `layer-unassigned` | nur mit `coverage: fail`: jede Datei der Menge der Abdeckungs-Diagnose ([SPEC-CLI-001](#spec-cli-001--aufruf-scan-wurzel-und-exit-codes)) — eine gescannte Datei oder eine gelesene Build-Datei in **keiner** Schicht, nicht unter `composition_root`, nicht von `exclude` ausgenommen, mit oder ohne Importe; eine Datei, die als Quelle und als Build-Datei gelesen wird, einmal. **Ein** Befund je Datei an Zeile `1` (auch bei leerer Datei), Meldung `Datei liegt in keiner Schicht`; außerhalb der Erst-Treffer-Kette — ein Import derselben Datei kann zugleich `wrong-direction` sein | [AC-FA-RULE-016](lastenheft.md#ac-fa-rule-016) |
 | `root-unmatched` | nur mit `strict: true` in `resolution.<sprache>` ([SPEC-CONF-001](#spec-conf-001--konfigurationsschema)): ein `roots`-Eintrag, unter dem **keine** gescannte Datei dieser Sprache liegt — verglichen wird der Eintrag **lexikalisch normalisiert** wie in der Auflösung (`path.Clean`-Semantik: `./a/` ist `a`, `a/./b` ist `a/b`): eine Datei liegt darunter, wenn ihr Pfad relativ zur Scan-Wurzel gleich dem normalisierten Eintrag ist oder mit `<normalisiert>/` beginnt; `.` trifft jede Datei, ein Eintrag mit führendem `..` keine. Das gilt auch für eine **einzige** Wurzel, obwohl sie über den Abgleich mit den Schicht-Globs auch ohne Datei darunter auflösen kann. Gezählt werden die Dateien des Walks nach `exclude`, `composition_root` eingeschlossen; Build-Dateien und Dateien anderer Sprachen zählen nicht. Ein Befund je Eintrag, verortet an der **`.a-check.yml`** und der Zeile des Eintrags dort, Meldung `resolution.<sprache>: unter dem roots-Eintrag <eintrag> liegt keine gescannte Datei` mit dem Eintrag **wie geschrieben**, auf eine Zeile gebracht wie bei `shape-unused` (`\` als `\\`, Zeilenumbruch als `\n`, Wagenrücklauf als `\r`); ein Eintrag, der zweimal in `roots` steht, meldet an jeder seiner Zeilen, byte-gleiche Befundzeilen (zweimal auf einer Zeile) erscheinen einmal | [AC-FA-RULE-016](lastenheft.md#ac-fa-rule-016) |
 
+**Befund-Felder.** Neben Datei, Zeile, Regelname und Meldung trägt jeder Befund Quellschicht,
+Zielschicht, Symbol, Muster, Treffer und Kennung ([AC-FA-CONF-003](lastenheft.md#ac-fa-conf-003),
+[AC-FA-CLI-005](lastenheft.md#ac-fa-cli-005)). Die **Quellschicht** ist die Schicht der Datei des Befunds nach
+der Zuordnung unten, auch wo die Datei nicht als Quelle gescannt wird (`shape-*`, Build-Dateien); steht der Befund an
+`.a-check.yml`, ist sie leer. `—` heißt: die Regel füllt das Feld **nie**. Ein Feld ohne `—` ist leer, wenn es
+den Wert im Einzelfall nicht gibt (Datei ohne Schicht, repo-externes Ziel):
+
+| Regel | Quellschicht | Zielschicht | Symbol | Muster | Treffer |
+|---|---|---|---|---|---|
+| `core-impurity`, `app-impurity`, `lateral-adapter`, `lateral-slice`, `port-direction-mismatch`, `port-locality`, `wrong-direction` | ja | Zielschicht des Imports | Import-Symbol | — | — |
+| `port-impurity` | ja | durch einen Import: seine Zielschicht; durch `forbidden_constructs`: leer | durch einen Import: Import-Symbol, sonst leer | durch `forbidden_constructs`: das Muster, sonst leer | — |
+| `forbidden-construct` | ja | — | — | das Muster | — |
+| `tech-leak` | ja | Zielschicht des Imports; für eine Datei unter `composition_root` leer | Import-Symbol | `tech`-Muster | — |
+| `import-unlisted` | ja | — | Import-Symbol | — | — |
+| `construct-leak` | ja | — | — | `constructs`-Muster | der Treffer aus *Konstrukt-Treffer* ([SPEC-EXTRACT-001](#spec-extract-001--import-extraktion)), **roh und ungekürzt**; leer bei `match: substring` und bei leerem Treffer |
+| `implements` | Schicht der Klasse | Schicht der Schnittstelle | voller Name der Schnittstelle | — | — |
+| `cycle` | erste Schicht des Zyklus | zweite Schicht des Zyklus | — | — | — |
+| `shape-unlisted`, `shape-differs` | ja | — | — | — | — |
+| `shape-unused` | — | — | — | der `allow`-Eintrag in deklarierter Form ohne abschließende Zeilenenden | — |
+| `layer-unassigned`, `root-unmatched` | — | — | — | — | — |
+
+Ein Befund aus einer **Build-Kante** füllt die Felder wie ein Import; das Symbol ist das ihrer Meldung.
+
+**Kennung.** Ein `tech-leak`, `construct-leak` oder `shape-*` trägt die `id` des `tech`-, `constructs`- bzw.
+`shapes`-Eintrags, der ihn erzeugt, wenn dieser eine hat. Jeder andere Befund — auch ein
+`core-`/`app-`/`port-impurity`, das ein `tech`-Muster auslöst — trägt die `id` des **ersten**
+`rule_ids`-Eintrags in Deklarationsreihenfolge, dessen genannte Schlüssel **alle** passen: `rule` gleicht dem
+Regelnamen, `from` trifft die Quell-, `to` die Zielschicht ([SPEC-CONF-001](#spec-conf-001--konfigurationsschema)). Eine
+leere Schicht trifft kein Wert. Passt keiner, ist die Kennung leer. Zugeordnet wird **nach** der
+Regel-Auswertung; ob etwas ein Befund ist, hängt nicht davon ab. Wo byte-gleiche Befundzeilen einmal ausgegeben
+werden (`shape-*`, `root-unmatched`, Build-Kanten), zählen zwei Befunde mit verschiedener Kennung als verschieden.
+
 Die Schicht einer Datei ergibt sich aus dem **spezifischsten** passenden `layers`-Glob
 (längster **literaler** Präfix vor dem ersten Wildcard-Segment, konsistent mit der
 Symbol-Auflösung unten; bei Gleichstand die zuerst deklarierte Schicht), ihre
@@ -747,7 +783,49 @@ Präzisiert [AC-FA-CLI-001](lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-
   Zeile hat** (Schema-/Sprach-Validierungen ohne Positionsbezug melden ohne Zeile).
 - **Befunde** auf stdout, ein Datensatz je Zeile im Format
   `pfad:zeile: regelname: meldung`; **Zusammenfassung** (Anzahl je Regel,
-  Gesamtzahl) auf stderr.
+  Gesamtzahl) auf stderr — die Form `text`.
+- **Anhängsel bei Kennungen** ([AC-FA-CONF-003](lastenheft.md#ac-fa-conf-003)): führt die **Konfiguration**
+  mindestens eine Kennung (`rule_ids` oder ein `id` an einem `tech`-, `constructs`- oder `shapes`-Eintrag),
+  folgt in **jeder** Befundzeile auf die Meldung ` [id=<kennung> quelle=<quellschicht> ziel=<zielschicht>]`,
+  ein leerer Wert als `-`, ein Schichtname auf eine Zeile gebracht wie bei `shape-unused`
+  ([SPEC-RULE-001](#spec-rule-001--regel-auswertung)). Ohne Kennung entfällt es. Zusammenfassung und Hinweise
+  ändern sich nicht.
+- **Berichtsform `--format text|json|junit`** ([AC-FA-CLI-005](lastenheft.md#ac-fa-cli-005)), Default `text`: die
+  Klartext-Ausgabe dieser Sektion. Bei `json` und `junit` steht **ein** Dokument auf stdout, stderr bleibt leer. Exit-Codes wie oben;
+  bei Exit 2 steht die Meldung als Text auf stderr und nichts auf stdout. **Nutzungsfehler (Exit 2, vor
+  jeder anderen Ausgabe):** ein anderer Wert; `--format` — mit jedem Wert, auch `text` — neben `--version`,
+  `--print-config`, `--print-mk` oder `--print-graph`; ein Argument **hinter** dem ersten Positionsargument, das
+  `--format` oder `-format` ist oder mit `--format=` oder `-format=` beginnt. `--help` geht vor wie bei `--version`.
+- **JSON** (`--format json`): UTF-8, zwei Leerzeichen Einzug, ein Zeilenumbruch am Ende. Schlüssel in dieser Reihenfolge,
+  **alle immer vorhanden**, ein leerer Wert `""`, eine leere Liste `[]`:
+  - `schema`: `"a-check-report/1"`. Ein hinzukommendes Feld, eine neue `kind` oder ein neuer Regelname lässt sie
+    stehen; ein entferntes oder umbenanntes Feld oder eine geänderte Bedeutung hebt die Zahl.
+  - `exit_code`: `0` oder `1`.
+  - `scanned`: `files` (gescannte Quelldateien nach `exclude`), `layers` (Einträge in `layers`), `imports`
+    (Import-Symbole der gescannten Dateien, die in einer Schicht und nicht unter `composition_root` liegen, nach
+    `markers.ignore_symbols`), `resolved_imports` (davon die, die auf eine Schicht auflösen, auch auf die eigene) —
+    die Zählung der Auflösungs-Diagnose —, `build_files` (gelesene Build-Dateien), `build_dependencies` und
+    `resolved_build_dependencies` (dasselbe für ihre Abhängigkeiten); ohne `build_edges` sind die drei `0`.
+  - `summary`: `total` und `rules`, je Regel mit Befund `{rule, count}`, nach Regelname sortiert.
+  - `findings`: in der Ordnung aus [SPEC-DET-001](#spec-det-001--determinismus-vertrag), je Befund `rule`, `id`, `file`,
+    `line`, `source_layer`, `target_layer`, `symbol`, `pattern`, `match`, `message` — `message` **ohne** das Anhängsel.
+  - `notices`: die Hinweise dieses Laufs, **ungekürzt** und ohne Abhilfe-Zeilen, in der Reihenfolge des Klartexts und innerhalb
+    eines Hinweises in dessen Reihenfolge. Je Eintrag `kind` und: `coverage` → `file` · `heuristic-limit`, `text-model`,
+    `strings`, `build` → `file`, `line`, `form` · `resolution` → `layer`, `files`, `symbols` · `port-scope-ack`
+    (quittierte Schicht) → `layer`, `reason`, `globs`, `causes` · `port-scope` (nicht quittierter Glob) → `glob`, `scope`, `cause`,
+    `layers` · `port-scope-ack-unused` → `layer`, `reason`. Ursachen heißen `direction` und `coarse-app`; `reason` steht
+    auf einer Zeile wie im Klartext. Zeigt der Klartext einen Hinweis nicht, fehlt er auch hier.
+  - Zeichenketten sind nach RFC 8259 maskiert; `<`, `>` und `&` stehen unmaskiert. Ein Byte, das kein gültiges UTF-8 ist,
+    steht als U+FFFD.
+- **JUnit** (`--format junit`): XML-Deklaration, dann `testsuites` mit **einer** `testsuite`, beide mit `name="a-check"`,
+  `tests` (Zahl der Testfälle) und `failures` (Zahl der Befunde).
+  - Zuerst **immer** der bestandene Testfall `classname="a-check" name="Scan"` mit einem `system-out`: je Zeile ein kompaktes
+    JSON-Objekt, zuerst `{"scanned": …}`, dann je Eintrag aus `notices` dieses Objekt.
+  - Dann je Befund ein Testfall mit `classname="a-check.<regel>"`, `name="<datei>:<zeile>: <meldung>"` samt Anhängsel und
+    `file="<datei>"`; darin ein `failure` mit `type="<regel>"`, `message="<meldung>"` (ohne Anhängsel) und der ganzen
+    Klartext-Zeile als Inhalt.
+  - Ein Zeichen, das XML 1.0 nicht erlaubt, und ein Byte, das kein gültiges UTF-8 ist, steht als U+FFFD; Tab, Zeilenumbruch
+    und Wagenrücklauf in einem Attribut stehen als Zeichenreferenz. Keine Zeit- oder Host-Angabe.
 - **Usage-Ausgabe** (`--help`, präzisiert
   [AC-FA-CLI-003](lastenheft.md#ac-fa-cli-003--usage-ausgabe-und-handbuch-verweis)): vier
   Bestandteile in dieser Reihenfolge — Kurzbeschreibung, `Aufruf:`-Block mit
@@ -976,10 +1054,11 @@ Präzisiert [AC-QA-01](lastenheft.md#ac-qa-01--determinismus).
 Identische Eingabe (Repo-Stand + `.a-check.yml` + Image-Digest) ⇒
 **byte-identische** Ausgabe und identischer Exit-Code. Befunde werden nach
 einer Totalordnung sortiert: `pfad`, dann `zeile`, dann `regelname`, dann
-**`meldung`**. Der letzte Schlüssel macht die Ordnung erst total: dieselbe Datei/Zeile
-kann mehrere Befunde **derselben** Regel tragen (zwei `constructs`-Muster oder zwei
-`forbidden_constructs`-Muster in einer Zeile), und ohne ihn hinge deren Reihenfolge an der
-internen Eingabe-Ordnung.
+**`meldung`**, dann Kennung, Quellschicht, Zielschicht, Symbol, Muster und Treffer
+([SPEC-RULE-001](#spec-rule-001--regel-auswertung), *Befund-Felder*). Die Schlüssel ab `meldung` machen
+die Ordnung erst total: dieselbe Datei/Zeile kann mehrere Befunde **derselben** Regel tragen (zwei
+`constructs`-Muster oder zwei `forbidden_constructs`-Muster in einer Zeile), und ohne sie hinge deren
+Reihenfolge an der internen Eingabe-Ordnung. Der Vertrag gilt für jede Berichtsform.
 Extraktions-Symbolmengen werden stabil sortiert. Keine Zeitstempel,
 Zufalls- oder locale-abhängige Reihenfolgen in der Ausgabe.
 
@@ -1067,6 +1146,7 @@ Spec-Straten — welche ADR eine Festlegung schärft, deklariert die ADR aufwär
 | 0.17.0 | 2026-07-05 | `SPEC-CONF-001`: **datei-mengen-bewusste Mehr-Wurzel-Auflösung** (Stufe 2) — `fixed-root` mit ≥ 2 `roots` löst den FQN gegen die real gescannten Dateien auf (endungs-agnostisch, package==directory); Schicht am realen Kandidaten-Pfad, Phantom bleibt extern; der Ladezeit-Guard aus 0.16.0 entfällt. Gleicher FQN real in ≥ 2 Roots + **verschiedene** Schichten → Exit 2 **nach dem Scan** (distinct-layer; `expect`/`actual` same-layer löst sauber). Folgt [`AC-FA-CONF-001`](lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml) 0.17.0. |
 | 0.18.0 | 2026-07-06 | `SPEC-CONF-001`/`SPEC-EXTRACT-001`: **deklarations-bewusste Mehr-Wurzel-Auflösung** (Stufe 3) — bei `fixed-root` mit ≥ 2 `roots` gewinnt für ein deklarations-bewusstes Backend (Kotlin) die **reale Top-Level-Deklaration** über den bloßen Datei-Namens-Match (Evidenz-Rangfolge deklariert > Paketverzeichnis > keine); genau ein deklarierender Root ⇒ eindeutig, ≥ 2 deklarierende Roots verschiedener Schichten ⇒ Exit 2, kein Treffer ⇒ extern (fail-open). `SPEC-EXTRACT-001`: **Kotlin** liefert zusätzlich Top-Level-Deklarationen (`fun`/Extension/`val`/`class`/`object`/`interface`/`typealias`), übrige Backends no-op (leeres Set). Folgt [`AC-FA-CONF-001`](lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml)/[`AC-FA-EXTRACT-001`](lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion) 0.18.0. |
 | 0.19.0 | 2026-07-09 | Neu `SPEC-CLI-002` (Graph-Renderer-Vertrag: Config-Modell→Mermaid **pur**; stabile interne IDs + escaptes Label je nutzergesteuertem Text; Kante je `edges`, abgesetzte `allow`-Kante; Dangling-/Composition-Root-/Adapter-Sink-Sonderknoten; `classDef` je effektiver Rolle via geteiltem Resolver; `direction`-Subgraphs; implizite Regeln als Legende; Escaping-Vertrag; Determinismus-Ordnung; `tech` v1 deferred). `SPEC-CLI-001` um den no-scan-`--print-graph`-Modus präzisiert (load-time/config-validation-Parität inkl. unbekannter Sprache; Restargument nach dem Pfad → Exit 2; **keine** scanzeitige Fehler-Parität). Folgt [`AC-FA-CLI-002`](lastenheft.md#ac-fa-cli-002--architektur-graph-ausgabe) 0.19.0. |
+| 0.53.0 | 2026-12-31 | **Befund als Datensatz:** `SPEC-RULE-001` neue Absätze *Befund-Felder* (Quell-/Zielschicht, Symbol, Muster, Treffer je Regel, Tabelle) und *Kennung* (Eintrags-`id` vor dem ersten passenden `rule_ids`-Eintrag). `SPEC-CONF-001`: Block `rule_ids`, `id` an `tech`/`constructs`/`shapes`, fail-closed-Fälle. `SPEC-CLI-001`: Anhängsel der Befundzeile bei mindestens einer Kennung; `--format text\|json\|junit` mit Schema `a-check-report/1` und JUnit-Abbildung, `--format` hinter dem Pfad ist Exit 2. `SPEC-DET-001`: Totalordnung um die Befund-Felder verlängert. Folgt [`AC-FA-CONF-003`](lastenheft.md#ac-fa-conf-003) und [`AC-FA-CLI-005`](lastenheft.md#ac-fa-cli-005). |
 | 0.52.0 | 2026-12-30 | **Versions-Ausgabe:** `SPEC-CLI-001` No-scan-Modus `--version` (eine Zeile `a-check <version>` auf stdout, Exit 0; steht allein, sonst Exit 2; `--help` geht vor); Begründung der tag-freien Handbuch-URL neu gefasst. `SPEC-DIST-001`: ein Versionswert je Bau, eingesetzt in Artefakt und Label, Default `0.0.0-dev`, beide vom Image-Test geprüft. Folgt [`AC-FA-CLI-004`](lastenheft.md#ac-fa-cli-004). |
 | 0.51.0 | 2026-12-02 | **Zielschicht aus der gefundenen Datei:** `SPEC-CONF-001` `resolution.<sprache>` erhält `target_by_file` (unzitierter Wahrheitswert wie `strict`, `true` nur bei `fixed-root`, sonst Exit 2). `SPEC-RULE-001` neuer Absatz: für einen Kandidaten, den eine gescannte Datei trägt, ist die Zielschicht die Schicht dieser Datei (dieselbe Zuordnung wie für Quellen, auch bei `**` in der Mitte); eine reale Datei in keiner Schicht ist extern; verschiedene Träger-Schichten eines Kandidaten sind nicht entscheidbar (Präfix-Auflösung); ohne tragende Datei bleibt die Auflösung über literale Präfixe samt Rückzug; die Mehrdeutigkeit (Exit 2) liest die Schicht aus der Datei. Folgt [`AC-FA-CONF-001`](lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml) 0.39.0. |
 | 0.50.0 | 2026-12-02 | **`construct-leak` nennt den getroffenen Text:** `SPEC-RULE-001` Meldung `Konstrukt <muster> außerhalb <zonen>[ (composition_root: forbid)]` und bei `match: regex` mit nicht leerem Treffer `, Treffer: <text>`; `SPEC-EXTRACT-001` *Konstrukt-Treffer* liefert je Treffer zusätzlich den ersten Treffer der Regex in der abgeglichenen Zeile. Folgt [`AC-FA-RULE-011`](lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak) 0.38.0. |
