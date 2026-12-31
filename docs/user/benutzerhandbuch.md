@@ -1157,10 +1157,10 @@ und auch die Zahl der gedeckten Befunde steigt nicht:
 - `shape-differs` meldet die erste Abweichung einer Datei; jede weitere ist mitgedeckt.
 - `forbidden_constructs` meldet je Muster und Datei den ersten Treffer; weitere Treffer sind mitgedeckt.
 - Mehrere Treffer desselben `constructs`-Musters auf **einer** Zeile sind ein Befund; ein weiterer Treffer dort ist mitgedeckt.
-- Mehrere fremde Koordinaten auf **einer** Zeile einer Build-Datei, die dasselbe `tech`-Muster treffen, sind ohne `symbol` ein gedeckter
-  Befund. Mit `symbol` deckt die Ausnahme nur die genannte Koordinate, die übrigen bleiben offen.
+- `tech-leak` in einer Build-Datei: Mehrere fremde Koordinaten auf **einer** Zeile, die dasselbe `tech`-Muster treffen, sind ohne `symbol`
+  ein gedeckter Befund. Mit `symbol` deckt die Ausnahme nur die genannte Koordinate, die übrigen bleiben offen.
 - Verletzt ein Import zwei Regeln über Schichten, Rollen und `tech`, meldet a-check nur die vorrangige (etwa `lateral-adapter` vor
-  `tech-leak`); die andere ist mitgedeckt. `import-unlisted` ist davon ausgenommen: Es wird zusätzlich gemeldet und bleibt offen.
+  `tech-leak`); die andere ist mitgedeckt. Zusätzlich gemeldet werden `import-unlisted` und `cycle`; sie bleiben offen.
 
 **Abgelaufen, ungenutzt, unvollständig:**
 

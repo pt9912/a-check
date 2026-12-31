@@ -177,6 +177,20 @@ func TestExceptions_RuleFields(t *testing.T) {
 	}
 }
 
+// sliceCfg is one app layer of two slices; createorder owns an outbound port, web
+// is a driving adapter.
+const sliceCfg = `version: 1
+languages:
+  go: ["**/*.go"]
+layers:
+  ports: {globs: ["app/order/createorder/ports/outbound/**"], role: port, direction: outbound}
+  app:   {globs: ["app/order/createorder/**", "app/order/cancelorder/**"], role: app}
+  web:   {globs: ["web/**"], role: adapter, direction: driving}
+edges:
+  - {from: app, to: ports}
+  - {from: web, to: ports}
+`
+
 // TestExceptions_OtherRules — rows 19 to 21, 36, 41 to 44: findings of other
 // rules. want lists the parts of each output line in order.
 func TestExceptions_OtherRules(t *testing.T) {
@@ -219,6 +233,9 @@ func TestExceptions_OtherRules(t *testing.T) {
 		{"import-unlisted neben der vorrangigen Regel", idCfg + "tech:\n  - {pattern: sqllib, adapter: persistence}\nallowed_imports:\n  app: [\"fmt\"]\n" + exBlock(exEntry("EX-1", "app-impurity", "app/**", lastDay, "")), map[string]string{"app/x.go": goFile("sqllib")}, 1, []string{"app/x.go:3: app-impurity: |" + coveredEX1, "app/x.go:3: import-unlisted: "}},
 		{"port-impurity aus Import", idCfg + exBlock(exEntry("EX-1", "port-impurity", "ports/**", lastDay, ", symbol: x/persistence")), map[string]string{"ports/p.go": goFile("x/persistence")}, 0, []string{"ports/p.go:3: port-impurity: |" + coveredEX1}},
 		{"port-impurity aus Muster", idCfg + "forbidden_constructs:\n  ports: [danger]\n" + exBlock(exEntry("EX-1", "port-impurity", "ports/**", lastDay, ", pattern: danger")), map[string]string{"ports/p.go": "package p\n\nvar danger = 1\n"}, 0, []string{"ports/p.go:3: port-impurity: |" + coveredEX1}},
+		{"lateral-slice", sliceCfg + exBlock(exEntry("EX-1", "lateral-slice", "app/**", lastDay, ", symbol: x/app/order/createorder")), map[string]string{"app/order/cancelorder/h.go": goFile("x/app/order/createorder"), "app/order/createorder/c.go": "package p\n"}, 0, []string{"h.go:3: lateral-slice: |" + coveredEX1}},
+		{"port-locality", sliceCfg + exBlock(exEntry("EX-1", "port-locality", "app/**", lastDay, ", symbol: x/app/order/createorder/ports/outbound")), map[string]string{"app/order/cancelorder/h.go": goFile("x/app/order/createorder/ports/outbound")}, 0, []string{"h.go:3: port-locality: |" + coveredEX1}},
+		{"port-direction-mismatch", sliceCfg + exBlock(exEntry("EX-1", "port-direction-mismatch", "web/**", lastDay, ", symbol: x/app/order/createorder/ports/outbound")), map[string]string{"web/w.go": goFile("x/app/order/createorder/ports/outbound")}, 0, []string{"web/w.go:3: port-direction-mismatch: |" + coveredEX1}},
 		{"wrong-direction", idCfg + exBlock(exEntry("EX-1", "wrong-direction", "persistence/**", lastDay, ", symbol: x/appint")), map[string]string{persLeak: goFile("x/appint")}, 0, []string{persLeak + ":3: wrong-direction: |" + coveredEX1}},
 		{"shape-unlisted, zwei Einträge", idCfg + shapesBlock("", "") + exBlock(exEntry("EX-1", "shape-unlisted", "m.kts", lastDay, "")), map[string]string{"m.kts": "b()\n", "app/a.go": "package p\n"}, 0, []string{"m.kts:1: shape-unlisted: b()|" + coveredEX1}},
 		{"layer-unassigned", idCfg + "coverage: fail\n" + exBlock(exEntry("EX-1", "layer-unassigned", "loose.go", lastDay, "")), map[string]string{"loose.go": "package p\n"}, 0, []string{"loose.go:1: layer-unassigned: |" + coveredEX1}},
@@ -266,6 +283,10 @@ func TestExceptions_Limits(t *testing.T) {
 		if code != 0 || out != "m.kts:1: shape-differs: x() (erwartet: a())"+coveredEX1+"\n" || !strings.Contains(errs, "1 Befund(e) gedeckt") {
 			t.Errorf("shape-differs %q: exit %d\n%s%s", body, code, out, errs)
 		}
+	}
+	// the second deviation is one: alone it is a finding of its own
+	if _, out, _ := runCycles(t, shape, map[string]string{"soll.kts": "a()\nb()\n", "m.kts": "a()\ny()\n", "app/a.go": "package p\n"}, "--today", lastDay); !strings.HasPrefix(out, "m.kts:2: shape-differs: y() (erwartet: b())") {
+		t.Errorf("zweite Abweichung allein: %s", out)
 	}
 }
 

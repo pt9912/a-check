@@ -59,8 +59,8 @@ nichts (`seit slice-234`). Für eine Auswahl- oder Vorrang-Regel („der zuerst 
 Deklarations- und Sortierordnung, und sie prüft auch die Zahl der Befunde (`seit slice-231`).
 Nennt ein Vertragssatz mehrere Stellen, an denen er gilt, bekommt **jede** Stelle ihren Fall; und in jeder Fixture haben die
 geprüften Felder verschiedene Werte — im Zyklus aus zwei Schichten ist die zweite auch die letzte (`seit slice-232`).
-Soll eine Fixture etwas **verändern** (ein Zyklus wächst, eine zweite Abweichung kommt hinzu), belegt der Test zuerst die Veränderung am
-Befundtext; sonst ist er grün, ohne den Fall zu enthalten. Gilt eine Zusage für eine Tabelle von Regeln, bekommt **jede** Regel einen Fall, in
+Soll eine Fixture etwas **verändern** (ein Zyklus wächst, eine zweite Abweichung kommt hinzu), belegt der Test die Veränderung an einer
+Ausgabe, die ohne sie anders wäre; sonst ist er grün, ohne den Fall zu enthalten. Gilt eine Zusage für eine Tabelle von Regeln, bekommt **jede** Regel einen Fall, in
 dem sie wirkt, nicht nur die abgelehnten (`seit slice-245`).
 Schreibt ein Slice ein Ausgabeformat, setzt der Test fremden Text (`&`, `<`, Anführungszeichen, Zeilenumbruch) an **jede** Stelle, an
 der das Format ihn ausgibt, nicht nur an die auffälligste (`seit slice-233`). Zu den Bedingungen zählen auch die der **Ausgabe** — Kappung, Restzahl,

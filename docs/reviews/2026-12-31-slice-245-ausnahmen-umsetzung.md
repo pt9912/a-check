@@ -110,3 +110,60 @@ Mutation (2×) · Testbeschreibung weiter als Assertion (2×) · Kopplung nicht 
 
 **Nicht freigegeben**, bis F-1 bis F-6 geklärt sind. Am Produkt-Code ist kein falsches Ergebnis gefunden; die Befunde liegen im
 Handbuch, in den Tests und an einer Tabellenzelle.
+
+---
+
+## Nachprüfung — 2026-12-31
+
+**Gegenstand:** Commit `a6c829dc` gegen `bd07612c`, nur dieser Diff. Derselbe Reviewer-Kontext wie oben; die Korrektur stammt nicht
+von ihm. **Messungen:** Binary aus einem eigenen Bau des Commits; 29 Mutationen als Overlay, wieder nur über `internal/cli` und
+`internal/hexagon/core`; `make doc-structure`, `make doc-check` und `make verify-observations` in einem frischen Klon.
+
+### Stand der Findings
+
+| ID | Stand | Beleg |
+|---|---|---|
+| F-1 | behoben | `import-unlisted` bleibt neben `app-impurity` offen, wie das Handbuch jetzt sagt (gemessen); eigener Testfall. Rest: N-1. |
+| F-2 | behoben | Beide Fälle in Handbuch und `SPEC-RULE-001` 0.54.1. Gemessen: drei Koordinaten ohne `symbol` ein gedeckter Befund, mit `symbol` einer gedeckt und einer offen, Exit 1. Rest: N-1. |
+| F-3 | behoben | `make doc-structure` auf dem Commit Exit 0. |
+| F-4 | behoben | Die Mutanten zu (a) und (b) und alle sechs Regeln aus (c) sind rot. Unvollständig war mein Finding: N-2. |
+| F-5 | behoben | Alle Mutanten zu (a) bis (e) sind rot. |
+| F-6 | behoben | Der Mutant macht `TestExceptions_Limits` rot. Die Ursache lag tiefer als im Finding: Mit der alten Fixture nachgestellt, meldet a-check den Zyklus aus zwei Schichten ohne `Gruppe:`; mit der Wurzel für `web` lautet die Meldung `Gruppe: app, billing, web`, an derselben Fundstelle (gemessen). |
+| F-7 | behoben | Der Mutant zu `--print-graph=false` ist rot; Zeile 23 und Kommentar stimmen mit der Tabelle überein. |
+| F-8 | behoben | Kopplung am Code benannt. Der Satz begründet `EvaluateShapes`; für `RootFindings` trägt der Ausschluss durch `ok`, den der Absatz davor nennt. Die Abweichung vom Weg der ADR gehört noch in die Closure-Notiz. |
+| F-9 | angenommen | Bewusst unverändert; das Ergebnis ist rot. |
+
+### Neue Findings
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | LOW | **Zwei neue Handbuch-Sätze sind weiter als das Verhalten.** (a) „Verletzt ein Import zwei Regeln über Schichten …, meldet a-check nur die vorrangige“: Mit `cycles: fail` meldet ein Import, der gegen die Richtung läuft und den Zyklus schließt, `wrong-direction` **und** `cycle`; die Ausnahme für den ersten lässt den zweiten offen, Exit 1 (gemessen). Als Ausnahme von der Regel nennt der Satz nur `import-unlisted`. (b) „Mehrere fremde Koordinaten auf einer Zeile …, die dasselbe `tech`-Muster treffen, sind ohne `symbol` ein gedeckter Befund“: Das gilt für `tech-leak`. In einer Build-Datei der Rolle `app` sind es drei `app-impurity`, drei gedeckte Befunde (gemessen). Beides irrt zur sicheren Seite. | `SPEC-RULE-001` | `docs/user/benutzerhandbuch.md:1160-1163` | ja — die zwei Bäume | Zusage weiter als ihre Durchsetzung |
+| N-2 | MEDIUM | **Drei der 17 ausnehmbaren Regeln haben weiter keinen wirkenden Fall:** `lateral-slice`, `port-direction-mismatch`, `port-locality`. Je ein Mutant, der die Regel von der Deckung ausnimmt, überlebt. F-4 (c) nannte sie nicht; das war eine Lücke meines Laufs. Die Commit-Message sagt „je Regel ein gedeckter Fall“, und die neue Regel in `.claude/commands/slice.md` verlangt genau das. | `ADR-0056` Fitness Function; `.claude/commands/slice.md` (`seit slice-245`) | `internal/cli/cli_exceptions_test.go:182` (`TestExceptions_OtherRules`) | ja — drei Mutationen | Bedingung ohne Mutation |
+| N-3 | LOW | **Die neue Regel ist an ihrem eigenen Beispiel nicht erfüllbar.** Sie verlangt, die Veränderung „am Befundtext“ zu belegen, und nennt als Beispiel „eine zweite Abweichung kommt hinzu“. `shape-differs` meldet nur die erste Abweichung; Zeile 42 sagt gerade, dass sich der Befund nicht ändert. Der Beleg muss dort anders entstehen, etwa an einem Lauf, in dem die erste Abweichung fehlt. `TestExceptions_Limits` führt für den `shapes`-Teil keinen solchen Beleg. | `SPEC-RULE-001` (`shape-differs`), `ADR-0056` Zeile 42 | `.claude/commands/slice.md:62-64`; `internal/cli/cli_exceptions_test.go` (`TestExceptions_Limits`) | nein | Regel widerspricht ihrem Beispiel |
+| N-4 | LOW | **Der Registerbeleg gibt den Report ungenau wieder.** „Zehn weitere aus dem Review überlebten“ führt die Gruppe eines Zyklus mit auf. Dieser Mutant überlebte nur `TestExceptions_Limits`; die Suite war durch `TestCycle_GroupAndCanonicalPath` rot (F-6). Umgekehrt fehlen die sechs Regeln ohne wirkenden Fall aus F-4 (c). Der zweite Beleg nennt die fehlende Auflösungswurzel mit „(Review F-6)“; sie stammt aus der Korrektur, nicht aus dem Finding. Belege sind ab Merge unveränderlich. | F-4, F-6; `v6.13.0` · `regelwerk/modul-06-roadmap.md` §Das Beobachtungs-Register | `BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung` und `BEO-GATE/testbeschreibung-weiter-als-assertion`, je `evidence/slice-245.md` | nein — Lesen | Beleg gibt seine Quelle ungenau wieder |
+
+### Vorschläge
+
+Unverbindlich, wie oben.
+
+| Finding | Vorschlag |
+|---|---|
+| N-1 | (a) `cycle` neben `import-unlisted` nennen; (b) auf `tech-leak` einschränken. |
+| N-2 | Drei Zeilen in `TestExceptions_OtherRules`. |
+| N-3 | „am Befundtext“ durch „an einer Ausgabe, die sich ohne sie anders verhält“ ersetzen oder das Beispiel streichen; im Test ein Lauf, in dem nur die zweite Abweichung steht. |
+| N-4 | Zahl und Aufzählung am Report ausrichten, die Herkunft der Ursache trennen. |
+
+### Negativbefunde
+
+- geprüft, ohne Befund: Produktcode — der Diff ändert unter `internal/` außer Tests nur den Kommentar an `exceptionFields`.
+- geprüft, ohne Befund: Grenze-Satz und Historie der Spezifikation 0.54.1, CHANGELOG-Verweis.
+- geprüft, ohne Befund: `state.md` beider Beobachtungen — Zustand und Anker; die Zahl „vier Belege nach der Regel“ stimmt.
+- geprüft, ohne Befund: `make gates` Exit 0.
+
+**Nicht geprüft:** die Zahl „75 Mutationen“ im Registerbeleg. Ein weiterer Mutant, der alle führenden `./` beim Vergleich entfernt,
+überlebt; er bildet F-9 ab und ist kein eigener Befund.
+
+### Verdikt der Nachprüfung
+
+**Freigegeben mit Auflage:** N-2 vor der Closure klären (drei Testzeilen) und N-4 vor dem Merge, weil Belege danach einfrieren.
+F-1 bis F-8 sind behoben, F-9 ist angenommen. Am Produkt-Code weiter kein falsches Ergebnis.
