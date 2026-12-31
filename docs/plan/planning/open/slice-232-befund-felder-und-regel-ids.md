@@ -11,7 +11,7 @@ nach #25 in slice-248.)
 
 **Berührte Spec-Stellen:** [SPEC-RULE-001](../../../../spec/spezifikation.md#spec-rule-001--regel-auswertung), [SPEC-CONF-001](../../../../spec/spezifikation.md#spec-conf-001--konfigurationsschema), [SPEC-CLI-001](../../../../spec/spezifikation.md#spec-cli-001--aufruf-scan-wurzel-und-exit-codes) — nachgezogen, wo die Umsetzung präzisiert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude — gesetzt beim Übergang nach `next/` (Maintainer-Wort 2026-12-31: slice-232 umsetzen).
 
 **Autor:** Claude. **Datum:** 2026-12-01.
 
@@ -51,7 +51,7 @@ nach #25 in slice-248.)
 |---|---|---|
 | `internal/hexagon/core/model.go`, `rules.go` | update | Felder am Befund, Zuordnung der Regel-ID |
 | `internal/adapter/driven/config/config.go` | update | Schema `rule_ids`, `id:` |
-| `internal/cli/cli.go` | update | Klartext-Zeile |
+| `internal/cli/cli.go`, `internal/adapter/driven/report/` | update | Zuordnung nach der Auswertung, Anhängsel der Befundzeile |
 | `*_test.go` je Paket | update | Happy/Boundary/Negative nach der AC aus slice-231 |
 | Doku | update | Spezifikation, Handbuch, README, CHANGELOG |
 
@@ -76,17 +76,19 @@ DoD vollständig, Gates grün, Closure-Notiz mit Lerneintrag.
 
 ## 7. Closure-Notiz
 
-*Wird vor dem `git mv` nach `done/` geschrieben. Die drei Paarungen trägt die Closure der
-welle-21.*
+*(beim Abschluss ausfüllen — wird vor dem `git mv` nach `done/` gefüllt; die drei Paarungen trägt die
+Closure der welle-21)*
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** `KERN` (Achsen 1, 2, 3 ✓), `ADAPT` (Achsen 2, 3 ✓),
 `CLI` (Achsen 1, 2, 3 ✓), `USER` (Achsen 2, 3 ✓).
 
-**Vorgelagert — offene Beobachtungen sichten** (2026-12-01): `BEO-SPEC/anforderung-legt-ausgabe-ohne-ausgabecode-fest`
-(2×) — trifft, wenn die Umsetzung eine Ausgabe anders entscheiden muss, als die Anforderung sie
-festlegt; `BEO-USER/readme-hinkt-der-vertragsaenderung-nach` (1×) — die READMEs werden mit dem
-Handbuch nachgezogen. `BEO-KERN/dirvocab-portfor-auseinander` (2×) bleibt unberührt.
+**Vorgelagert — offene Beobachtungen sichten** (2026-12-31, erneuert): `BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung`
+(7×, verkörpert) — die Beispiel- und die Feld-Tabelle der ADR werden Testtabellen, je Bedingung eine Mutation;
+`BEO-SPEC/eingabe-vertrag-ohne-auslegenden-code` (3×, verkörpert) — je Decoder-Fall ein Test;
+`BEO-USER/readme-hinkt-der-vertragsaenderung-nach` (3×, verkörpert) — beide READMEs mit dem Handbuch. Offen:
+`BEO-SPEC/vertragstabelle-und-testtabelle-laufen-auseinander` (1×) — weicht ein Testwert von der ADR ab, wird das benannt,
+nicht still angepasst.
 
 **Modus-Begründungsblock:** alle berührten Sub-Areas GF.
