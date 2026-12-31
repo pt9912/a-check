@@ -26,7 +26,8 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 ### Harness (nicht anwender-sichtbar)
 
 - **Beispieltabellen mit Vorrang-Regeln:** der Slice-Workflow verlangt eine Zeile, in der Deklarations- und
-  Sortierordnung sich widersprechen (slice-231).
+  Sortierordnung sich widersprechen (slice-231), und je Stelle, die ein Vertragssatz nennt, einen Fall mit
+  unterscheidbaren Werten (slice-232).
 - **Sub-Area `CLI`:** `cmd/` und `internal/cli/` stehen in der Modus-Deklaration von
   `harness/conventions.md`; Mess-Regel 1 verlangt zusätzlich die Tiefe einer Messung (slice-251).
 
