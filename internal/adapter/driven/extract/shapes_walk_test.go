@@ -38,6 +38,8 @@ func TestDirCanHoldMatch(t *testing.T) { // AC-FA-RULE-012, AC-FA-EXTRACT-002: d
 		{"a/yb/c", "*/x**.kts", false},
 		{"cache", "c?c**/m.kts", true},
 		{"cache", "***", true},
+		{"a\nb", "**/*/m.kts", true}, // Zeilenumbruch im Namen: * trifft ihn, ** nicht
+		{"a\nb", "a**/m.kts", true},
 	} {
 		if got := dirCanHoldMatch(c.dir, c.glob); got != c.want {
 			t.Errorf("dirCanHoldMatch(%q, %q) = %v, want %v", c.dir, c.glob, got, c.want)
@@ -49,11 +51,11 @@ func TestDirCanHoldMatch(t *testing.T) { // AC-FA-RULE-012, AC-FA-EXTRACT-002: d
 // .git gegen den Glob. Die Suche mit Beschneidung liefert dieselben Dateien.
 func TestGlobFilesEqualsFullWalk(t *testing.T) { // AC-QA-02: kein Treffer geht still verloren
 	root := t.TempDir()
-	names := []string{"a", "ab", "m.kts"}
+	names := []string{"a", "ab", "a\nb"}
 	dirs := []string{"."}
-	for _, a := range names[:2] {
+	for _, a := range names {
 		dirs = append(dirs, a)
-		for _, b := range names[:2] {
+		for _, b := range names {
 			dirs = append(dirs, a+"/"+b, a+"/"+b+"/a")
 		}
 	}
@@ -79,7 +81,7 @@ func TestGlobFilesEqualsFullWalk(t *testing.T) { // AC-QA-02: kein Treffer geht 
 	}); err != nil {
 		t.Fatal(err)
 	}
-	segs := []string{"a", "ab", "a?", "?", "*", "a*", "**", "a**", "**b", "a**b", "m.kts", "*.kts", "***"}
+	segs := []string{"a", "ab", "a?", "?", "*", "a*", "**", "a**", "**b", "a**b", "a***", "m.kts", "*.kts", "***"}
 	globs := slices.Clone(segs)
 	for level, from := 0, segs; level < 2; level++ {
 		var next []string

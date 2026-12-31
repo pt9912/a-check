@@ -262,8 +262,9 @@ func globFiles(root, g string) ([]string, error) {
 // dirCanHoldMatch reports whether some path below the directory rel can match
 // glob g. Up to the first "**", one glob segment matches exactly one path
 // segment. In the segment holding "**", the text before it must match the start
-// of the path segment; what follows can match at any depth. The last glob
-// segment names the file, so without "**" it never matches a directory.
+// of the path segment ("*" matches any rest of a name, "**" no line break);
+// what follows can match at any depth. The last glob segment names the file, so
+// without "**" it never matches a directory.
 func dirCanHoldMatch(rel, g string) bool {
 	if rel == "." {
 		return true
@@ -271,7 +272,7 @@ func dirCanHoldMatch(rel, g string) bool {
 	globs := strings.Split(g, "/")
 	for i, seg := range strings.Split(rel, "/") {
 		if head, _, deep := strings.Cut(globs[i], "**"); deep {
-			return core.MatchGlobs(seg, []string{head + "**"})
+			return core.MatchGlobs(seg, []string{head + "*"})
 		}
 		if i == len(globs)-1 || !core.MatchGlobs(seg, globs[i:i+1]) {
 			return false
