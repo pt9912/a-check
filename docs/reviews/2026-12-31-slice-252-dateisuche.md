@@ -75,3 +75,50 @@ Bedingung ohne Mutation · Testbeschreibung weiter als Assertion · Offene Plan-
 still gewordener Fehler wurde nicht gefunden.
 
 **Übergabe:** Findings an den Implementer; die Finding-Klassen zusätzlich in die Slice-Closure §7. Die DoD prüft der Verifier getrennt.
+
+## Nachprüfung — Commit `d534173a`
+
+Gleicher Prüfer, gleiche Regeln. Verdikt und Summary oben gelten für den ersten Stand, dieser Abschnitt für `d534173a`.
+
+**Messungen:** (d) Zufallsvergleich gegen den vollen Durchlauf, 60 Sekunden: Globs entstehen aus echten Pfaden, in denen ein bis drei Stücke durch
+Platzhalter ersetzt sind (`*`, `**`, `***`, `?`, `?**`, `*x**`, `**?`, `a**`, `**/`, `/**/`, `*/`, `**/*/`). Der Baum hat 320 Dateien, darunter solche
+unter `.git` und unter Verzeichnissen mit `ü`, `[a]`, `\xff` und Zeilenumbruch im Namen. 27 676 Globs, 6 980 treffend (6 169 mit `**`), 76 383 Treffer.
+**Ohne Zeilenumbruch im Verzeichnisnamen keine Abweichung, mit ihm 507 Globs, die Treffer verlieren** (N-1).
+(e) Vier Konfigurationen mit `v0.29.0` und `a-check:dev` (gebaut drei Minuten vor dem Commit, Gleichheit nicht gemessen).
+
+| Befund | Stand |
+|---|---|
+| F-1 | behoben. Spezifikation und Kommentar nennen den festen Anfang unter `.git`; `.git/hooks/m.kts` weiter Exit 0 (gemessen) |
+| F-2 | behoben. Schritt 1 fragt nach einem Ordner ohne `shapes[…]`/`build_edges`, Schritt 3 nennt die Datei; passt zur Meldung für `app/locked.kts` (gemessen) |
+| F-3 | behoben für den gemeldeten Fall: `a**/m.kts` neben `cache/zu` jetzt Exit 0 (gemessen). Die Lösung bringt N-1 mit |
+| F-4 | behoben. Handbuch und CHANGELOG binden den Abbruch daran, ob der Glob dort treffen kann, und nennen `*/*/build.gradle.kts` bzw. `**/build.gradle.kts` |
+| F-5 | behoben. `SPEC-CONF-001` nennt den Quelltext-Scan und verweist auf Punkt 1; die Historie-Zeile führt die Stelle |
+| F-6 | behoben. Die tote Bedingung ist weg, der Index bleibt gültig, weil die Schleife spätestens am letzten Glob-Segment zurückkehrt |
+| F-7 | behoben. Der Testkommentar nennt das Prädikat und den Lauf, der die Verdrahtung hält; der Plan begründet den fehlenden CLI-Test |
+| F-8 | behoben |
+| F-9 | behoben. Die Begründung im Plan trifft zu |
+| F-10 | offen, außerhalb des Slice; geht laut Auftrag als eigener Punkt an den Maintainer |
+
+### Neuer Befund
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | HIGH | **Ein Treffer geht still verloren, wenn ein Verzeichnisname einen Zeilenumbruch enthält.** Der Vergleich mit `head + "**"` übersetzt `**` in `.*`, und `.` trifft keinen Zeilenumbruch; `*` und `?` treffen ihn. Kann ein `*` oder `?` hinter dem `**` oder Text mit Zeilenumbruch den Rest des Namens tragen, trifft der ganze Glob, der Vergleich je Segment aber nicht. Gemessen mit `files: ["**/*/m.kts"]` und unerlaubtem `evil()` in `a⏎b/m.kts`: `v0.29.0` meldet `shape-unlisted`, **Exit 1**; der neue Stand **Exit 0** ohne Befund. Der Stand `34b9cb48` betrat ab `**` jedes Verzeichnis und hatte den Fehler nicht. Damit stimmen „Welche Dateien sie findet, ändert sich nicht“ und die Plan-Begründung „Kein Glob trifft eine andere Datei“ nicht ausnahmslos. Solche Namen sind selten; HIGH, weil ein bestehender Befund zu stillem Grün wird und der Plan genau das als Risiko führt (§6). `TestGlobFilesEqualsFullWalk` führt keinen solchen Namen. | [AC-QA-02](../../spec/lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze), Plan `slice-252` §6 | `internal/adapter/driven/extract/shapes.go:273-275`; `CHANGELOG.md:14`; Plan §3 | ja — Test mit `a\nb` als Verzeichnis und `**/*/m.kts` | Beschneidung enger als der Glob |
+
+### Aktualisiertes Verdikt
+
+**Merge-blockierend:** ja — allein wegen N-1. F-1 bis F-9 sind erledigt; an den geänderten Sätzen gibt es sonst keinen neuen Befund.
+Stand der offenen Befunde: 1 HIGH (N-1), 1 INFO (F-10, außerhalb des Slice).
+**Neue Finding-Klasse:** Beschneidung enger als der Glob.
+
+### Zweite Nachprüfung — Commit `c8ac8942`
+
+| Befund | Stand |
+|---|---|
+| N-1 | behoben. Verglichen wird `head + "*"`, und `*` trifft jeden Rest eines Namens samt Zeilenumbruch; was vor dem ersten `**` steht, muss jeder Treffer im selben Segment tragen. Derselbe Generator wie in (d), 60 Sekunden: 21 705 Globs, 5 503 treffend (4 846 mit `**`), 59 697 Treffer, **keine Abweichung**, auch nicht mit Zeilenumbruch. `**/*/m.kts` mit `evil()` in `a⏎b/m.kts`: `v0.29.0` und `a-check:dev` (gebaut zwei Minuten vor dem Commit) melden beide `shape-unlisted`, Exit 1. `a**/m.kts` neben `cache/zu` bleibt Exit 0. Beide Tests führen jetzt Namen mit Zeilenumbruch und sind grün |
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-2 | INFO | Für `a**/m.kts` gilt das Verzeichnis `a⏎b` als möglich, obwohl der Glob dort nicht treffen kann, weil `**` keinen Zeilenumbruch überspannt. Die Suche betritt in diesem Sonderfall ein Verzeichnis zu viel, nie eines zu wenig; ein Test hält das fest. Keine Aktion erwartet. | [AC-QA-02](../../spec/lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze) | `internal/adapter/driven/extract/shapes.go:262-275` | ja — die Testzeile | Doku-Aussage widerspricht dem Code |
+
+**Verdikt für `c8ac8942`:** **nicht merge-blockierend.** F-1 bis F-9 und N-1 sind behoben. Offen sind nur zwei INFO: F-10 (außerhalb des Slice) und N-2.

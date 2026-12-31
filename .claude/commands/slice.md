@@ -62,6 +62,8 @@ geprüften Felder verschiedene Werte — im Zyklus aus zwei Schichten ist die zw
 Soll eine Fixture etwas **verändern** (ein Zyklus wächst, eine zweite Abweichung kommt hinzu), belegt der Test die Veränderung an einer
 Ausgabe, die ohne sie anders wäre; sonst ist er grün, ohne den Fall zu enthalten. Gilt eine Zusage für eine Tabelle von Regeln, bekommt **jede** Regel einen Fall, in
 dem sie wirkt, nicht nur die abgelehnten (`seit slice-245`).
+Hält ein Test zwei Wege gegeneinander (Abkürzung gegen vollen Durchlauf), enthalten seine Eingaben die Zeichen, an denen sich die
+Bausteine beider Seiten unterscheiden — `.*` trifft keinen Zeilenumbruch, `[^/]*` schon (`seit slice-252`).
 Schreibt ein Slice ein Ausgabeformat, setzt der Test fremden Text (`&`, `<`, Anführungszeichen, Zeilenumbruch) an **jede** Stelle, an
 der das Format ihn ausgibt, nicht nur an die auffälligste (`seit slice-233`). Zu den Bedingungen zählen auch die der **Ausgabe** — Kappung, Restzahl,
 Zählung, Ort zwischen den Nachbar-Hinweisen (`seit slice-249`); der Reviewer prüft die Klasse fest
