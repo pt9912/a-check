@@ -31,6 +31,11 @@ type Exception struct {
 // exceptionFields says for a rule whether its findings can carry a symbol and a
 // pattern (field table of SPEC-RULE-001). ok is false for the rules whose
 // findings lie in the configuration file; no exception covers those.
+//
+// EvaluateShapes and RootFindings collapse equal lines BEFORE Cover, unlike
+// EvaluateBuild. That is sound only because a shape rule has neither field here:
+// equal lines then have the same covering entry. Whoever gives one of them a
+// field must cover before that collapse.
 func exceptionFields(rule string) (symbol, pattern, ok bool) {
 	switch rule {
 	case "tech-leak", "port-impurity":

@@ -74,7 +74,9 @@ func TestExceptions_Text(t *testing.T) {
 		{"17 Regel aus", exBlock(exEntry("EX-1", "cycle", "app/**", lastDay, "")), lastDay, 1, exLineNo(0) + unused + "cycle in app/**\n" + bothOpen, "app-impurity: 2\nexception-unused: 1\ngesamt: 3 Befund(e)\nausnahmen: 1 deklariert, 0 Befund(e) gedeckt, Stichtag 2027-01-31"},
 		{"22 Kennung", exBlock(exApp("EX-1", "app/**", "")) + "rule_ids:\n  - {rule: app-impurity, id: R-1}\n", lastDay, 0,
 			dbLine + " [id=R-1 quelle=app ziel=persistence]" + coveredEX1 + "\n" + leakLine + " [id=R-1 quelle=app ziel=persistence]" + coveredEX1, "gesamt: 0 Befund(e)\nausnahmen: 1 deklariert, 2 Befund(e) gedeckt, Stichtag 2027-01-31"},
-		{"23 Kennung am Ausnahme-Befund", exBlock(exApp("EX-1", "app/**", "")) + "rule_ids:\n  - {rule: exception-expired, id: R-9}\n", dayAfter, 1,
+		{"23 Kennung an exception-unused", exBlock(exApp("EX-1", "domain/**", "")) + "rule_ids:\n  - {rule: exception-unused, id: R-9}\n", lastDay, 1,
+			exLineNo(0) + unused + "app-impurity in domain/** [id=R-9 quelle=- ziel=-]\n" + dbLine + " [id=- quelle=app ziel=persistence]\n" + leakLine + " [id=- quelle=app ziel=persistence]", "app-impurity: 2\nexception-unused: 1\ngesamt: 3 Befund(e)\nausnahmen: 1 deklariert, 0 Befund(e) gedeckt, Stichtag 2027-01-31"},
+		{"Kennung an exception-expired", exBlock(exApp("EX-1", "app/**", "")) + "rule_ids:\n  - {rule: exception-expired, id: R-9}\n", dayAfter, 1,
 			expired + " [id=R-9 quelle=- ziel=-]\n" + dbLine + " [id=- quelle=app ziel=persistence]\n" + leakLine + " [id=- quelle=app ziel=persistence]", "app-impurity: 2\nexception-expired: 1\ngesamt: 3 Befund(e)\nausnahmen: 1 deklariert, 0 Befund(e) gedeckt, Stichtag 2027-02-01"},
 		{"34 Teilstring hinten", exBlock(exApp("EX-1", "app/**", ", symbol: repo")), lastDay, 1, exLineNo(0) + unused + "app-impurity in app/** (repo)\n" + bothOpen, "app-impurity: 2\nexception-unused: 1\ngesamt: 3 Befund(e)\nausnahmen: 1 deklariert, 0 Befund(e) gedeckt, Stichtag 2027-01-31"},
 		{"34 Teilstring vorn", exBlock(exApp("EX-1", "app/**", ", symbol: x/persistence/rep")), lastDay, 1, exLineNo(0) + unused + "app-impurity in app/** (x/persistence/rep)\n" + bothOpen, "app-impurity: 2\nexception-unused: 1\ngesamt: 3 Befund(e)\nausnahmen: 1 deklariert, 0 Befund(e) gedeckt, Stichtag 2027-01-31"},
@@ -134,6 +136,9 @@ func TestExceptions_Exit2(t *testing.T) {
 			if bad == "*anker" {
 				want += ": der YAML-Alias *anker zählt nicht als Wert"
 			}
+			if k == "id" { // pattern stands only at a rule that carries one
+				cases = append(cases, struct{ name, cfg, want string }{"pattern = " + bad, "version: &anker 1\n" + exBlock(exApp("EX-0", "app/**", ""), exEntry("EX-1", "tech-leak", "app/**", lastDay, ", pattern: "+bad)), "exceptions[1]: pattern"})
+			}
 			cases = append(cases, struct{ name, cfg, want string }{k + " = " + bad, "version: &anker 1\n" + entry(pair, k+": "+bad), want})
 		}
 		cases = append(cases, struct{ name, cfg, want string }{k + " doppelt", entry(pair, pair+", "+pair), `exceptions[1]: doppelter Schlüssel "` + k + `"`})
@@ -152,7 +157,7 @@ func TestExceptions_Exit2(t *testing.T) {
 	}
 }
 
-// TestExceptions_RuleFields — rows 14, 15, 18: symbol and pattern load exactly at
+// TestExceptions_RuleFields — row 15: symbol and pattern load exactly at
 // the rules of the table in ADR-0056 point 2.
 func TestExceptions_RuleFields(t *testing.T) {
 	both, sym, pat, none := "sp", "s", "p", ""
@@ -210,6 +215,15 @@ func TestExceptions_OtherRules(t *testing.T) {
 		{"44 gleiche Einträge gedeckt", idCfg + same + construct(", pattern: Thread.sleep"), once(), 0, []string{"app/c.go:3: |" + coveredEX1, "app/c.go:3: |" + coveredEX1}},
 		{"42 zweiter Treffer desselben Musters", idCfg + forbidden, map[string]string{"app/c.go": "package p\n\nvar danger = 1\nvar x = danger\n"}, 0, []string{"app/c.go:3: forbidden-construct: |" + coveredEX1}},
 		{"43 vorrangige Regel gedeckt", lateral + exBlock(exEntry("EX-1", "lateral-adapter", "web/**", lastDay, "")), lateralTree(), 0, []string{"web/w.go:3: lateral-adapter: |" + coveredEX1}},
+		{"import-unlisted", idCfg + "allowed_imports:\n  ports: [\"fmt\"]\n" + exBlock(exEntry("EX-1", "import-unlisted", "ports/**", lastDay, ", symbol: os")), map[string]string{"ports/p.go": goFile("os")}, 0, []string{"ports/p.go:3: import-unlisted: |" + coveredEX1}},
+		{"import-unlisted neben der vorrangigen Regel", idCfg + "tech:\n  - {pattern: sqllib, adapter: persistence}\nallowed_imports:\n  app: [\"fmt\"]\n" + exBlock(exEntry("EX-1", "app-impurity", "app/**", lastDay, "")), map[string]string{"app/x.go": goFile("sqllib")}, 1, []string{"app/x.go:3: app-impurity: |" + coveredEX1, "app/x.go:3: import-unlisted: "}},
+		{"port-impurity aus Import", idCfg + exBlock(exEntry("EX-1", "port-impurity", "ports/**", lastDay, ", symbol: x/persistence")), map[string]string{"ports/p.go": goFile("x/persistence")}, 0, []string{"ports/p.go:3: port-impurity: |" + coveredEX1}},
+		{"port-impurity aus Muster", idCfg + "forbidden_constructs:\n  ports: [danger]\n" + exBlock(exEntry("EX-1", "port-impurity", "ports/**", lastDay, ", pattern: danger")), map[string]string{"ports/p.go": "package p\n\nvar danger = 1\n"}, 0, []string{"ports/p.go:3: port-impurity: |" + coveredEX1}},
+		{"wrong-direction", idCfg + exBlock(exEntry("EX-1", "wrong-direction", "persistence/**", lastDay, ", symbol: x/appint")), map[string]string{persLeak: goFile("x/appint")}, 0, []string{persLeak + ":3: wrong-direction: |" + coveredEX1}},
+		{"shape-unlisted, zwei Einträge", idCfg + shapesBlock("", "") + exBlock(exEntry("EX-1", "shape-unlisted", "m.kts", lastDay, "")), map[string]string{"m.kts": "b()\n", "app/a.go": "package p\n"}, 0, []string{"m.kts:1: shape-unlisted: b()|" + coveredEX1}},
+		{"layer-unassigned", idCfg + "coverage: fail\n" + exBlock(exEntry("EX-1", "layer-unassigned", "loose.go", lastDay, "")), map[string]string{"loose.go": "package p\n"}, 0, []string{"loose.go:1: layer-unassigned: |" + coveredEX1}},
+		{"implements", implCfg + "implements:\n  - {iface_layer: app, impl_layer: adapter}\n" + exBlock(exEntry("EX-1", "implements", "adapters/**", lastDay, ", symbol: dev.example.app.Clock")), implTree(), 0, []string{"SystemClock.kt:5: implements: |" + coveredEX1}},
+		{"zweiter Treffer auf der Zeile", idCfg + two + construct(""), map[string]string{"app/c.go": "package p\n\nvar a = Thread.sleep + Thread.sleep\n"}, 0, []string{"app/c.go:3: construct-leak: |" + coveredEX1}},
 		{"43 nachrangige Regel genannt", lateral + exBlock(exEntry("EX-1", "tech-leak", "web/**", lastDay, "")), lateralTree(), 1, []string{"exception-unused: ", "web/w.go:3: lateral-adapter: "}},
 	}
 	for _, c := range cases {
@@ -230,13 +244,21 @@ func TestExceptions_OtherRules(t *testing.T) {
 // deviation behind the first stay one covered finding.
 func TestExceptions_Limits(t *testing.T) {
 	cfg3 := strings.Replace(cycleCfg, "layers:\n", "layers:\n  web: {globs: [\"web/**\"]}\n", 1)
+	cfg3 = strings.Replace(cfg3, `roots: [`, `roots: ["web/src/main/kotlin/dev/example", `, 1)
 	grown := cycleTree(true)
 	grown["web/src/main/kotlin/dev/example/web/Page.kt"] = "package dev.example.web\n\nimport dev.example.app.PlaceOrder\n\nclass Page\n"
 	grown["billing/src/main/kotlin/dev/example/billing/Z.kt"] = "package dev.example.billing\n\nimport dev.example.web.Page\n\nclass Z\n"
 	block := exBlock(exEntry("EX-1", "cycle", "app/**", lastDay, ""), exEntry("EX-2", "wrong-direction", "**", lastDay, ""))
-	_, out, errs := runCycles(t, cfg3+"cycles: fail\n"+block, grown, "--today", lastDay)
-	if !strings.Contains(out, "cycle: ") || strings.Count(out, ": cycle: ") != 1 || !strings.Contains(out, "web") || !strings.Contains(out, coveredEX1) {
-		t.Errorf("gewachsener Zyklus: %s%s", out, errs)
+	code, out, errs := runCycles(t, cfg3+"cycles: fail\n"+block, grown, "--today", lastDay)
+	var cycles []string
+	for _, l := range strings.Split(out, "\n") {
+		if strings.Contains(l, ": cycle: ") {
+			cycles = append(cycles, l)
+		}
+	}
+	if code != 0 || len(cycles) != 1 || !strings.Contains(cycles[0], "; Gruppe: app, billing, web") || !strings.HasSuffix(cycles[0], coveredEX1) ||
+		!strings.Contains(errs, fmt.Sprintf(" %d Befund(e) gedeckt", strings.Count(out, "\n"))) {
+		t.Errorf("gewachsener Zyklus: exit %d\n%s%s", code, out, errs)
 	}
 	shape := idCfg + "shapes:\n  - {files: [m.kts], dialect: kotlin, mode: exact, expect: soll.kts}\n" + exBlock(exEntry("EX-1", "shape-differs", "m.kts", lastDay, ""))
 	for _, body := range []string{"x()\nb()\n", "x()\ny()\n"} {
@@ -361,6 +383,24 @@ func TestExceptions_JSON(t *testing.T) {
 	}
 }
 
+// TestExceptions_JSONPattern — pattern and match reach the block, and the covered
+// findings stand in the total order.
+func TestExceptions_JSONPattern(t *testing.T) {
+	cfgText := idCfg + "constructs:\n  - {pattern: 'slee.', match: regex, adapter: persistence}\n" + exBlock(exEntry("EX-1", "construct-leak", "app/**", lastDay, ", pattern: slee."))
+	_, out, _ := runCycles(t, cfgText, map[string]string{"app/c.go": "package p\n\nvar a = sleep\nvar b = sleet\n"}, "--today", lastDay, "--format", "json")
+	var doc struct {
+		Exceptions exJSON `yaml:"exceptions"`
+	}
+	decodeYAML(t, out, &doc)
+	var got []string
+	for _, c := range doc.Exceptions.Covered {
+		got = append(got, fmt.Sprint(c["line"], " ", c["pattern"], " ", c["match"]))
+	}
+	if strings.Join(got, "; ") != "3 slee. sleep; 4 slee. sleet" || doc.Exceptions.Entries[0]["pattern"] != "slee." {
+		t.Errorf("%v\n%s", got, out)
+	}
+}
+
 // TestExceptions_JUnit — row 26 and the last line of system-out: the covered case
 // keeps the name it has when open, tests counts it, failures does not.
 func TestExceptions_JUnit(t *testing.T) {
@@ -380,6 +420,13 @@ func TestExceptions_JUnit(t *testing.T) {
 	_, later, _ := runCycles(t, cfgText, exTree(), "--today", dayAfter, "--format", "junit")
 	if l := readJUnit(t, later).Suites[0].Cases; l[3].Name != cases[2].Name || l[3].Failure == nil {
 		t.Errorf("Name nach Ablauf: %q, vorher %q", l[3].Name, cases[2].Name)
+	}
+	if strings.Count(later, `tests="4" failures="3" skipped="0">`) != 2 {
+		t.Errorf("skipped steht auch ohne gedeckten Befund:\n%s", later)
+	}
+	_, first, _ := runCycles(t, idCfg+exBlock(exApp("EX-1", "app/**", ", symbol: "+symDB)), exTree(), "--today", lastDay, "--format", "junit")
+	if f, s := strings.Index(first, "<failure"), strings.Index(first, "<skipped"); s < 0 || f < s {
+		t.Errorf("Totalordnung: db.go (gedeckt) steht vor leak.go (offen):\n%s", first)
 	}
 	lines := strings.Split(strings.TrimSpace(*cases[0].SystemOut), "\n")
 	if len(lines) != 3 || !strings.HasPrefix(lines[2], `{"exceptions":{"today":"2027-01-31","entries":[{"id":"EX-1",`) || !strings.HasSuffix(lines[2], `"status":"active","covered":1}]}}`) {
@@ -442,6 +489,16 @@ func TestExceptions_ForeignText(t *testing.T) {
 	}
 }
 
+// TestExceptions_UnusedOneLine — scope and pattern of exception-unused are
+// written on one line.
+func TestExceptions_UnusedOneLine(t *testing.T) {
+	block := exBlock(exEntry("EX-1", "tech-leak", "a", lastDay, `, pattern: "p\nq"`))
+	_, out, _ := runCycles(t, idCfg+strings.Replace(block, `"a"`, `"a\nb"`, 1), map[string]string{"app/a.go": "package p\n"}, "--today", lastDay)
+	if want := exLineNo(0) + `exception-unused: Ausnahme EX-1 trifft keinen Befund: tech-leak in a\nb (Muster p\nq)` + "\n"; out != want {
+		t.Errorf("out  %q\nwant %q", out, want)
+	}
+}
+
 // TestToday_UsageErrors — rows 29 and 30, 38: exit 2 with an empty stdout, the
 // same with and without exceptions.
 func TestToday_UsageErrors(t *testing.T) {
@@ -470,11 +527,14 @@ func TestToday_UsageErrors(t *testing.T) {
 		{"--today", dayAfter, "--today", lastDay, dir}, {"--today", "heute", "--today", lastDay, dir}, {"-today=" + lastDay, dir},
 		{"--today", lastDay, "--print-graph=false", dir}, {"--today", lastDay, "--version=false", dir}, {"--today", "heute", "--help"},
 	} {
-		if code, out, errs := run(args...); code != 0 {
+		scanned := args[len(args)-1] == "--help" || strings.Contains(run3(run(args...)), "Stichtag 2027-01-31\n")
+		if code, out, errs := run(args...); code != 0 || !scanned || strings.Contains(out, "flowchart") {
 			t.Errorf("%v: exit %d\n%s%s", args, code, out, errs)
 		}
 	}
 }
+
+func run3(_ int, _, errs string) string { return errs }
 
 // TestToday_Clock — rows 31, 32 and 40: the clock counts in UTC and is asked only
 // for a scan with exceptions and without --today.
