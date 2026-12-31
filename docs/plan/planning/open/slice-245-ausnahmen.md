@@ -4,7 +4,7 @@
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
 wechselt nur durch `git mv` (`make slice-mv`).
 
-**Welle:** geplant — Zeile *Gradle-Konsument: Ideen (#13, #17, #18)* unter *Nächste Wellen* der
+**Welle:** geplant — Zeile *Gradle-Konsument: Ausnahmen (#13)* unter *Nächste Wellen* der
 [Roadmap](../in-progress/roadmap.md); eine Welle-Datei entsteht erst bei der Eröffnung.
 
 **Bezug:** GitHub-Issue #13; die Anforderung und ADR aus slice-244.

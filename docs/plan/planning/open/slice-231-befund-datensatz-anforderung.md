@@ -4,16 +4,15 @@
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
 wechselt nur durch `git mv` (`make slice-mv`).
 
-**Welle:** geplant — Zeile *Gradle-Konsument: Ideen (#13, #17, #18)* unter *Nächste Wellen* der
-[Roadmap](../in-progress/roadmap.md); eine Welle-Datei entsteht erst bei der Eröffnung.
+**Welle:** welle-21 — [Welle-Plan](../welle-21-befund-datensatz-und-bericht.md).
 
 **Bezug:** GitHub-Issues #18, #17; [AC-FA-CLI-001](../../../../spec/lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes) (Ausgabe, Exit-Codes), [AC-FA-CONF-001](../../../../spec/lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml) (Schema).
 
 **Berührte Spec-Stellen:** [SPEC-CLI-001](../../../../spec/spezifikation.md#spec-cli-001--aufruf-scan-wurzel-und-exit-codes) (Ausgabeformen), [SPEC-CONF-001](../../../../spec/spezifikation.md#spec-conf-001--konfigurationsschema) (Schema), [SPEC-RULE-001](../../../../spec/spezifikation.md#spec-rule-001--regel-auswertung) (Befund-Felder) — alle drei werden hier geschärft.
 
-**Verantwortlich:** Claude — gesetzt beim Übergang nach `next/` (Maintainer-Wort 2026-12-01: Welle durchlaufen).
+**Verantwortlich:** Claude — gesetzt beim Übergang nach `next/` (Maintainer-Wort 2026-12-31: slice-231 umsetzen).
 
-**Autor:** Claude. **Datum:** 2026-12-01.
+**Autor:** Claude. **Datum:** 2026-12-01, auf den Stand von `v0.27.0` gebracht 2026-12-31.
 
 **Lerneintrag — Form:** wird bei Closure benannt.
 
@@ -44,6 +43,8 @@ folgt in slice-232 und slice-233. Der getroffene Text in der Meldung (#22) liegt
    getroffenen Text; die Meldung bringt ihn mit `oneLine` auf eine Zeile (nur `\`, LF, CR), ein Tab, ein
    ESC oder ungültiges UTF-8 steht roh darin. Ein JSON- oder JUnit-Bericht muss sie selbst escapen —
    die Form des Treffers (eigenes Feld, Länge) gehört hierher, nicht in die Meldung.
+6. **`--format` hinter dem Pfad:** `a-check /src --format json` übergeht den Schalter heute still
+   und druckte Klartext (gemessen an `v0.27.0` mit einem beliebigen Schalter).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -75,7 +76,7 @@ folgt in slice-232 und slice-233. Der getroffene Text in der Meldung (#22) liegt
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/lastenheft.md` | update | zwei neue AC, eine geänderte |
-| `docs/plan/adr/0046-…md`, `docs/plan/adr/README.md` | neu / update | Befund als Datensatz |
+| `docs/plan/adr/0055-…md`, `docs/plan/adr/README.md` | neu / update | Befund als Datensatz |
 | `spec/spezifikation.md` | update | Felder, Formate, Schema |
 | `CHANGELOG.md` | update | Vertragsänderung in `[Unreleased]` |
 
@@ -92,7 +93,12 @@ Maintainer hat die Welle danach in drei Wellen geschnitten. Die Priorität ist d
 Entwurf (Lastenheft 0.32.0, die ADR „Befund als Datensatz“, Spezifikation 0.42.0) liegt in Commit `a601795` und ist mit
 `d847dc6` zurückgenommen; der Review dazu wurde vor seinem Bericht angehalten. **#22 verlässt diesen
 Slice** und hat mit slice-248 einen eigenen. Der Slice ist auf #17/#18 zugeschnitten (Closure der
-welle-19, 2026-12-02); wird die Ideen-Welle eröffnet, setzt er beim Entwurf aus `a601795` an.
+welle-19, 2026-12-02).
+
+**Zweiter Start 2026-12-31:** welle-21 ist eröffnet. Der Entwurf aus `a601795` ist Ausgangspunkt, nicht
+Vorlage: seither sind sechs Regeln (`cycle`, `forbidden-construct`, `import-unlisted`, `implements`,
+`layer-unassigned`, `root-unmatched`), die Build-Kanten und drei Hinweise dazugekommen, und die
+Kennung, die er für den Bericht vorsah, ist an die Versions-Ausgabe vergeben.
 
 **Rückführungen — vorab benannt:**
 
@@ -106,25 +112,27 @@ DoD vollständig, Gates grün, Closure-Notiz mit Lerneintrag.
 ## 6. Risiken und offene Punkte
 
 - **Ausgabe ohne Ausgabecode festgelegt** (`BEO-SPEC/anforderung-legt-ausgabe-ohne-ausgabecode-fest`,
-  2×): ein dritter Beleg ist eine Lücke. Gegenmaßnahme: die ADR zitiert für jede Zeilenform die
+  5×, verkörpert). Gegenmaßnahme: die ADR zitiert für jede Zeilenform die
   Stelle, die sie heute erzeugt. — **Ausgang:** wird bei Closure gesetzt.
-- **Vertrag an einem Konsumenten belegt** (`BEO-SPEC/vertrag-auf-einen-konsumenten-belegt`, 2×):
+- **Vertrag an einem Konsumenten belegt** (`BEO-SPEC/vertrag-auf-einen-konsumenten-belegt`, 3×, verkörpert):
   die Felder werden zusätzlich gegen a-checks eigenen Lauf und einen Nicht-Kotlin-Konsumenten
   geprüft. — **Ausgang:** wird bei Closure gesetzt.
 
 ## 7. Closure-Notiz
 
 *Wird vor dem `git mv` nach `done/` geschrieben. Die drei Paarungen trägt die Closure der
-welle-19.*
+welle-21.*
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** `SPEC` (Achsen 1, 2, 3 ✓) und `ADR` (Achsen 1, 2, 3 ✓).
 
-**Vorgelagert — offene Beobachtungen sichten** (2026-12-01): drei `SPEC`-Einträge stehen bei 2×
-und treffen genau diese Art Slice — `BEO-SPEC/anforderung-legt-ausgabe-ohne-ausgabecode-fest`,
-`BEO-SPEC/vertrag-auf-einen-konsumenten-belegt`, `BEO-SPEC/lexik-vertrag-ohne-sprach-gegenprobe`.
-Ein dritter Beleg aus diesem Slice macht den Eintrag zur Lücke mit eigenem Folge-Slice; §6 führt
-die Gegenmaßnahme als Risiko.
+**Vorgelagert — offene Beobachtungen sichten** (2026-12-31, erneuert): drei verkörperte `SPEC`-Einträge
+treffen genau diese Art Slice und greifen am Handgriff (`.claude/commands/slice.md` §Vor der ersten
+Änderung) — `BEO-SPEC/anforderung-legt-ausgabe-ohne-ausgabecode-fest` (5×),
+`BEO-SPEC/vertrag-auf-einen-konsumenten-belegt` (3×), `BEO-SPEC/eingabe-vertrag-ohne-auslegenden-code`
+(3×, `rule_ids` samt Decoder). Offen: `BEO-SPEC/adr-weiter-als-lastenheft` (1×) — ADR und Anforderung
+werden Satz für Satz gegeneinander gelesen. `BEO-SPEC/lexik-vertrag-ohne-sprach-gegenprobe` trifft
+nicht: der Slice liest keine fremde Sprache.
 
 **Modus-Begründungsblock:** alle berührten Sub-Areas GF.

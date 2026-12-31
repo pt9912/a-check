@@ -4,8 +4,7 @@
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
 wechselt nur durch `git mv` (`make slice-mv`).
 
-**Welle:** geplant — Zeile *Gradle-Konsument: Ideen (#13, #17, #18)* unter *Nächste Wellen* der
-[Roadmap](../in-progress/roadmap.md); eine Welle-Datei entsteht erst bei der Eröffnung.
+**Welle:** welle-21 — [Welle-Plan](../welle-21-befund-datensatz-und-bericht.md).
 
 **Bezug:** GitHub-Issue #17; die Anforderung und ADR aus slice-231; [AC-FA-CLI-001](../../../../spec/lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes).
 
@@ -76,7 +75,7 @@ DoD vollständig, Gates grün, Closure-Notiz mit Lerneintrag.
 ## 7. Closure-Notiz
 
 *Wird vor dem `git mv` nach `done/` geschrieben. Die drei Paarungen trägt die Closure der
-welle-19.*
+welle-21.*
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

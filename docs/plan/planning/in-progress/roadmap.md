@@ -19,6 +19,9 @@ ist **derivativ**: Der Zustand sind die flachen Welle-Dateien; woran gearbeitet 
 `Welle:`-Feld der Slices in `in-progress/`. Ziel, Trigger und Closure-Kriterien stehen in der
 Welle-Datei, nicht hier.
 
+- [welle-21-befund-datensatz-und-bericht](../welle-21-befund-datensatz-und-bericht.md) — Regel-Kennung und
+  Schichten je Befund, Bericht als JSON und JUnit (GitHub-Issues #18, #17).
+
 Nichts in Arbeit.
 
 **Woran gerade gearbeitet wird, sagt `ls docs/plan/planning/in-progress/` — nicht diese
@@ -39,7 +42,7 @@ wichtigste Slices und geschätzter Aufwand (S/M/L, kein Termin).
 | driving/driven-Vertiefung (Teil A) | ein Konsument mit Richtungs-**Namen**, die die Grammatik treffen, **plus** geklärte Verhaltens-Neutralität | [slice-013](../open/slice-013-driving-driven-vertiefung.md) | M |
 | Namespace-Auflösung (C#) | ein C#-Konsument, dessen Namespace ≠ Verzeichnis ist | Folge-ADR + Backend-Slice | M |
 | Ziel-seitige Abdeckung | eine der drei Bedingungen aus [slice-045 §0](../open/slice-045-intern-extern-dateimenge.md) tritt ein | [slice-045](../open/slice-045-intern-extern-dateimenge.md) | M |
-| Gradle-Konsument: Ideen (#13, #17, #18) | ein Konsument meldet an einem der drei Issues konkreten Bedarf, **oder** Maintainer-Wort — #25 stuft sie für den belegten Anwendungsfall als „derzeit nicht nötig“ ein | [slice-231](../open/slice-231-befund-datensatz-anforderung.md), [slice-232](../open/slice-232-befund-felder-und-regel-ids.md), [slice-233](../open/slice-233-bericht-json-junit.md), [slice-244](../open/slice-244-ausnahmen-anforderung.md), [slice-245](../open/slice-245-ausnahmen.md) | L |
+| Gradle-Konsument: Ausnahmen (#13) | ein Konsument meldet an #13 konkreten Bedarf, **oder** Maintainer-Wort — #25 stuft sie für den belegten Anwendungsfall als „derzeit nicht nötig“ ein | [slice-244](../open/slice-244-ausnahmen-anforderung.md), [slice-245](../open/slice-245-ausnahmen.md) | M |
 
 _(Kein fixer Termin — Wellen feuern auf Trigger. Abgeschlossene Wellen stehen ausschließlich im
 Closure-Log.)_
@@ -118,6 +121,7 @@ wäre schlimmer als keines.
 
 | Datum | Änderung | Grund | Beleg |
 |---|---|---|---|
+| 2026-12-31 | Ideen-Welle (#13, #17, #18) geteilt: #17/#18 ([slice-231](../open/slice-231-befund-datensatz-anforderung.md), [slice-232](../open/slice-232-befund-felder-und-regel-ids.md), [slice-233](../open/slice-233-bericht-json-junit.md)) als `welle-21-befund-datensatz-und-bericht` eröffnet, #13 bleibt unter *Nächste Wellen* | Maintainer-Wort zu slice-231; Ausnahmen ändern, ob etwas ein Befund ist, der Bericht nur, was er trägt | [welle-21-Plan](../welle-21-befund-datensatz-und-bericht.md) |
 | 2026-12-02 | `welle-19-gradle-konsument-wuensche` wächst um [slice-249](../done/welle-19/slice-249-constructs-strings-ignore-umsetzung.md): [slice-234](../done/welle-19/slice-234-constructs-strings-ignore.md) trägt nur noch Anforderung und ADR für #23, slice-249 die Umsetzung | die in slice-234 §4 vorab benannte Rückführung trat ein — die Zeichenketten-Erkennung braucht je Sprache mehr als einen Sonderfall (Rohstrings, Vorlagen, Textblöcke, Verbatim, Rust-Lifetimes) | [slice-234 §1](../done/welle-19/slice-234-constructs-strings-ignore.md) |
 | 2026-12-01 | `welle-19-gradle-konsument-wuensche` von **zwölf** auf **sieben** Issues geschnitten; #22/#24 in eine Welle *Nice to have*, #13/#17/#18 in eine Ideen-Welle unter *Nächste Wellen*; [slice-231](../open/slice-231-befund-datensatz-anforderung.md) `in-progress` → `open`, sein Spec-Entwurf zurückgenommen | GitHub-Issue #25 (Priorisierung aus Nutzersicht) stellt die Reihenfolge um und #13/#17/#18 zurück; Maintainer-Wort „neue Wellen schneiden“, „drei Wellen“ | [welle-19-Plan](../done/welle-19/welle-19-gradle-konsument-wuensche.md) §1/§6, Commit `d847dc6` |
 | 2026-10-07 | Welle „Generischer `shapes`-Dialekt“ eröffnet; die zweite Trigger-Hälfte „ein zweiter Konsument mit Nicht-Kotlin-Manifest“ ist durch die **Maintainer-Anweisung** ersetzt | Maintainer-Wort; ein zweiter Konsument ist nicht belegt — als Risiko im Spec-Slice geführt, der Vertrag wird an realen Manifesten bestehender Konsumenten gemessen | [welle-17-Plan](../done/welle-17/welle-17-shapes-generischer-dialekt.md) §2 |
