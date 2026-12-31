@@ -22,8 +22,6 @@ Welle-Datei, nicht hier.
 - [welle-22-ausnahmen](../welle-22-ausnahmen.md) — befristete Ausnahmen mit Ablaufdatum, sichtbar im
   Bericht (GitHub-Issue #13).
 
-Nichts in Arbeit.
-
 **Woran gerade gearbeitet wird, sagt `ls docs/plan/planning/in-progress/` — nicht diese
 Datei.** Wellenlose Arbeit erscheint in der Roadmap nicht; ihr Zustand ist die
 Verzeichnis-Position (Baseline-Regelwerk `modul-06-roadmap.md` §Wann Arbeit eine Welle
