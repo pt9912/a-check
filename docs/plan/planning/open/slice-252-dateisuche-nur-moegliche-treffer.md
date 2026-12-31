@@ -14,7 +14,7 @@ wechselt nur durch `git mv` (`make slice-mv`).
 **Berührte Spec-Stellen:** [SPEC-EXTRACT-001](../../../../spec/spezifikation.md#spec-extract-001--import-extraktion),
 [SPEC-CONF-001](../../../../spec/spezifikation.md#spec-conf-001--konfigurationsschema).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), im Auftrag des Maintainers pt9912.
 
 **Autor:** Claude. **Datum:** 2026-12-31.
 
