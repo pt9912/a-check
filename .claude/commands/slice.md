@@ -55,7 +55,9 @@ ihrer Bedingung ihr Ergebnis ändert — eine reale Zeile, die das Muster gar ni
 nichts (`seit slice-234`). Für eine Auswahl- oder Vorrang-Regel („der zuerst deklarierte“) widersprechen sich in der Zeile
 Deklarations- und Sortierordnung, und sie prüft auch die Zahl der Befunde (`seit slice-231`).
 Nennt ein Vertragssatz mehrere Stellen, an denen er gilt, bekommt **jede** Stelle ihren Fall; und in jeder Fixture haben die
-geprüften Felder verschiedene Werte — im Zyklus aus zwei Schichten ist die zweite auch die letzte (`seit slice-232`). Zu den Bedingungen zählen auch die der **Ausgabe** — Kappung, Restzahl,
+geprüften Felder verschiedene Werte — im Zyklus aus zwei Schichten ist die zweite auch die letzte (`seit slice-232`).
+Schreibt ein Slice ein Ausgabeformat, setzt der Test fremden Text (`&`, `<`, Anführungszeichen, Zeilenumbruch) an **jede** Stelle, an
+der das Format ihn ausgibt, nicht nur an die auffälligste (`seit slice-233`). Zu den Bedingungen zählen auch die der **Ausgabe** — Kappung, Restzahl,
 Zählung, Ort zwischen den Nachbar-Hinweisen (`seit slice-249`); der Reviewer prüft die Klasse fest
 (`.harness/skills/reviewer.md`, MEDIUM *Bedingung ohne Mutation*). Der Katalog wird aus den
 **Sätzen des Vertrags** abgeleitet — jeder Satz der AC-Boundary und der Spezifikation trägt eine
