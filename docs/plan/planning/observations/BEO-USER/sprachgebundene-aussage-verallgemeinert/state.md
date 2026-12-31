@@ -1,1 +1,1 @@
-**Stand:** offen
+**Stand:** offen (2×)

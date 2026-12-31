@@ -17,7 +17,7 @@ wechselt nur durch `git mv` (`make slice-mv`).
 
 **Autor:** Claude. **Datum:** 2026-12-31.
 
-**Lerneintrag — Form:** wird bei Closure benannt.
+**Lerneintrag — Form:** geschärfte Regel.
 
 ---
 
@@ -51,14 +51,14 @@ Zeichen. Alle Blöcke mit Globs nutzen diese Funktion. Keine der 29 lokalen Konf
 
 ## 2. Definition of Done
 
-- [ ] Globs mit Nicht-ASCII-Zeichen treffen in jedem Block, der sie annimmt; Tests je Block, je Bedingung eine Mutation. Für reine ASCII-Globs
+- [x] Globs mit Nicht-ASCII-Zeichen treffen in jedem Block, der sie annimmt; Tests je Block, je Bedingung eine Mutation. Für reine ASCII-Globs
       bleibt die Ausgabe byte-gleich (Vergleich gegen `v0.29.0` an allen lokalen Konfigurationen).
-- [ ] Spezifikation und Benutzerhandbuch nennen, was ein Glob-Zeichen trifft, und die Grenze der Normalisierung; CHANGELOG `[Unreleased]`.
-- [ ] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben (oder „keine Beobachtung" notiert).
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen.
+- [x] Spezifikation und Benutzerhandbuch nennen, was ein Glob-Zeichen trifft, und die Grenze der Normalisierung; CHANGELOG `[Unreleased]`.
+- [x] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben (oder „keine Beobachtung" notiert).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang.
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen.
 
 `make gates` und `make verify` grün — Ausgabe in eine Datei, Exit-Code getrennt geprüft.
 
@@ -88,12 +88,50 @@ DoD vollständig, Gates grün, Closure-Notiz mit Lerneintrag.
 ## 6. Risiken und offene Punkte
 
 - **Ein bisher wirkungsloser `exclude`-Glob greift nun** und nimmt Dateien aus der Prüfung; ein Befund dort verschwindet. Das ist
-  so konfiguriert, aber neu sichtbar. — **Ausgang:** wird bei Closure gesetzt.
-- **Ungültiges UTF-8 im Glob:** Die zeichenweise Übersetzung darf an einem solchen Wert nicht abstürzen. — **Ausgang:** wird bei Closure gesetzt.
+  so konfiguriert, aber neu sichtbar. — **Ausgang:** *entfallen*, gestrichen mit Begründung: Keine lokale Konfiguration führt einen solchen Glob, und der
+  CHANGELOG nennt die Folgen, auch den möglichen Exit 2 durch einen Widerspruch zu `shapes`.
+- **Ungültiges UTF-8 im Glob:** Die zeichenweise Übersetzung darf an einem solchen Wert nicht abstürzen. — **Ausgang:** *entfallen*, gestrichen mit Begründung: `TestGlobCharacters` trägt den Fall, und der Review übersetzte 300 000 Globs aus
+  Zufallsbytes ohne Absturz.
 
 ## 7. Closure-Notiz
 
-*Wird vor dem `git mv` nach `done/` geschrieben.*
+**Lerneintrag — Form: geschärfte Regel.** Nennt die Doku eine Grenze je Sprache oder je Form, läuft vor dem Commit je genannter Form
+ein kleiner Baum: einmal für die Auslösung und einmal für die **Folge**. Aus dem Muster gelesen war „die Kante bleibt ungeprüft“;
+gelaufen ergab sich ein falscher Befund.
+
+**Geliefert:** `globToRegexp` übersetzt zeichenweise; Spezifikation 0.54.3 (Punkt *Globs*, ASCII-Grenze der Import-Namen), Handbuch 1.63, CHANGELOG.
+
+**Belege:** `make gates`, `make image-test` und `make verify` grün. 29 lokale Konfigurationen byte-gleich mit `v0.29.0`. Der Baum aus §1.1
+meldet mit Schicht `für/**` jetzt `core-impurity` an `core/c.go`. `TestGlobsBeyondASCII` hält die Wirkung in allen sieben Glob-Blöcken.
+
+**Mutationen** (alle rot in `TestGlobCharacters`): byteweise lesen · kein Vorschub · Vorschub zu weit · ohne Maskierung · rohes Byte statt U+FFFD ·
+`*` über `/` · `?` über `/` · `?` nur ASCII-Buchstaben · `**` über Zeilenumbruch.
+
+**Review:** [Report](../../../reviews/2026-12-31-slice-253-globs-nicht-ascii.md) — 2 HIGH, 2 MEDIUM, 3 LOW, 1 INFO, keiner an Code oder Tests. F-1 bis F-7
+behoben; die Nachprüfung fand in den neuen Sätzen fünf weitere (N-1 HIGH, N-2 und N-3 MEDIUM, N-4 und N-5 LOW), behoben und erneut geprüft.
+Die zweite Nachprüfung widerlegte einen weiteren Halbsatz (N-6 HIGH); er ist ersatzlos gestrichen und wurde danach nicht noch einmal geprüft.
+F-8 (ungültige Bytes werden nicht unterschieden) bleibt ohne Änderung.
+
+**Was hat funktioniert:** der Test, der denselben Baum mit ASCII- und mit Umlaut-Namen vergleicht und zuerst belegt, dass der Glob wirkt.
+
+**Was ging anders als geplant:** Der Code brauchte eine Stelle, die Beschreibung der Grenze daneben vier Fassungen.
+
+**Steering-Loop-Eintrag:** geschärfte Regel — liegt in `.claude/commands/slice.md` §Vor der ersten Änderung (`seit slice-253`).
+Auslöser: `BEO-USER/sprachgebundene-aussage-verallgemeinert` (2×).
+
+**Beobachtungs-Register (`../observations/`):** `evidence/slice-253.md` in `BEO-USER/sprachgebundene-aussage-verallgemeinert` (2×, offen).
+
+**Folge-Slices:** keine. *Benannt, ohne Slice:* Kotlin, Java, Python, C# und Rust lesen Import-Namen nur in ASCII; ein gekürzter Name kann einen falschen
+Befund ergeben (Review F-1). Ob daraus ein Slice wird, entscheidet der Maintainer.
+
+**Risiken aus §6:** beide *entfallen*, mit Begründung.
+
+**Drei Paarungen:** Anker — der Zielort trägt `seit slice-253` · Folge-Slice — keiner genannt · Register — der Pfad
+existiert mit nicht leerem `evidence/` (`make verify-observations`).
+
+**Trigger-Audit, vier Klassen:** Carveout 0 offen · bootstrap-aware Gate 0 · ADR 0 fällig · Hard Rule 0.
+
+**Trigger-Audit der aktiven MR:** [`MR-016`](../../../../harness/conventions.md#mr-016) [`MR-019`](../../../../harness/conventions.md#mr-019) [`MR-025`](../../../../harness/conventions.md#mr-025) [`MR-027`](../../../../harness/conventions.md#mr-027) [`MR-028`](../../../../harness/conventions.md#mr-028) [`MR-029`](../../../../harness/conventions.md#mr-029) [`MR-030`](../../../../harness/conventions.md#mr-030) — 0 offen (geprüft 2026-12-31).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
