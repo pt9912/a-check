@@ -1,6 +1,6 @@
 # Lastenheft — a-check
 
-**Version:** 0.41.0
+**Version:** 0.42.0
 
 **Status:** Draft
 
@@ -887,7 +887,8 @@ Namen, die Verwendung von `X` nicht).
 
 **Beschreibung:** `a-check [pfad]` prüft das Repo unter `pfad` (Default `/src`
 im Container) gegen die `.a-check.yml`. Exit-Codes: `0` kein Befund, `1`
-mindestens ein Befund, `2` Nutzungs-/Konfigurationsfehler. Befunde auf stdout,
+mindestens ein Befund (ein durch eine Ausnahme gedeckter zählt nicht,
+[AC-FA-CONF-004](#ac-fa-conf-004)), `2` Nutzungs-/Konfigurationsfehler. Befunde auf stdout,
 Zusammenfassung auf stderr (analog `d-check`) — so in der Default-Form `text`; die maschinenlesbaren
 Formen regelt [AC-FA-CLI-005](#ac-fa-cli-005).
 
@@ -1006,6 +1007,8 @@ Form derselbe. Das JSON-Dokument trägt
 - die **Prüfmenge**: gescannte Dateien, deklarierte Schichten, Importe der Schicht-Dateien und wie viele
   davon auf eine Schicht auflösen, dasselbe für die Abhängigkeiten der Build-Dateien;
 - die **Hinweise**, die der Klartext auf stderr zeigt, als eigene Einträge und **ungekürzt**;
+- mit `exceptions` in der Konfiguration die Ausnahmen, den Stichtag und die gedeckten Befunde, getrennt von den offenen
+  ([AC-FA-CONF-004](#ac-fa-conf-004));
 - eine Schema-Kennung: hinzukommende Felder lassen sie stehen, ein entferntes, umbenanntes oder
   umgedeutetes Feld ändert sie.
 
@@ -1071,6 +1074,7 @@ Ein optionaler Schlüssel **`coverage: fail`** und `strict: true` in `resolution
 Abdeckungs-Lücken zu Befunden ([AC-FA-RULE-016](#ac-fa-rule-016)).
 Ein optionaler **`rule_ids`**-Block und ein optionales `id` an `tech`-, `constructs`- und
 `shapes`-Einträgen ordnen Befunden eigene Kennungen zu ([AC-FA-CONF-003](#ac-fa-conf-003)).
+Ein optionaler **`exceptions`**-Block nimmt Befunde befristet hin ([AC-FA-CONF-004](#ac-fa-conf-004)).
 Ein optionaler **`build_edges`**-Block liest Projektkanten und Koordinaten aus Build-Dateien als
 zweite Kanten-Quelle ([AC-FA-EXTRACT-002](#ac-fa-extract-002)); fehlt er, gibt es nur Import-Kanten.
 Ein optionaler `resolution`-Block deklariert **je Sprache**, wie Import-Symbole auf Schichten
@@ -1325,12 +1329,54 @@ Regelnamens; `id` an Einträgen anderer Blöcke (`rule` mit `from` deckt sie); d
 `tech`-Eintrags an einer Reinheits-Regel, die sein Muster auslöst; eine Meldung über Befunde ohne
 Kennung, über verdeckte `rule_ids`-Einträge oder über Einträge zu nicht eingeschalteten Regeln.
 
+### AC-FA-CONF-004 — Befristete Ausnahmen (`exceptions`)
+
+<a id="ac-fa-conf-004"></a>
+
+**Verfeinert:** [AC-FA-CONF-001](#ac-fa-conf-001--konfigurationsdatei-a-checkyml) um den Block
+`exceptions` und [AC-FA-CLI-001](#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes) um den Schalter
+`--today` und die Zählung für den Exit-Code. Anlass: Ein Team nimmt einen Verstoß bewusst und auf Zeit hin.
+`allow`, `markers.ignore_symbols` und `exclude` können das nur ohne Ablauf, Owner und Begründung, und der Verstoß
+verschwindet aus der Ausgabe.
+
+**Beschreibung:** `exceptions` ist eine Liste von Einträgen mit den Pflichtfeldern `id`, `rule` (ein Regelname),
+`scope` (ein Datei-Glob), `owner`, `reason`, `approved_by` und `expires` (`JJJJ-MM-TT`, der letzte Tag, an dem sie
+gilt) und den optionalen Feldern `symbol` und `ref`. Eine Ausnahme **trifft** einen Befund, wenn Regelname und
+Datei passen und, wo `symbol` steht, das Symbol des Befunds genau dieses ist.
+
+- **Gedeckt:** Trifft eine gültige Ausnahme einen Befund, bleibt er in jeder Berichtsform sichtbar, nennt die
+  Ausnahme und zählt nicht für den Exit-Code. Treffen mehrere, gilt die zuerst deklarierte gültige.
+- **Abgelaufen:** Eine Ausnahme, deren `expires` vor dem **Stichtag** liegt, deckt nichts mehr und ist selbst ein
+  Befund (`exception-expired`).
+- **Ungenutzt:** Eine gültige Ausnahme, die keinen Befund trifft, ist ein Befund (`exception-unused`).
+- **Stichtag** ist der Wert von `--today JJJJ-MM-TT`, ohne den Schalter das heutige Datum in UTC. Führt die
+  Konfiguration `exceptions`, nennt jede Berichtsform den Stichtag.
+
+Ohne `exceptions` ist die Ausgabe unverändert und hängt von keinem Datum ab.
+
+**Akzeptanzkriterien:**
+
+- **Happy:** Given eine vollständige Ausnahme `{id: EX-1, rule: app-impurity, scope: "app/**", expires: 2027-01-31, …}` und genau ein Befund `app-impurity` unter `app/`, when `a-check --today 2027-01-31` läuft, then steht der Befund als „gedeckt durch EX-1“ in der Ausgabe und der Exit-Code ist 0; when `--format json` oder `junit`, then trägt der Bericht den Befund, die Ausnahme mit allen Feldern und den Stichtag.
+- **Boundary:** *(abgelaufen)* Given dieselbe Ausnahme, when `a-check --today 2027-02-01` läuft, then sind der Befund `app-impurity` und ein Befund `exception-expired` offen, Exit-Code 1.
+- **Boundary (ungenutzt):** Given eine gültige Ausnahme, deren Verstoß behoben ist, when `a-check` läuft, then ein Befund `exception-unused` und Exit-Code 1; ist sie zugleich abgelaufen, then nur `exception-expired`.
+- **Boundary (Symbol):** Given zwei Befunde derselben Regel unter `scope` mit verschiedenen Symbolen und eine Ausnahme mit dem `symbol` des einen, when `a-check` läuft, then ist nur dieser gedeckt, der andere bleibt offen, Exit-Code 1.
+- **Boundary (ohne `exceptions`):** Given eine Konfiguration ohne den Block, when `a-check` mit und ohne `--today` läuft, then sind stdout, stderr und Exit-Code in jeder Berichtsform byte-gleich zu vorher.
+- **Negative:** Given ein fehlendes, leeres oder doppeltes Pflichtfeld, ein unbekannter Schlüssel, zwei Einträge mit derselben `id`, ein `expires`, das kein Kalendertag der Form `JJJJ-MM-TT` ist, ein unbekannter Regelname, `exception-expired` oder `exception-unused` als `rule`, ein `symbol` an einer Regel, deren Befunde nie eines tragen, ein `scope` außerhalb der Scan-Wurzel **oder** ein leeres `exceptions`, when `a-check` lädt, then Exit-Code **2** mit einer Meldung, die Eintrag und Fehler nennt; given ein `--today`, das kein Kalendertag ist, neben `--version` oder einem `--print-*`-Schalter oder **hinter** dem Pfad steht, then Exit-Code **2** und nichts auf stdout.
+
+**Out-of-Scope:** Ausnahmen für Hinweise (sie ändern keinen Exit-Code; die Port-Scope-Meldung hat ihre
+Quittierung, [AC-FA-CONF-002](#ac-fa-conf-002)); verbotene Kombinationen von Regel und Schicht; eine Höchstdauer oder
+eine Höchstzahl gedeckter Befunde; die Prüfung, ob `owner`, `approved_by` oder `ref` zu einer echten Person oder einem
+offenen Vorgang gehören; eine Vorwarnung vor dem Ablauf; das Ansprechen über die Kennungen aus
+[AC-FA-CONF-003](#ac-fa-conf-003); ein Schalter im Fragment aus `--print-mk`.
+
 ## 4. Nichtfunktionale Anforderungen
 
 ### AC-QA-01 — Determinismus
 
 Identische Eingabe (Repo-Stand + `.a-check.yml` + Image-Digest) ⇒
 byte-identische Ausgabe und identischer Exit-Code. Befunde sind stabil sortiert.
+Führt die Konfiguration `exceptions` ([AC-FA-CONF-004](#ac-fa-conf-004)), gehört der **Stichtag** zur
+Eingabe; `--today` legt ihn fest.
 
 ### AC-QA-02 — Hermetik und ehrliche Heuristik-Grenze
 
@@ -1395,6 +1441,8 @@ Begriffe, die in diesem Lastenheft feststehend verwendet werden — Definitionen
 | **driving / driven** | Die Betriebsrichtung eines `adapter` (`driving` = treibt die Anwendung an, `driven` = wird von ihr angesteuert) — orthogonal zur Rolle, nicht zu verwechseln mit `inbound`/`outbound` an einem `port` ([AC-FA-RULE-008](#ac-fa-rule-008--richtungs-dimension-regel-port-direction-mismatch)). |
 | **Heuristik-Grenze** | Eine dokumentierte, bewusste Lücke der text-basierten Extraktion (kein Sprach-Parser) — wird ausgewiesen statt verschwiegen ([AC-QA-02](#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)). |
 | **Sollform** | Die ausdrücklich erlaubte Anweisungsfolge einer benannten Datei — als Liste erlaubter Anweisungen oder als Sollform-Datei; geprüft wird nach Normalisierung, alles Unbekannte ist ein Befund ([AC-FA-RULE-012](#ac-fa-rule-012)). |
+| **Ausnahme** | Ein Eintrag in `exceptions`: ein Verstoß, den ein Team bis zu einem Ablaufdatum hinnimmt. Der Befund bleibt sichtbar und zählt nicht für den Exit-Code ([AC-FA-CONF-004](#ac-fa-conf-004)). Nicht zu verwechseln mit `allow`, das eine Kante dauerhaft erlaubt. |
+| **Stichtag** | Der Tag, gegen den `expires` einer Ausnahme geprüft wird: der Wert von `--today`, sonst das heutige Datum in UTC ([AC-FA-CONF-004](#ac-fa-conf-004)). |
 
 ## 7. Historie
 
@@ -1449,3 +1497,4 @@ eine Zeile hier (Baseline-Regelwerk `grundlagen-source-precedence.md` §Spec-Str
 | 0.39.0 | 2026-12-02 | **CR „Importziel bei Schicht-Globs mit `**` in der Mitte“** (GitHub-Issue #24) — **`AC-FA-CONF-001`** erweitert: ein optionaler Schlüssel `target_by_file: true` je Sprache (nur `mode: fixed-root`) macht die Schicht der real gefundenen Datei zur Zielschicht eines Imports, auch für einen Schicht-Glob mit `**` in der Mitte; ohne den Schlüssel byte-gleich. Eine reale Datei in keiner Schicht ist mit dem Schalter extern. Fail-closed: anderer Wert oder anderer `mode` ist Exit 2. Out-of-Scope: Default, Ziele ohne gescannte Datei. |
 | 0.40.0 | 2026-12-30 | **CR „Versions-Ausgabe“** — neu **`AC-FA-CLI-004`**: `a-check --version` gibt `a-check <version>` auf stdout aus (Exit-Code 0, ohne Konfiguration und ohne Quellen), gleich dem Versions-Label des Image, ohne Versionsangabe beim Bau `0.0.0-dev`; ein weiterer Modus-Schalter oder ein Positionsargument ist Exit-Code 2. **`AC-FA-CLI-003`**: das `--version`-Flag verlässt die Out-of-Scope-Liste; die Handbuch-URL bleibt tag-frei, ihre Begründung stützt sich nicht mehr darauf, dass das Binary seine Version nicht kennt. |
 | 0.41.0 | 2026-12-31 | **CR „Befund als Datensatz“** (GitHub-Issues #18, #17) — neu **`AC-FA-CONF-003`**: jeder Befund trägt Quell- und Zielschicht (leer, wo die Regel sie nicht bestimmt); `rule_ids` ordnet Befunden eigene Kennungen zu (erster passender Eintrag, Schichtname vor Rolle), ein `id` an `tech`/`constructs`/`shapes` geht vor; mit mindestens einer Kennung trägt jede Befundzeile ein Anhängsel, ohne bleibt die Ausgabe byte-gleich. Neu **`AC-FA-CLI-005`**: `--format text\|json\|junit` — ein Dokument auf stdout mit Befund-Feldern, Prüfmenge und ungekürzten Hinweisen, stderr leer, Exit-Code unverändert; `--format` neben `--version`/`--print-*` oder hinter dem Pfad ist Exit 2. `AC-FA-CLI-001`, `AC-FA-CONF-001` und `AC-FA-RULE-011` verweisen darauf. |
+| 0.42.0 | 2026-12-31 | **CR „Befristete Ausnahmen“** (GitHub-Issue #13) — neu **`AC-FA-CONF-004`**: `exceptions` nimmt Befunde bis zu einem Ablaufdatum hin, mit Kennung, Owner, Begründung und Genehmigung als Pflichtfeldern; ein gedeckter Befund bleibt sichtbar und zählt nicht für den Exit-Code, eine abgelaufene und eine ungenutzte Ausnahme sind Befunde (`exception-expired`, `exception-unused`), eine unvollständige ist Exit 2; `--today` legt den Stichtag fest. **`AC-QA-01`**: mit `exceptions` gehört der Stichtag zur Eingabe. `AC-FA-CLI-001`, `AC-FA-CLI-005` und `AC-FA-CONF-001` verweisen darauf. Ohne den Block unverändert. |

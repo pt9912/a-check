@@ -6,6 +6,12 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Added
+
+- **Vertrag für befristete Ausnahmen (noch ohne Umsetzung):** `exceptions` nimmt einen Befund bis zu einem Ablaufdatum hin, mit
+  Kennung, Owner, Begründung und Genehmigung; er bleibt sichtbar und zählt nicht für den Exit-Code. Abgelaufene und ungenutzte
+  Ausnahmen sind Befunde, `--today` legt den Stichtag fest. Lastenheft 0.42.0 (AC-FA-CONF-004), Spezifikation 0.54.0. (#13)
+
 ## [0.28.0] - 2026-12-31
 
 ### Added
