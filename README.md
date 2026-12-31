@@ -125,7 +125,7 @@ Against the published image (digest-pinned, network-less, read-only):
 
 ```bash
 docker run --rm --network none -v "$PWD:/src:ro" \
-  ghcr.io/pt9912/a-check@sha256:88814462d6e8f8c5ba86aba13228fc62b42697625ae439be518df75383854383 /src
+  ghcr.io/pt9912/a-check@sha256:f3b0b3291e60cf8a3ea4c4ddd362bbb98773c28ce2d85d93dc130ba638c6471e /src
 ```
 
 Consumers wire a-check in as a `make a-check` gate — **without a script copy**: the shipped

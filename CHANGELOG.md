@@ -6,6 +6,8 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-31
+
 ### Added
 
 - **Befristete Ausnahmen:** `exceptions` nimmt einen Befund bis zu einem Ablaufdatum hin, mit

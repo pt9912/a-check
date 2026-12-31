@@ -1178,7 +1178,8 @@ Wert, der kein Kalendertag ist, sowie `--today` hinter dem Pfad und neben `--ver
 
 Ob der Vorgang hinter `ref` noch offen ist und ob `approved_by` genehmigen durfte, prüft a-check nicht; beides steht im JSON-Bericht für
 eine eigene Prüfung. Im Unterschied zu `allow`, `markers.ignore_symbols` und `exclude`, die eine Regel dauerhaft ändern, bleibt eine Ausnahme
-befristet und sichtbar. Ältere Versionen kennen `exceptions` und `--today` nicht (Exit-Code 2): Heben Sie erst den Pin.
+befristet und sichtbar. **Voraussetzung:** a-check ab `v0.29.0`.
+Ältere Versionen kennen `exceptions` und `--today` nicht (Exit-Code 2): Heben Sie erst den Pin.
 
 **Abdeckung als Befund (`coverage: fail`, `strict`).** Der Abdeckungs-Hinweis (Abschnitt 2) nennt
 Dateien in keiner Schicht, ändert aber den Exit-Code nicht. Soll das Gate zusagen, dass jeder Code
