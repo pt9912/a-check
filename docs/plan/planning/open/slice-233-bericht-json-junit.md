@@ -10,7 +10,7 @@ wechselt nur durch `git mv` (`make slice-mv`).
 
 **Berührte Spec-Stellen:** [SPEC-CLI-001](../../../../spec/spezifikation.md#spec-cli-001--aufruf-scan-wurzel-und-exit-codes), [SPEC-DET-001](../../../../spec/spezifikation.md#spec-det-001--determinismus-vertrag) — nachgezogen, wo die Umsetzung präzisiert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude — gesetzt beim Übergang nach `next/` (Maintainer-Wort 2026-12-31: slice-233 umsetzen).
 
 **Autor:** Claude. **Datum:** 2026-12-01.
 
@@ -70,21 +70,22 @@ DoD vollständig, Gates grün, Closure-Notiz mit Lerneintrag.
 
 - **Hinweise sind heute freie stderr-Zeilen** ohne eigene Struktur; sie als Einträge zu führen
   kann ihre Erzeugung umbauen. Der Klartext muss dabei byte-gleich bleiben (Test gegen den
-  heutigen Wortlaut). — **Ausgang:** wird bei Closure gesetzt.
+  heutigen Wortlaut: `TestFrozenText_V0270`, Sollausgabe aus dem Image `v0.27.0`). — **Ausgang:** wird bei Closure gesetzt.
 
 ## 7. Closure-Notiz
 
-*Wird vor dem `git mv` nach `done/` geschrieben. Die drei Paarungen trägt die Closure der
-welle-21.*
+*(beim Abschluss ausfüllen — wird vor dem `git mv` nach `done/` gefüllt; die drei Paarungen trägt die
+Closure der welle-21)*
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** `KERN` (Achsen 1, 2, 3 ✓), `ADAPT` (Achsen 2, 3 ✓),
 `CLI` (Achsen 1, 2, 3 ✓), `USER` (Achsen 2, 3 ✓).
 
-**Vorgelagert — offene Beobachtungen sichten** (2026-12-01): `BEO-SPEC/anforderung-legt-ausgabe-ohne-ausgabecode-fest`
-(2×) — trifft, wenn die Umsetzung eine Ausgabe anders entscheiden muss, als die Anforderung sie
-festlegt; `BEO-USER/readme-hinkt-der-vertragsaenderung-nach` (1×) — die READMEs werden mit dem
-Handbuch nachgezogen. `BEO-KERN/dirvocab-portfor-auseinander` (2×) bleibt unberührt.
+**Vorgelagert — offene Beobachtungen sichten** (2026-12-31, erneuert): `BEO-SPEC/anforderung-legt-ausgabe-ohne-ausgabecode-fest`
+(6×, verkörpert) — weicht die Umsetzung von der Spezifikation ab, wird das benannt; `BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung`
+(8×, verkörpert) — die Beispielzeilen 13–16, 23 und 26–29 der ADR werden Testtabelle, je Bedingung eine Mutation, je Stelle eines
+Vertragssatzes ein Fall; `BEO-USER/readme-hinkt-der-vertragsaenderung-nach` (3×, verkörpert) — beide READMEs mit dem Handbuch. Offen:
+`BEO-SPEC/vertragstabelle-und-testtabelle-laufen-auseinander` (1×).
 
 **Modus-Begründungsblock:** alle berührten Sub-Areas GF.
