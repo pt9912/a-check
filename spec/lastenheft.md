@@ -886,9 +886,9 @@ Namen, die Verwendung von `X` nicht).
 ### AC-FA-CLI-001 — Aufruf, Scan-Wurzel und Exit-Codes
 
 **Beschreibung:** `a-check [pfad]` prüft das Repo unter `pfad` (Default `/src`
-im Container) gegen die `.a-check.yml`. Exit-Codes: `0` kein Befund, `1`
-mindestens ein Befund (ein durch eine Ausnahme gedeckter zählt nicht,
-[AC-FA-CONF-004](#ac-fa-conf-004)), `2` Nutzungs-/Konfigurationsfehler. Befunde auf stdout,
+im Container) gegen die `.a-check.yml`. Exit-Codes: `0` kein offener Befund, `1`
+mindestens ein offener Befund — offen ist jeder, den keine Ausnahme deckt
+([AC-FA-CONF-004](#ac-fa-conf-004)) —, `2` Nutzungs-/Konfigurationsfehler. Befunde auf stdout,
 Zusammenfassung auf stderr (analog `d-check`) — so in der Default-Form `text`; die maschinenlesbaren
 Formen regelt [AC-FA-CLI-005](#ac-fa-cli-005).
 
@@ -1012,8 +1012,8 @@ Form derselbe. Das JSON-Dokument trägt
 - eine Schema-Kennung: hinzukommende Felder lassen sie stehen, ein entferntes, umbenanntes oder
   umgedeutetes Feld ändert sie.
 
-Das JUnit-Dokument trägt je Befund einen fehlgeschlagenen Testfall, dessen Name Fundstelle und Meldung
-nennt, und immer einen bestandenen Testfall `Scan` mit Prüfmenge und Hinweisen — auch ein befundfreier
+Das JUnit-Dokument trägt je offenem Befund einen fehlgeschlagenen und je gedecktem einen übersprungenen Testfall,
+deren Name Fundstelle und Meldung nennt, und immer einen bestandenen Testfall `Scan` mit Prüfmenge und Hinweisen — auch ein befundfreier
 Lauf ist damit ein nicht leerer Testbericht.
 
 **Akzeptanzkriterien:**
@@ -1341,8 +1341,8 @@ verschwindet aus der Ausgabe.
 
 **Beschreibung:** `exceptions` ist eine Liste von Einträgen mit den Pflichtfeldern `id`, `rule` (ein Regelname),
 `scope` (ein Datei-Glob), `owner`, `reason`, `approved_by` und `expires` (`JJJJ-MM-TT`, der letzte Tag, an dem sie
-gilt) und den optionalen Feldern `symbol` und `ref`. Eine Ausnahme **trifft** einen Befund, wenn Regelname und
-Datei passen und, wo `symbol` steht, das Symbol des Befunds genau dieses ist.
+gilt) und den optionalen Feldern `symbol`, `pattern` und `ref`. Eine Ausnahme **trifft** einen Befund, wenn Regelname und
+Datei passen und, wo `symbol` oder `pattern` steht, Symbol bzw. Muster des Befunds genau diesem Wert gleichen.
 
 - **Gedeckt:** Trifft eine gültige Ausnahme einen Befund, bleibt er in jeder Berichtsform sichtbar, nennt die
   Ausnahme und zählt nicht für den Exit-Code. Treffen mehrere, gilt die zuerst deklarierte gültige.
@@ -1360,12 +1360,16 @@ Ohne `exceptions` ist die Ausgabe unverändert und hängt von keinem Datum ab.
 - **Boundary:** *(abgelaufen)* Given dieselbe Ausnahme, when `a-check --today 2027-02-01` läuft, then sind der Befund `app-impurity` und ein Befund `exception-expired` offen, Exit-Code 1.
 - **Boundary (ungenutzt):** Given eine gültige Ausnahme, deren Verstoß behoben ist, when `a-check` läuft, then ein Befund `exception-unused` und Exit-Code 1; ist sie zugleich abgelaufen, then nur `exception-expired`.
 - **Boundary (Symbol):** Given zwei Befunde derselben Regel unter `scope` mit verschiedenen Symbolen und eine Ausnahme mit dem `symbol` des einen, when `a-check` läuft, then ist nur dieser gedeckt, der andere bleibt offen, Exit-Code 1.
+- **Boundary (Muster):** Given zwei `construct-leak` verschiedener Muster in einer Datei und eine Ausnahme mit dem `pattern` des einen, when `a-check` läuft, then bleibt der andere offen, Exit-Code 1.
+- **Boundary (eine Zeile, zwei Verstöße):** Given zwei Verstöße, die ohne Ausnahme zu **einer** Befundzeile zusammenfallen, und eine Ausnahme, die nur einen trifft, when `a-check` läuft, then steht der andere als offener Befund in der Ausgabe, Exit-Code 1.
 - **Boundary (ohne `exceptions`):** Given eine Konfiguration ohne den Block, when `a-check` mit und ohne `--today` läuft, then sind stdout, stderr und Exit-Code in jeder Berichtsform byte-gleich zu vorher.
-- **Negative:** Given ein fehlendes, leeres oder doppeltes Pflichtfeld, ein unbekannter Schlüssel, zwei Einträge mit derselben `id`, ein `expires`, das kein Kalendertag der Form `JJJJ-MM-TT` ist, ein unbekannter Regelname, `exception-expired` oder `exception-unused` als `rule`, ein `symbol` an einer Regel, deren Befunde nie eines tragen, ein `scope` außerhalb der Scan-Wurzel **oder** ein leeres `exceptions`, when `a-check` lädt, then Exit-Code **2** mit einer Meldung, die Eintrag und Fehler nennt; given ein `--today`, das kein Kalendertag ist, neben `--version` oder einem `--print-*`-Schalter oder **hinter** dem Pfad steht, then Exit-Code **2** und nichts auf stdout.
+- **Negative:** Given ein fehlendes, leeres oder doppeltes Pflichtfeld, ein leeres optionales, ein unbekannter Schlüssel, zwei Einträge mit derselben `id`, ein `expires`, das kein Kalendertag der Form `JJJJ-MM-TT` ist, ein unbekannter Regelname, eine Regel als `rule`, deren Befunde an der Konfigurationsdatei stehen (`shape-unused`, `root-unmatched`, `exception-expired`, `exception-unused`), ein `symbol` oder `pattern` an einer Regel, deren Befunde nie eines tragen, ein `scope` außerhalb der Scan-Wurzel **oder** ein leeres `exceptions`, when `a-check` lädt, then Exit-Code **2** mit einer Meldung, die Eintrag und Fehler nennt; given ein `--today`, das kein Kalendertag ist, neben `--version` oder einem `--print-*`-Schalter oder **hinter** dem Pfad steht, then Exit-Code **2** und nichts auf stdout.
 
 **Out-of-Scope:** Ausnahmen für Hinweise (sie ändern keinen Exit-Code; die Port-Scope-Meldung hat ihre
 Quittierung, [AC-FA-CONF-002](#ac-fa-conf-002)); verbotene Kombinationen von Regel und Schicht; eine Höchstdauer oder
-eine Höchstzahl gedeckter Befunde; die Prüfung, ob `owner`, `approved_by` oder `ref` zu einer echten Person oder einem
+eine Höchstzahl gedeckter Befunde; eine Ausnahme, die feiner ist als der Befund — fasst eine Regel mehrere Verstöße in
+einem Befund zusammen (`cycle`, `shape-differs`, `forbidden-construct`) oder verdeckt sie eine nachrangige, deckt die Ausnahme sie
+mit —; die Prüfung, ob `owner`, `approved_by` oder `ref` zu einer echten Person oder einem
 offenen Vorgang gehören; eine Vorwarnung vor dem Ablauf; das Ansprechen über die Kennungen aus
 [AC-FA-CONF-003](#ac-fa-conf-003); ein Schalter im Fragment aus `--print-mk`.
 
