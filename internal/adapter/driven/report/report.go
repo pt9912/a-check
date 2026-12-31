@@ -1,5 +1,6 @@
-// Package report is the reporting adapter (ARC-005): it renders findings on
-// stdout and a per-rule summary on stderr, and yields the finding exit code
+// Package report is the reporting adapter (ARC-005): in the text form it renders
+// findings on stdout and a per-rule summary on stderr, in the forms json and
+// junit the whole document on stdout, and it yields the finding exit code
 // (0 = none, 1 = at least one finding) per SPEC-CLI-001. Exit code 2
 // (usage/config error) is owned by the composition root (ARC-006).
 package report
@@ -17,19 +18,50 @@ import (
 type Adapter struct {
 	out io.Writer
 	err io.Writer
-	ids bool
 }
 
-// New returns a reporting adapter writing to out (findings) and err (summary).
-// ids says that the configuration carries a rule id: every finding line then
-// ends in the suffix of ADR-0055 point 4.
-func New(out, err io.Writer, ids bool) port.ReportPort { return Adapter{out: out, err: err, ids: ids} }
+// New returns a reporting adapter writing to out (findings or the document) and
+// err (summary of the text form).
+func New(out, err io.Writer) port.ReportPort { return Adapter{out: out, err: err} }
 
-// Report prints findings deterministically and returns the exit code 0/1.
-func (a Adapter) Report(findings []core.Finding) int {
-	for _, f := range findings {
-		writef(a.out, "%s:%d: %s: %s%s\n", f.Path, f.Line, f.Rule, f.Msg, a.suffix(f))
+// Report renders r deterministically and returns the exit code 0/1, which is the
+// same in every form.
+func (a Adapter) Report(r core.Report) int {
+	switch r.Format {
+	case core.FormatJSON:
+		a.reportJSON(r)
+	case core.FormatJUnit:
+		a.reportJUnit(r)
+	default:
+		a.reportText(r)
 	}
+	return exitCode(r.Findings)
+}
+
+func (a Adapter) reportText(r core.Report) {
+	for _, f := range r.Findings {
+		writef(a.out, "%s\n", findingLine(r, f))
+	}
+	for _, c := range countRules(r.Findings) {
+		writef(a.err, "%s: %d\n", c.Rule, c.Count)
+	}
+	writef(a.err, "gesamt: %d Befund(e)\n", len(r.Findings))
+}
+
+func exitCode(findings []core.Finding) int {
+	if len(findings) > 0 {
+		return 1
+	}
+	return 0
+}
+
+// findingLine is the finding line of the text form, without a line break.
+func findingLine(r core.Report, f core.Finding) string {
+	return fmt.Sprintf("%s:%d: %s: %s%s", f.Path, f.Line, f.Rule, f.Msg, suffix(r, f))
+}
+
+// countRules counts the findings per rule, sorted by rule name.
+func countRules(findings []core.Finding) []ruleCount {
 	counts := map[string]int{}
 	for _, f := range findings {
 		counts[f.Rule]++
@@ -39,20 +71,17 @@ func (a Adapter) Report(findings []core.Finding) int {
 		rules = append(rules, r)
 	}
 	sort.Strings(rules)
+	out := make([]ruleCount, 0, len(rules))
 	for _, r := range rules {
-		writef(a.err, "%s: %d\n", r, counts[r])
+		out = append(out, ruleCount{Rule: r, Count: counts[r]})
 	}
-	writef(a.err, "gesamt: %d Befund(e)\n", len(findings))
-	if len(findings) > 0 {
-		return 1
-	}
-	return 0
+	return out
 }
 
 // suffix returns ` [id=… quelle=… ziel=…]`, an empty value as `-` and a layer
 // name on one line (SPEC-CLI-001); nothing without a configured id.
-func (a Adapter) suffix(f core.Finding) string {
-	if !a.ids {
+func suffix(r core.Report, f core.Finding) string {
+	if !r.IDs {
 		return ""
 	}
 	return " [id=" + orDash(f.ID) + " quelle=" + orDash(core.OneLine(f.Source)) + " ziel=" + orDash(core.OneLine(f.Target)) + "]"

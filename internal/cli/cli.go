@@ -125,6 +125,7 @@ func Run(args []string, out, errw io.Writer) int {
 	printMk := fs.Bool("print-mk", false, "includebares a-check.mk ausgeben (read-only)")
 	printGraph := fs.Bool("print-graph", false, "Architektur-Graph (Mermaid) aus .a-check.yml ausgeben (read-only, kein Scan)")
 	showVersion := fs.Bool("version", false, "Version ausgeben (steht allein, kein Scan)")
+	format := fs.String("format", core.FormatText, "`Form` des Berichts: text, json oder junit (vor dem Pfad; nicht neben --version oder --print-*)")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
@@ -133,6 +134,10 @@ func Run(args []string, out, errw io.Writer) int {
 	}
 	if *showVersion || versionAfterPath(fs) {
 		return printVersion(fs, out, errw)
+	}
+	if err := checkFormat(fs, *format, *printConfig || *printMk || *printGraph); err != nil {
+		_, _ = fmt.Fprintf(errw, "a-check: %v\n", err)
+		return 2
 	}
 	if *printConfig {
 		_, _ = fmt.Fprint(out, sampleConfig)
@@ -145,7 +150,33 @@ func Run(args []string, out, errw io.Writer) int {
 	if *printGraph {
 		return runGraph(fs, out, errw)
 	}
+	return runScan(fs, *format, out, errw)
+}
 
+// checkFormat rejects the usage errors of --format (SPEC-CLI-001) before any
+// output: a --format behind the path, which the flag parser does not evaluate;
+// --format next to a print mode, with any value; an unknown value.
+func checkFormat(fs *flag.FlagSet, value string, printMode bool) error {
+	if fs.NArg() > 1 {
+		for _, a := range fs.Args()[1:] {
+			if name, _, _ := strings.Cut(a, "="); name == "--format" || name == "-format" {
+				return errors.New("--format steht vor dem Pfad")
+			}
+		}
+	}
+	given := false
+	fs.Visit(func(f *flag.Flag) { given = given || f.Name == "format" })
+	if given && printMode {
+		return errors.New("--format gilt nur für den Scan, nicht neben --print-config, --print-mk oder --print-graph")
+	}
+	if !slices.Contains([]string{core.FormatText, core.FormatJSON, core.FormatJUnit}, value) {
+		return fmt.Errorf("--format %q ungültig (text, json oder junit)", value)
+	}
+	return nil
+}
+
+// runScan is the default mode: load the config, scan, report in the given form.
+func runScan(fs *flag.FlagSet, format string, out, errw io.Writer) int {
 	root := "/src"
 	if fs.NArg() > 0 {
 		root = fs.Arg(0)
@@ -160,17 +191,15 @@ func Run(args []string, out, errw io.Writer) int {
 		_, _ = fmt.Fprintf(errw, "a-check: %v\n", err)
 		return 2
 	}
-	code := report.New(out, errw, m.HasIDs()).Report(res.findings)
-	if !m.Coverage {
-		// with coverage: fail the same files are findings layer-unassigned (ADR-0052 point 1)
-		writeCoverageNotice(errw, core.UncoveredFiles(m, append(append([]core.FileImports{}, res.files...), res.buildFiles...)))
+	stats := core.LayerResolutions(m, res.files)
+	notices := collectNotices(m, res, stats)
+	code := report.New(out, errw).Report(core.Report{
+		Format: format, IDs: m.HasIDs(), Findings: res.findings,
+		Scanned: core.ScannedOf(m, res.files, res.buildFiles, stats), Notices: notices.list(),
+	})
+	if format == core.FormatText {
+		notices.writeText(errw)
 	}
-	writeLimitNotice(errw, core.HeuristicLimits(m, res.files))
-	writeTextModelNotice(errw, core.TextModelNotes(res.files, res.textNotes...))
-	writeStringsNotice(errw, core.StringsNotes(m, res.files))
-	writeBuildNotice(errw, res.buildNotes)
-	writeResolutionNotice(errw, core.LayerResolutions(m, res.files))
-	writePortScopeNotice(errw, core.InertPortScopes(m), m)
 	return code
 }
 
@@ -237,13 +266,12 @@ func scan(root string, m core.Model) (scanResult, error) {
 // here they look the same. Classic sibling ports have their directory OUTSIDE
 // the app tree and stay unreported — the documented inertness of AC-FA-RULE-010
 // is not a gap.
-func writePortScopeNotice(errw io.Writer, scopes []core.InertPortScope, m core.Model) {
-	acked, redundant, open := core.PortScopeAcks(m, scopes)
-	if len(scopes) > 0 {
-		_, _ = fmt.Fprintf(errw, "Hinweis: %d Port-Glob(s) erreichen den App-Baum nicht — port-locality bleibt dafür ungeprueft:\n", len(scopes))
+func writePortScopeNotice(errw io.Writer, d noticeData) {
+	if len(d.scopes) > 0 {
+		_, _ = fmt.Fprintf(errw, "Hinweis: %d Port-Glob(s) erreichen den App-Baum nicht — port-locality bleibt dafür ungeprueft:\n", len(d.scopes))
 		// An acknowledged layer shrinks to ONE line (AC-FA-CONF-002, ADR-0045):
 		// shorter, not silent — layer, reason, count and cause stay on stderr.
-		for _, a := range acked {
+		for _, a := range d.acked {
 			causes := make([]string, len(a.Causes))
 			for i, c := range a.Causes {
 				causes[i] = causeLabel(c)
@@ -254,7 +282,7 @@ func writePortScopeNotice(errw io.Writer, scopes []core.InertPortScope, m core.M
 		// The cap and the remainder count only the globs of unacknowledged layers,
 		// and a remedy line stays while one of THOSE globs carries its cause.
 		var direction, coarse bool
-		for i, s := range open {
+		for i, s := range d.open {
 			direction = direction || s.Cause == core.InertDirection
 			coarse = coarse || s.Cause == core.InertCoarseApp
 			if i >= noticeLimit {
@@ -262,8 +290,8 @@ func writePortScopeNotice(errw io.Writer, scopes []core.InertPortScope, m core.M
 			}
 			_, _ = fmt.Fprintf(errw, "  %s -> Scope %s (Ursache: %s)\n", s.Glob, s.Scope, causeLabel(s.Cause))
 		}
-		if len(open) > noticeLimit {
-			_, _ = fmt.Fprintf(errw, "  … und %d weitere\n", len(open)-noticeLimit)
+		if len(d.open) > noticeLimit {
+			_, _ = fmt.Fprintf(errw, "  … und %d weitere\n", len(d.open)-noticeLimit)
 		}
 		if direction {
 			_, _ = fmt.Fprintln(errw, "  Abhilfe bei Ursache direction: Port-Glob auf den Port-Ordner schneiden (…/ports/**) oder der Schicht ihre direction geben — sie muss dem letzten Segment des Globs entsprechen.")
@@ -274,7 +302,7 @@ func writePortScopeNotice(errw io.Writer, scopes []core.InertPortScope, m core.M
 	}
 	// A stale acknowledgement is told even when nothing else is reported: the
 	// notice it silenced may have gone, and the line is the reminder.
-	for _, r := range redundant {
+	for _, r := range d.unused {
 		_, _ = fmt.Fprintf(errw, "Hinweis: Schicht %s: Quittierung ohne Anlass — die Schicht löst die Port-Scope-Meldung nicht aus (Begründung: %s)\n", r.Layer, oneLine(r.Reason))
 	}
 }
@@ -305,19 +333,11 @@ func causeLabel(cause string) string {
 // resolution; a whole SCAN in which no edge ever forms is not. The price, named
 // in ADR-0032: a PARTIAL failure (one of several layers misresolved) stays
 // silent.
-func writeResolutionNotice(errw io.Writer, stats []core.LayerResolution) {
-	symbols, resolved := 0, 0
-	for _, s := range stats {
-		symbols += s.Symbols
-		resolved += s.Resolved
-	}
-	if symbols == 0 || resolved > 0 {
+func writeResolutionNotice(errw io.Writer, blind []core.LayerResolution) {
+	if len(blind) == 0 {
 		return
 	}
-	for _, s := range stats {
-		if s.Symbols == 0 {
-			continue // a package without imports is normal, not a finding
-		}
+	for _, s := range blind {
 		_, _ = fmt.Fprintf(errw, "Hinweis: Schicht %s: %d Datei(en), 0 von %d Import-Symbolen lösen auf eine Schicht auf\n", s.Layer, s.Files, s.Symbols)
 	}
 	_, _ = fmt.Fprintln(errw, "  Abhilfe: layers-Globs gegen die echten Import-Pfade prüfen oder resolution konfigurieren.")

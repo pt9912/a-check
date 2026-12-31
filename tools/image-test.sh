@@ -16,6 +16,9 @@
 #   (3) Negative: `--print-mk --bogus` → Exit 2 (unbekanntes Flag).
 #   (4) Scan:     Verstoß-Fixture → Befund + Exit 1; stdout/stderr/Exit
 #                 nativ == Container byte-identisch (AC-QA-01/AC-QA-02).
+#   (5) Formate:  dieselbe Fixture mit `--format json` und `--format junit` →
+#                 ein Dokument auf stdout, stderr leer, Exit 1, nativ ==
+#                 Container; hinter dem Pfad Exit 2 (AC-FA-CLI-005).
 #
 # „Nativ" in einem Docker-only-Repo: das statische Binary wird aus dem Image
 # extrahiert (docker cp) und direkt ausgeführt — kein Host-Go (AGENTS §3.1).
@@ -188,4 +191,20 @@ if [ -n "${SCAN_OUT_DIR:-}" ]; then
   echo "$sc_c" >"$SCAN_OUT_DIR/scan.exit"
 fi
 
-echo "image-test: OK — AC-FA-DIST-001 + AC-FA-CLI-002 + AC-QA-02-Akzeptanz erfüllt"
+# --- (5) AC-FA-CLI-005: --format json|junit, nativ == Container, Exit 1 -----
+for form in json junit; do
+  fo_n=0; "$WORK/a-check" --format "$form" "$WORK/fix" >"$WORK/fo.n.out" 2>"$WORK/fo.n.err" || fo_n=$?
+  fo_c=0; docker run --rm --network none -v "$WORK/fix":/src:ro "$IMG" --format "$form" /src >"$WORK/fo.c.out" 2>"$WORK/fo.c.err" || fo_c=$?
+  [ "$fo_n" -eq 1 ] && [ "$fo_c" -eq 1 ] || fail "--format $form: Exit nativ $fo_n, Container $fo_c, want 1"
+  cmp -s "$WORK/fo.n.out" "$WORK/fo.c.out" || fail "--format $form: stdout nativ vs. Container nicht byte-identisch (AC-QA-01)"
+  [ ! -s "$WORK/fo.n.err" ] && [ ! -s "$WORK/fo.c.err" ] || fail "--format $form schreibt auf stderr (SPEC-CLI-001)"
+  case "$form" in
+    json)  grep -qF '"schema": "a-check-report/1"' "$WORK/fo.c.out" && grep -qF '"rule": "core-impurity"' "$WORK/fo.c.out" || fail "--format json: Schema-Kennung oder Befund fehlt" ;;
+    junit) grep -qF '<testsuites name="a-check" tests="2" failures="1">' "$WORK/fo.c.out" && grep -qF '<failure type="core-impurity"' "$WORK/fo.c.out" || fail "--format junit: Kopf oder Befund fehlt" ;;
+  esac
+done
+fo_p=0; docker run --rm --network none -v "$WORK/fix":/src:ro "$IMG" /src --format json >"$WORK/fo.p.out" 2>/dev/null || fo_p=$?
+[ "$fo_p" -eq 2 ] && [ ! -s "$WORK/fo.p.out" ] || fail "--format hinter dem Pfad: Exit $fo_p, want 2 und leeres stdout"
+echo "image-test: (5) AC-FA-CLI-005 — --format json|junit nativ == Container, stderr leer, Exit 1; hinter dem Pfad Exit 2"
+
+echo "image-test: OK — AC-FA-DIST-001 + AC-FA-CLI-002 + AC-FA-CLI-005 + AC-QA-02-Akzeptanz erfüllt"

@@ -12,10 +12,9 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
   `constructs`- und `shapes`-Einträgen; mit mindestens einer Kennung endet jede Befundzeile auf
   `[id=… quelle=… ziel=…]`, ohne bleibt die Ausgabe byte-gleich. Lastenheft 0.41.0
   (AC-FA-CONF-003), Spezifikation 0.53.0. (#18)
-
-### Vertrag, noch nicht umgesetzt
-
-- **Bericht als JSON und JUnit XML:** `--format text|json|junit`. Lastenheft 0.41.0 (AC-FA-CLI-005),
+- **Bericht als JSON und JUnit XML:** `--format json` und `--format junit` schreiben ein Dokument auf
+  stdout, mit Prüfmenge, Befunden und allen Hinweisen ungekürzt; stderr bleibt leer, die Exit-Codes
+  bleiben. Ohne den Schalter ist die Ausgabe byte-gleich. Lastenheft 0.41.0 (AC-FA-CLI-005),
   Spezifikation 0.53.0. (#17)
 
 ### Changed

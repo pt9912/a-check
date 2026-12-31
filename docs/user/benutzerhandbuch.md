@@ -1,6 +1,6 @@
 # Benutzerhandbuch: a-check
 
-**Handbuch-Version:** 1.59 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-31 ·
+**Handbuch-Version:** 1.60 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-31 ·
 **Autor:** pt9912 (Maintainer)
 
 ---
@@ -572,6 +572,66 @@ exclude: ["**/*_test.go"]
   (`hexagon/ports/**` neben `hexagon/services/**`) statt geschachtelt in den Slices, gibt es keine
   Slice-Lokalität — `port-locality` bleibt inert, und getrennte `app`-Schichten mit `edges` lösen kein
   `lateral-slice` aus. Die beiden Regeln sind **opt-in** über die geschachtelte HexSlice-Struktur.
+
+### 3.8 Den Bericht maschinell auswerten (`--format`)
+
+**Voraussetzung:** eine a-check-Version nach `v0.27.0`. Ältere kennen den Schalter nicht (Exit-Code 2).
+
+**Vorgehen:** Setzen Sie `--format json` oder `--format junit` **vor** den Pfad und leiten Sie stdout in eine
+Datei um:
+
+```bash
+docker run --rm --network none -v "$(pwd)":/src:ro <a-check-image> --format json /src > a-check.json
+docker run --rm --network none -v "$(pwd)":/src:ro <a-check-image> --format junit /src > a-check.xml
+```
+
+**Ergebnis:** Ein vollständiges Dokument in der Datei, auch ohne Befund. stderr bleibt leer, die
+Exit-Codes sind dieselben wie sonst: `0` ohne Befund, `1` mit Befund. Bei Exit-Code 2 (Konfiguration oder
+Aufruf fehlerhaft) steht die Meldung auf stderr und die Datei ist leer.
+
+**In der CI**, hier GitLab: Der Bericht erscheint in der Testansicht, und der Job schlägt bei Befunden fehl.
+
+```yaml
+architektur:
+  script:
+    - docker run --rm --network none -v "$PWD":/src:ro <a-check-image> --format junit /src > a-check.xml
+  artifacts:
+    when: always          # auch nach einem fehlgeschlagenen Job
+    reports:
+      junit: a-check.xml
+```
+
+`make a-check` aus dem Fragment (Abschnitt 3.3) schreibt weiter den Klartext; für einen Bericht rufen Sie das
+Image wie oben direkt auf.
+
+**JSON.** Alle Schlüssel sind immer vorhanden, leere Werte stehen als `""` oder `[]`:
+
+| Schlüssel | Inhalt |
+|---|---|
+| `schema` | `a-check-report/1`. Die Zahl steigt, wenn ein Feld entfällt, umbenannt wird oder seine Bedeutung ändert; neue Felder können jederzeit hinzukommen |
+| `exit_code` | `0` oder `1` |
+| `scanned` | was geprüft wurde: `files`, `layers`, `imports`, `resolved_imports` (davon auf eine Schicht aufgelöst), `build_files`, `build_dependencies`, `resolved_build_dependencies` |
+| `summary` | `total` und je Regel mit Befund die Anzahl |
+| `findings` | je Befund `rule`, `id`, `file`, `line`, `source_layer`, `target_layer`, `symbol`, `pattern`, `match`, `message` |
+| `notices` | alle Hinweise des Laufs, **ungekürzt**, je mit `kind` und den Angaben des Hinweises, ohne Abhilfe-Text |
+
+`id` ist Ihre eigene Kennung (Abschnitt 4, `rule_ids`). Beispiel: je Befund Kennung, Schichten und Fundstelle:
+
+```bash
+jq -r '.findings[] | [.id, .source_layer, .target_layer, "\(.file):\(.line)"] | @tsv' a-check.json
+```
+
+**Ein grüner Bericht über nichts** ist an `scanned` erkennbar: Bei `imports` über null und `resolved_imports`
+gleich null hat a-check keine Import-Kante geprüft; der Hinweis `resolution` in `notices` nennt die Schichten.
+
+**JUnit XML.** Eine `testsuite` namens `a-check`. Der erste Testfall `Scan` ist immer bestanden und trägt in
+`system-out` die Prüfmenge und die Hinweise, je Zeile ein JSON-Objekt. Danach folgt je Befund ein
+fehlgeschlagener Testfall mit der Regel in `classname` (`a-check.wrong-direction`) und der Fundstelle in
+`name` und `file`.
+
+**Regeln für den Schalter.** `--format text` ist der Default und entspricht dem Aufruf ohne Schalter.
+Mit Exit-Code 2 enden ein anderer Wert, `--format` hinter dem Pfad und `--format` neben `--version` oder
+einem der `--print-…`-Schalter.
 
 ## 4. Konfiguration (`.a-check.yml`)
 
@@ -1572,3 +1632,4 @@ und die [Spezifikation](../../spec/spezifikation.md); ein Überblick steht in de
 | 1.57 | 2026-12-02 | §4 neuer Absatz **„Zielschicht aus der gefundenen Datei (`target_by_file`)“**: ein Import in einen Schicht-Glob mit `**` in der Mitte wird beurteilt, wenn das Ziel als Datei im Scan liegt; was sich mit dem Schalter sonst ändert (Datei in keiner Schicht, Deklarationsreihenfolge); §3.4-Kasten verweist darauf. |
 | 1.58 | 2026-12-30 | §1: **`a-check --version`** nennt die Version des Werkzeugs, ohne Konfiguration und ohne gemountetes Repository; für ältere Images der Weg über das Label. |
 | 1.59 | 2026-12-31 | §4 neuer Absatz **„Eigene Kennungen je Befund (`rule_ids`, `id`)“**: projekteigene Regel-Nummern über Quellschicht, Zielschicht und Regel oder direkt an `tech`-, `constructs`- und `shapes`-Einträgen; mit mindestens einer Kennung endet jede Befundzeile auf `[id=… quelle=… ziel=…]`, ohne bleibt sie unverändert. §2 nennt das Anhängsel. |
+| 1.60 | 2026-12-31 | Neuer Abschnitt 3.8 **„Den Bericht maschinell auswerten (`--format`)“**: der Bericht als JSON oder JUnit XML mit Prüfmenge, Befunden und ungekürzten Hinweisen, samt CI-Beispiel; ohne den Schalter bleibt die Ausgabe unverändert. |

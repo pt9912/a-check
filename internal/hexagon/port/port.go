@@ -32,9 +32,10 @@ type ExtractionPort interface {
 	BuildEdges(root string, m core.Model) (core.BuildScan, error)
 }
 
-// ReportPort renders findings and yields the finding exit code 0/1 (ARC-005).
+// ReportPort renders a report in its form and yields the finding exit code 0/1
+// (ARC-005).
 type ReportPort interface {
-	Report(findings []core.Finding) int
+	Report(r core.Report) int
 }
 
 // GraphPort renders the config model as a Mermaid flowchart string, PURE (no
