@@ -222,12 +222,12 @@ func EvaluateBuild(m Model, files []FileImports) ([]Finding, error) {
 	return fs, nil
 }
 
-// techEntry returns the index of the first tech entry that builds the message,
-// pattern and id of f; len(m.Techs) for a finding of another rule.
+// techEntry returns the index of the first tech entry that matches the symbol of
+// f and builds its message; len(m.Techs) for a finding of another rule.
 func techEntry(m Model, f Finding) int {
 	for i, t := range m.Techs {
-		if f.Rule == "tech-leak" && f.ID == t.ID && f.Pattern == t.Pattern &&
-			(f.Msg == t.leakMsg() || f.Msg == t.leakMsg()+forbidSuffix) {
+		if f.Rule == "tech-leak" && t.matches(f.Symbol) &&
+			(f.Msg == t.leakMsg() || t.ForbidCompositionRoot && f.Msg == t.leakMsg()+forbidSuffix) {
 			return i
 		}
 	}

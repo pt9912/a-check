@@ -230,11 +230,12 @@ func TestEvaluateBuild_OneLineOnce(t *testing.T) {
 }
 
 // TestEvaluateBuild_FirstDeclaredStays — two entries with one pattern text and
-// one zone give the same message; the first declared one gives the id, against
-// the order of the ids, of the symbols and of the zones.
+// one zone give the same message; the finding of the first declared one stays,
+// against the order of the ids and of the symbols, also with equal ids and in a
+// composition root both entries forbid.
 func TestEvaluateBuild_FirstDeclaredStays(t *testing.T) {
-	entry := func(zone, match, id string) Tech {
-		tech, err := NewTech("org.sql", []string{zone}, match, "")
+	entry := func(match, id string) Tech {
+		tech, err := NewTech("org.sql", []string{"db"}, match, "forbid")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -243,12 +244,14 @@ func TestEvaluateBuild_FirstDeclaredStays(t *testing.T) {
 	}
 	f := FileImports{Path: "web/build.gradle.kts", Layer: "web", Imports: []Import{
 		{Symbol: "org-sql:x", Line: 2, Pre: true}, {Symbol: "org.sql:x", Line: 2, Pre: true}}}
-	for _, ids := range [][2]string{{"Z", "A"}, {"A", "Z"}, {"Z", ""}, {"", "A"}} {
-		m := Model{Layers: []Layer{{Name: "web", Globs: []string{"web/**"}, Role: "adapter"}},
-			Techs: []Tech{entry("db", "", ids[0]), entry("db", "regex", ids[1])}}
-		fs, err := EvaluateBuild(m, []FileImports{f})
-		if err != nil || len(fs) != 1 || fs[0].ID != ids[0] || fs[0].Symbol != "org.sql:x" {
-			t.Errorf("%q: %+v %v", ids, fs, err)
+	for _, root := range [][]string{nil, {"web/**"}} {
+		for _, ids := range [][2]string{{"Z", "A"}, {"A", "Z"}, {"Z", ""}, {"", "A"}, {"Z", "Z"}, {"", ""}} {
+			m := Model{Layers: []Layer{{Name: "web", Globs: []string{"web/**"}, Role: "adapter"}},
+				Techs: []Tech{entry("", ids[0]), entry("regex", ids[1])}, CompositionRoot: root}
+			fs, err := EvaluateBuild(m, []FileImports{f})
+			if err != nil || len(fs) != 1 || fs[0].ID != ids[0] || fs[0].Symbol != "org.sql:x" {
+				t.Errorf("root %q, %q: %+v %v", root, ids, fs, err)
+			}
 		}
 	}
 }

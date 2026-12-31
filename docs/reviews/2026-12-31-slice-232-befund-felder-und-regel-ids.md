@@ -88,3 +88,33 @@ unveränderlich und die Spezifikation nennt Build-Kanten ausdrücklich, F-1 trif
 
 **Übergabe:** Findings gehen an den Implementer; die Finding-Klassen zusätzlich in die Slice-Closure
 §7. Der Report ersetzt keine Verifikation — DoD und Spec prüft der Verifier separat.
+
+## Nachprüfung — 2026-12-31
+
+**Gegenstand:** Commit `5d9daf59`, nur die Korrekturen zu den Findings oben und was sie neu einführen;
+derselbe Reviewer-Kontext wie der Erstlauf. Kein neuer Volllauf.
+
+| Finding | Stand | Beleg |
+|---|---|---|
+| F-1 | behoben, Rest siehe N-1 | Der Baum aus F-1 ergibt `id=Z`; ohne `id` am zweiten bzw. am ersten Eintrag `id=Z` bzw. `id=-`; andere Zone: zwei Befunde, jeder mit seiner Kennung; `composition_root: forbid` an beiden Einträgen: `id=Z`, nur am zweiten: `id=A` — der einzige, der dort meldet |
+| F-2 | behoben | die vier Mutationen erneut gefahren, alle **rot** aus dem richtigen Grund: `web/d.go tech-leak` ohne `Target`; `misc/main/m.go tech-leak` ohne `Source`; `a/x.go cycle` mit `Target:c` statt `b`; „Wurzel ohne Datei“ mit `id=-` statt `A` |
+| F-3 | behoben | beide Bäume mit dem Image `v0.27.0` (Label `0.27.0`, Digest wie in `a-check.mk`) selbst gescannt: stdout und stderr byte-gleich zu den eingefrorenen Dateien, Exit 1; ebenso der neue Stand. `regeln` zeigt 19 verschiedene Regelnamen, `hinweise` alle sieben Hinweis-Arten in acht Zeilen. **Grenze:** die Kürzung ab zehn Einträgen kommt in keinem Baum vor |
+| F-4 | behoben | eigene Meldung mit dem Alias-Namen für `id` und für `from`/`to`/`rule`; beide getestet. `tech`, `constructs` und `shapes` laufen über dieselbe Funktion |
+| F-5 | behoben | Handbuch nennt erstes Zeichen, Zeichenbereich und Alias |
+| F-6 | behoben | beide Kommentare im Indikativ |
+
+**Neue Findings**
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | LOW | Tragen beide `tech`-Einträge **dieselbe** Kennung oder beide keine, kann `techEntry` sie nicht unterscheiden; es bleibt der Befund mit dem kleineren Symbol, auch wenn ihn der **zweite** Eintrag erzeugt hat. Gemessen: `TestEvaluateBuild_FirstDeclaredStays` um die Paare `Z`/`Z` und leer/leer ergänzt wird rot, es bleibt `org-sql:x` statt `org.sql:x`. Im Klartext ist das nicht zu sehen, Kennung und Schichten stimmen; sichtbar wird es im Feld Symbol mit `slice-233`. Der Kommentar von `EvaluateBuild` nennt die Symbol-Regel nur „for one entry“. | `SPEC-RULE-001` (*Kennung*) | `internal/hexagon/core/build.go:208-235` | ja — die zwei Paare | Code widerspricht Vertragssatz |
+| N-2 | LOW | Der Zweig `f.Msg == t.leakMsg()+forbidSuffix` in `techEntry` ist ungetestet: ohne ihn bleibt `make test` **grün**, und für Build-Dateien unter `composition_root` mit `forbid` gälte wieder die alphabetisch kleinste Kennung. | `ADR-0055` Fitness Function | `internal/hexagon/core/build.go:230` | ja — die Mutation | Bedingung ohne Mutation |
+| N-3 | LOW | Der Kommentar von `TestEvaluateBuild_FirstDeclaredStays` sagt „against the order of … the zones“ zu; beide Einträge haben dieselbe Zone `db`, und mit verschiedenen Zonen entstünde keine gleiche Meldung. | `harness/rules/mess-regeln.md` | `internal/hexagon/core/ruleids_test.go:232-234` | nein | Testkommentar weiter als seine Assertion |
+| N-4 | INFO | Der Commit formatiert unbeteiligte Stellen um (`shapes_test.go`, `lists_test.go`, Struktur-Ausrichtung in `config.go` und `model.go`), ohne dass die Message es nennt. Ein Verhaltensunterschied ist nicht dabei. | Konvention | `internal/hexagon/core/shapes_test.go:21-35` | nein | Umformatierung im Fix-Commit |
+
+**Negativbefund:** `leakMsg`/`forbidSuffix` ändern keine Meldung (Vergleich mit `v0.27.0` oben, darin beide
+Formen von `tech-leak`); Befunde anderer Regeln behalten ihre Reihenfolge, die Liste kommt wieder sortiert zurück;
+der Umbau von `decodeRuleID` lässt die übrigen Fehlerfälle und Meldungen stehen (Tests unverändert grün).
+
+**Verdikt der Nachprüfung:** nicht blockierend. F-1 bis F-6 sind behoben; N-1 bis N-3 sind klein und brauchen
+nach der Korrektur keinen weiteren Lauf.
