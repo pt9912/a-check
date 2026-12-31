@@ -20,8 +20,8 @@ wechselt nur durch `git mv` (`make slice-mv`).
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Das Beispiel aus #13 (`{id: EX-1, rule: app-impurity, scope: "app/**", expires: 2027-01-31}`)
-lädt; der Befund erscheint als „gedeckt durch EX-1" und zählt nicht für den Exit-Code; mit
+**Ziel:** Das Beispiel aus #13 (`{id: EX-1, rule: app-impurity, scope: "app/**", expires: 2027-01-31}`),
+ergänzt um die übrigen Pflichtfelder nach [AC-FA-CONF-004](../../../../spec/lastenheft.md#ac-fa-conf-004), lädt; der Befund erscheint als „gedeckt durch EX-1" und zählt nicht für den Exit-Code; mit
 `--today 2027-02-01` ist EX-1 ein Befund `exception-expired`.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -36,7 +36,8 @@ lädt; der Befund erscheint als „gedeckt durch EX-1" und zählt nicht für den
 - [ ] Kern und Ausgabe: Deckung, Ablauf, ungenutzte Ausnahme; gedeckte
       Befunde in Klartext und Bericht; ohne `exceptions` byte-gleich (Test, Mutationsprobe am
       Befund).
-- [ ] Spezifikation, Benutzerhandbuch, README, CHANGELOG `[Unreleased]`.
+- [ ] Spezifikation, Benutzerhandbuch, README, CHANGELOG `[Unreleased]`. Das Handbuch zeigt die enge Ausnahme (eine Datei, ein
+      `symbol` oder `pattern`) zuerst und nennt, wo eine Ausnahme mehr deckt als einen Verstoß (Risiko aus slice-244).
 - [ ] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register fortgeschrieben (oder „keine Beobachtung" notiert).

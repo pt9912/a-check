@@ -644,7 +644,8 @@ und es bleibt der Befund des zuerst deklarierten Eintrags — mit dessen `id`, s
 **Ausnahmen** ([AC-FA-CONF-004](lastenheft.md#ac-fa-conf-004)). Nach der Auswertung **aller** Regeln und vor der Zuordnung der Kennungen wird je Befund
 bestimmt, ob ihn ein `exceptions`-Eintrag deckt — **bevor** byte-gleiche Befundzeilen zusammengefasst werden (`shape-*`, Build-Kanten).
 Zusammengefasst wird dann nur, was **denselben** deckenden Eintrag hat oder gemeinsam offen ist: Zwei Verstöße mit derselben Zeile, von denen einer
-gedeckt ist, ergeben zwei Befunde. Gezählt wird überall nach dem Zusammenfassen. Ein Eintrag **trifft** einen Befund, wenn `rule`
+gedeckt ist, ergeben zwei Befunde. Was heute nicht zusammengefasst wird (zwei gleiche `constructs`-Treffer), wird es auch mit `exceptions` nicht. Gezählt
+wird überall nach dem Zusammenfassen. Ein Eintrag **trifft** einen Befund, wenn `rule`
 dem Regelnamen gleicht, `scope` auf die Datei des Befunds passt und `symbol` und `pattern`, wo sie stehen, genau dem Symbol bzw. dem Muster des
 Befunds gleichen (kein Teilstring). **Gedeckt**
 ist ein Befund durch den **zuerst deklarierten nicht abgelaufenen** Eintrag, der ihn trifft; jeder andere Befund ist **offen**. Ein Eintrag,
@@ -822,7 +823,7 @@ Präzisiert [AC-FA-CLI-001](lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-
 - **Stichtag `--today JJJJ-MM-TT`** ([AC-FA-CONF-004](lastenheft.md#ac-fa-conf-004)): der Tag, gegen den `expires` geprüft wird; ohne den Schalter das
   Systemdatum in **UTC**. Führt die Konfiguration kein `exceptions`, wird der Wert geprüft und bleibt ohne Wirkung, und die Uhr wird nicht
   gelesen. **Nutzungsfehler (Exit 2, vor jeder anderen Ausgabe):** ein Wert, der kein Kalendertag in genau dieser Form ist, auch ein leerer;
-  `--today` neben `--version`, `--print-config`, `--print-mk` oder `--print-graph` (auf `false` gesetzt zählt ein `--print-*`-Schalter als nicht angegeben); ein Argument **hinter** dem ersten Positionsargument, das
+  `--today` neben `--version`, `--print-config`, `--print-mk` oder `--print-graph` (auf `false` gesetzt zählt ein Schalter als nicht angegeben); ein Argument **hinter** dem ersten Positionsargument, das
   `--today` oder `-today` ist oder mit `--today=` oder `-today=` beginnt. Mehrfach vor dem Positionsargument gilt der letzte Wert, und nur er
   wird geprüft. `--help` geht vor wie bei `--version`.
 - **Ausgabe bei Ausnahmen:** führt die Konfiguration `exceptions`, steht ein gedeckter Befund an seinem Platz der Totalordnung auf stdout und
@@ -1103,7 +1104,7 @@ Identische Eingabe (Repo-Stand + `.a-check.yml` + Image-Digest) ⇒
 **byte-identische** Ausgabe und identischer Exit-Code. Führt die Konfiguration `exceptions`, gehört der
 Stichtag ([SPEC-CLI-001](#spec-cli-001--aufruf-scan-wurzel-und-exit-codes)) zur Eingabe. Befunde werden nach
 einer Totalordnung sortiert: `pfad`, dann `zeile`, dann `regelname`, dann
-**`meldung`**, dann Kennung, Quellschicht, Zielschicht, Symbol, Muster und Treffer
+**`meldung`**, dann — nur mit `exceptions` — offen vor gedeckt, dann Kennung, Quellschicht, Zielschicht, Symbol, Muster und Treffer
 ([SPEC-RULE-001](#spec-rule-001--regel-auswertung), *Befund-Felder*). Die Schlüssel ab `meldung` machen
 die Ordnung erst total: dieselbe Datei/Zeile kann mehrere Befunde **derselben** Regel tragen (zwei
 `constructs`-Muster oder zwei `forbidden_constructs`-Muster in einer Zeile), und ohne sie hinge deren

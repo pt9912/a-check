@@ -111,3 +111,68 @@ unvollständig · Grenze einer Zusage nicht benannt · Aufzählung hinkt der Ver
 **Nicht freigegeben.** F-1 und F-2 sind Fälle, in denen ein nicht genehmigter Verstoß das Gate grün lässt; F-1 bricht
 ein Akzeptanzkriterium des eigenen Vertrags. Beide gehören vor `Accepted`, ebenso F-3 bis F-7, weil Tabelle und
 Konsequenzen danach unveränderlich sind.
+
+---
+
+## Nachprüfung — 2026-12-31
+
+**Gegenstand:** Commit `2f03b0d0` gegen `5e143e8d`. Derselbe Reviewer-Kontext wie oben; die Korrektur stammt nicht von
+ihm. **Messungen** wieder am Bild `v0.28.0`: Sie zeigen die heutigen Befunde, nicht das Verhalten einer Ausnahme.
+
+### Stand der Findings
+
+| ID | Stand | Beleg |
+|---|---|---|
+| F-1 | behoben | Deckung vor Entdoppelung in ADR Punkt 1, `SPEC-RULE-001` und `AC-FA-CONF-004`; Zeile 33. Folgen: N-1, N-2. |
+| F-2 | behoben | als Grenze in Lastenheft (Out-of-Scope), Spezifikation und Konsequenzen benannt; Zeilen 41, 42 entsprechen den Messungen des ersten Laufs. |
+| F-3 | behoben | Konsequenz und Zeile 43; entspricht der Messung. |
+| F-4 | behoben | `pattern`; `root-unmatched` nicht mehr ausnehmbar. Begründung teils falsch: N-3. |
+| F-5 | behoben | Zeile 3 mit vollem Symbol, Zeile 34 mit zwei Beinahe-Treffern. |
+| F-6 | behoben bis auf einen Rest | (a) 35, (b) 37, (d) 38, (e) 29, (f) 15, (g), (i), (j) 39, (h) 40. (c): JSON in Zeile 25; im Klartext nennt keine Zeile mit **gedecktem** Befund die Zählzeile je Regel — Zeile 2 hat nur offene. |
+| F-7 | behoben | alle fünf Sätze. |
+| F-8 | behoben | (a) gekürzt überall, (b) Alias nirgends, (c) Unicode. |
+| F-9 | teilweise | `--print-*=false` und `--help` geregelt; `--version=false` nicht: N-6. |
+| F-10 | behoben | Feld `Ergänzt` mit den drei Punkten. |
+| F-11 | entfallen | Zeile 18 ist jetzt Exit 2. |
+| F-12 | behoben | in Punkt 5 benannt. |
+| F-13 | behoben | `ARC-006` und beide Zeilen der Fehlertabelle. |
+
+### Neue Findings
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | MEDIUM | **Der offene Verstoß verschwindet im Testbericht.** Zeile 33 erzeugt zwei Testfälle mit gleichem `classname`, `name` und `file`: Die Meldung nennt das Symbol nicht. In der Totalordnung steht `aaa` (gedeckt, `skipped`) vor `bbb` (offen, `failure`). Nach dem in `ADR-0055` zitierten Leser zählt bei gleichen Namen nur der erste Testfall; angezeigt würde der übersprungene, der Fehler fiele weg. Auch im Klartext stehen dann zwei bis auf das Anhängsel gleiche Zeilen, ohne dass eine sagt, **welche** Koordinate offen ist. Der Exit-Code bleibt 1. `ADR-0055` benennt gleiche Namen nur für zwei `failure`, wo nichts verloren geht. | `ADR-0056` Punkte 1 und 8, `ADR-0055` Kontext | `docs/plan/adr/0056-befristete-ausnahmen.md:150-155`, `:196` | ja — Zeile 33 als `junit` | Grenze einer Zusage nicht benannt |
+| N-2 | MEDIUM | **Offen ist, wie weit die gewanderte Entdoppelung reicht.** Die ADR zieht sie „aus den drei Auswertungen hinter die Deckung“, sagt aber nicht, dass sie auf deren Befunde beschränkt bleibt; die Spezifikation deutet es nur in einer Klammer an. Läuft sie über die ganze Liste, ändert sich die Ausgabe auch ohne `exceptions`. Gemessen, heute je **zwei** Befunde mit gleicher Zeile: zwei gleichlautende `constructs`-Einträge; zwei Symbole desselben `tech`-Musters auf einer Kotlin-Quellzeile (`org.evil.Aaa`, `org.evil.Bbb` mit `qualified_names`). Der erste Fall ist in `ADR-0055` Punkt 7 ausdrücklich zugesagt. Keine Beispielzeile trennt beide Lesarten; Zeile 28 sagt „byte-gleich“, ohne einen solchen Baum zu verlangen. | `ADR-0056` Punkt 1, Konsequenzen; `SPEC-RULE-001` | `docs/plan/adr/0056-befristete-ausnahmen.md:237-238`; `spec/spezifikation.md:645`; `internal/cli/cli.go` (`scan`) | ja — die zwei Bäume | Reihenfolge zweier Schritte im Vertrag offen |
+| N-3 | LOW | „Ihre Befunde trügen kein Feld, das eine Ausnahme eingrenzt“ stimmt für `root-unmatched`, nicht für `shape-unused`: Dessen Feld Muster trägt den `allow`-Eintrag (gemessen: `"pattern": "b()"`; ebenso Feld-Tabelle und `unusedFindings`). Das Verbot trägt der erste Grund allein; der falsche fröre mit ein. | `ADR-0056` Punkt 2, `SPEC-RULE-001` Feld-Tabelle | `docs/plan/adr/0056-befristete-ausnahmen.md:83-85` | ja — JSON-Bericht | Tatsachenbehauptung im Beleg falsch |
+| N-4 | LOW | „… ergeben **einen** `tech-leak` mit dem Symbol der ersten“ stimmt nicht: Es bleibt das **kleinere** Symbol. Gemessen mit `bbb` vor `aaa` auf der Zeile: `org.evil:aaa`. So steht es auch am Kommentar von `EvaluateBuild`. | `ADR-0056` „Gemessen“ | `docs/plan/adr/0056-befristete-ausnahmen.md:42-43` | ja — der Baum | Tatsachenbehauptung im Beleg falsch |
+| N-5 | LOW | Die gewählte Option C führt als Vorteil weiter „gilt für jede Regel“; seit der Korrektur sind `shape-unused` und `root-unmatched` ausgeschlossen. | `ADR-0056` Alternativen | `docs/plan/adr/0056-befristete-ausnahmen.md:214` | nein | Vertragssätze widersprechen einander |
+| N-6 | LOW | `--today 2027-01-31 --version=false /src`: Die Klammer nennt nur `--print-*`-Schalter; ob `--version=false` als „neben `--version`“ gilt, bleibt offen. Für `--format` gilt sie jedem Schalter. | `SPEC-CLI-001` | `spec/spezifikation.md:825`, `:835` | ja — der Aufruf | Eingabeform im Vertrag nicht benannt |
+| N-7 | INFO | Der Slice-Plan nennt im Ziel nur `symbol` und `ref` als optional; `pattern` kam im Review hinzu. | `AGENTS.md` §6 Schritt 4 | Plan `slice-244` §1 | nein | Plan hinkt dem Vertrag hinterher |
+
+### Vorschläge (unverbindlich)
+
+| Finding | Vorschlag |
+|---|---|
+| N-1 | Als Grenze in Punkt 8 benennen — oder im Fall gleicher Namen das Symbol an den Testnamen hängen; das betrifft nur Konfigurationen mit `exceptions`. In Zeile 33 die JUnit-Form nennen. |
+| N-2 | Ein Satz: Entdoppelt werden je für sich die Befunde aus `shapes`, aus Build-Kanten und aus `root-unmatched`, sonst keine. Beispielzeile mit zwei gleichlautenden `constructs`-Einträgen: zwei Befunde, mit und ohne Ausnahme. |
+| N-3 bis N-5 | Halbsatz streichen bzw. „kleineres Symbol“ und „gilt für jede Regel über Quell- und Build-Dateien“ schreiben. |
+| N-6 | „ein auf `false` gesetzter Schalter“ wie bei `--format`. |
+| F-6 (c) | In Zeile 3 die Zählzeile `app-impurity: 1` nennen. |
+
+### Negativbefunde
+
+- geprüft, ohne Befund: **Tabelle Regel/`symbol`/`pattern`** gegen `ruleFor`, `techLeak`, `constructFindings`, `layerListFindings`, `declFindings` und `ruleLayers` (gelesen) — 17 Regeln plus die zwei ausgeschlossenen ergeben die 19 des Katalogs. `app-impurity` durch ein `tech`-Muster trägt kein Muster, die Tabelle ist richtig. `port-impurity` mit `symbol` **und** `pattern` trifft nie, wird aber als `exception-unused` sichtbar.
+- geprüft, ohne Befund: **Sortierung zweier gleicher Zeilen** — Symbol und Muster stehen in der Totalordnung; gleiche Schlüssel haben immer dieselbe Deckung, die Ordnung bleibt eindeutig (gelesen).
+- geprüft, ohne Befund: **Zählung** nach der Entdoppelung je Deckung; `shape-*` kann sich nicht aufspalten, weil gleiche Zeilen dort kein unterscheidendes ansprechbares Feld haben (gelesen).
+- geprüft, ohne Befund: **Alias-Verbot**, in ADR, Spezifikation und Zeile 37 gleich.
+- geprüft, ohne Befund: **`spec/architecture.md`** — kein Abwärtsverweis, Uhr nur in der Composition Root, verträglich mit §3 und §4.
+- geprüft, ohne Befund: **Beispielzeilen** 3, 15, 18, 25 und 33 bis 43 folgen aus dem Vertrag; 33 (ohne Block), 36, 41, 42 und 43 stimmen zusätzlich mit gemessenen Befundlisten überein.
+- `make doc-check` Exit 0.
+
+### Verdikt der Nachprüfung
+
+**Freigegeben unter Auflage:** Kein HIGH mehr offen, F-1 und F-2 sind geschlossen. N-1 bis N-5 sind Textkorrekturen an der
+ADR und gehören vor `Accepted`, weil sie danach nicht mehr änderbar sind; N-6 kann mit. Eine weitere Prüfrunde ist dafür
+nicht nötig, solange nur diese Sätze und Zeilen geändert werden.
+
+**Zahlen der Nachprüfung:** 0 HIGH · 2 MEDIUM · 4 LOW · 1 INFO.

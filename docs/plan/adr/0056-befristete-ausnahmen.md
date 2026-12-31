@@ -1,6 +1,6 @@
 # ADR-0056 — Eine Ausnahme deckt einen Befund, sie löscht ihn nicht: `exceptions` mit Ablauf, Stichtag als Eingabe, abgelaufen und ungenutzt sind Befunde
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Datum:** 2026-12-31
 - **Autor:** Claude im Auftrag von pt9912 (Maintainer-Wort 2026-12-31: #13 angehen)
 - **Bezug:** [AC-FA-CONF-004](../../../spec/lastenheft.md#ac-fa-conf-004), [AC-FA-CLI-001](../../../spec/lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes), [AC-FA-CLI-005](../../../spec/lastenheft.md#ac-fa-cli-005), [AC-QA-01](../../../spec/lastenheft.md#ac-qa-01--determinismus), [ADR-0055](0055-befund-als-datensatz.md)
@@ -39,8 +39,8 @@ abgelaufene, unvollständige oder scope-fremde Ausnahme blockiert dort.
   übergangen, der Lauf endet mit dem Exit-Code des Scans.
 - Im Beispielbaum mit zwei verschiedenen Verstößen gegen `app-impurity` unter `app/` (ein Adapter-Import, ein Tech-Import)
   träfe der Eintrag aus #13, `scope: "app/**"`, **beide**.
-- Zwei Koordinaten auf **einer** Zeile einer Build-Datei, die dasselbe `tech`-Muster treffen, ergeben **einen** `tech-leak` mit dem Symbol der ersten;
-  die zweite steht nirgends.
+- Zwei Koordinaten auf **einer** Zeile einer Build-Datei, die dasselbe `tech`-Muster treffen, ergeben **einen** `tech-leak` mit dem
+  kleineren Symbol; die andere steht nirgends.
 - Ein Import, der `lateral-adapter` und `tech-leak` zugleich ist, wird nur als `lateral-adapter` gemeldet.
 - Der YAML-Decoder liefert `2027-01-31` als `!!timestamp`, `"2027-01-31"` als `!!str`. Unmögliche Tage (`2027-02-30`,
   `2027-02-29`) kommen **unzitiert** als `!!str` an, `2027-1-31` und `2027-01-31T00:00:00Z` als `!!timestamp`, `20270131` als
@@ -52,7 +52,9 @@ abgelaufene, unvollständige oder scope-fremde Ausnahme blockiert dort.
 1. **Eine Ausnahme urteilt über Befunde, nicht über Regeln.** Alle Regeln laufen unverändert; danach, **vor** der Entdoppelung und vor der
    Zuordnung der Kennungen, wird je Befund bestimmt, ob ihn eine Ausnahme deckt. Entdoppelt wird getrennt: zusammen fällt nur, was
    denselben deckenden Eintrag hat oder gemeinsam offen ist. Sonst verschwände der zweite, nicht genehmigte Verstoß derselben Zeile hinter dem
-   gedeckten ersten. Gezählt wird nach der Entdoppelung. Keine Regel liest `exceptions`. `allow`, `edges`,
+   gedeckten ersten. Gezählt wird nach der Entdoppelung. Entdoppelt wird nur, was heute entdoppelt wird,
+   je Auswertung für sich: `shapes`, Build-Kanten, `root-unmatched`. Zwei gleichlautende `constructs`-Einträge oder zwei Importe auf einer Zeile
+   bleiben zwei Befunde, mit und ohne den Block. Keine Regel liest `exceptions`. `allow`, `edges`,
    `markers.ignore_symbols` und `exclude` bleiben, was sie sind: Änderungen der Regel ohne Frist.
 
 2. **Der Eintrag.**
@@ -81,8 +83,8 @@ abgelaufene, unvollständige oder scope-fremde Ausnahme blockiert dort.
      hinaus ist Exit 2. Verglichen wird mit der Datei des **Befunds**: bei `cycle` ist das die Fundstelle der Kante. Das
      führende `./` entfällt auch in Meldung und Bericht.
    - **Keine Ausnahme für Befunde an der Konfiguration** (`shape-unused`, `root-unmatched`): Exit 2. Beide sind eingeschaltete Prüfungen über die
-     Konfiguration selbst; wer sie nicht will, ändert den Eintrag oder nimmt den Schalter weg. Ihre Befunde trügen kein Feld, das eine
-     Ausnahme eingrenzt — eine für `root-unmatched` deckte jeden künftigen blinden Root.
+     Konfiguration selbst; wer sie nicht will, ändert den Eintrag oder nimmt den Schalter weg. Ein Befund `root-unmatched` trägt zudem kein Feld, das eine
+     Ausnahme eingrenzt; sie deckte jeden künftigen blinden Root.
    - `symbol` und `pattern` vergleichen **genau** mit den Feldern `Symbol` und `Pattern` des Befunds, nicht als Teilstring: das volle
      Symbol, wie es der JSON-Bericht nennt. An einer Regel, die das Feld nie füllt, sind sie Exit 2 — die Ausnahme könnte nie treffen:
 
@@ -103,7 +105,7 @@ abgelaufene, unvollständige oder scope-fremde Ausnahme blockiert dort.
    Lauf wiederholbar ist. `expires` ist der letzte gültige Tag: gültig ist, was nicht **vor** dem Stichtag endet.
    - `--today` ist Exit 2 bei einem anderen Wert, neben `--print-config`, `--print-mk`, `--print-graph` oder `--version` und hinter dem
      Pfad, in den Schreibweisen von `--format`. Ohne `exceptions` ist es ein geprüfter Schalter ohne Wirkung: eine CI darf ihn immer
-     setzen. Mehrfach angegeben gilt der letzte Wert, und nur er wird geprüft; ein auf `false` gesetzter `--print-*`-Schalter zählt als nicht angegeben, `--help` geht vor.
+     setzen. Mehrfach angegeben gilt der letzte Wert, und nur er wird geprüft; ein auf `false` gesetzter Schalter zählt als nicht angegeben, `--help` geht vor.
 
 4. **Deckung.** Eine Ausnahme **trifft** einen Befund, wenn `rule` und `scope` passen und `symbol` und `pattern`, wo sie stehen. Deckt wird er von
    der **zuerst deklarierten gültigen** Ausnahme, die ihn trifft. Eine abgelaufene deckt nicht, verhindert aber auch nicht, dass
@@ -120,7 +122,8 @@ abgelaufene, unvollständige oder scope-fremde Ausnahme blockiert dort.
    - Beide sind von Ausnahmen ausgenommen: als `rule` in `exceptions` Exit 2. In `rule_ids` sind sie Regelnamen wie andere, ohne
      Schichten.
 
-6. **Klartext.** Ein gedeckter Befund bleibt an seinem Platz in der Totalordnung auf stdout und endet, hinter dem Anhängsel der
+6. **Klartext.** Ein gedeckter Befund bleibt an seinem Platz in der Totalordnung auf stdout; gleichen sich Datei, Zeile, Regel und Meldung, steht
+   der **offene vor dem gedeckten** (in jeder Berichtsform). Er endet, hinter dem Anhängsel der
    Kennungen, auf ` [gedeckt durch EX-1 bis 2027-01-31]`. Die Zählzeilen und `gesamt: N Befund(e)` zählen nur **offene** Befunde. Direkt
    danach folgt mit `exceptions` **immer** eine Zeile
 
@@ -149,7 +152,9 @@ abgelaufene, unvollständige oder scope-fremde Ausnahme blockiert dort.
    byte-gleich. Die Schema-Kennung bleibt `a-check-report/1`, weil nur ein Feld hinzukommt.
 
 8. **JUnit.** Ein gedeckter Befund ist ein Testfall mit demselben `classname`, `name` und `file` wie ein offener, aber mit
-   `<skipped message="gedeckt durch EX-1 bis 2027-01-31"/>` statt `failure`. So bleibt es derselbe Testfall, wenn die Ausnahme abläuft.
+   `<skipped message="gedeckt durch EX-1 bis 2027-01-31"/>` statt `failure`. So bleibt es derselbe Testfall, wenn die Ausnahme abläuft. Bei gleichem Namen steht der offene zuerst (Punkt 6): GitLab zeigt laut
+   [ADR-0055](0055-befund-als-datensatz.md) nur den ersten, und das muss der Fehler sein. Welche Koordinate offen ist, sagen Klartext und JUnit in diesem
+   Fall nicht; das JSON nennt das Symbol.
    `tests` zählt ihn mit, `failures` nicht; mit `exceptions` tragen `testsuites` und `testsuite` zusätzlich `skipped`. Im `system-out`
    von `Scan` folgt als letzte Zeile `{"exceptions": {"today": …, "entries": […]}}`.
 
@@ -163,7 +168,7 @@ importiert `java.sql.Connection`, beides `app-impurity`. In der Totalordnung ste
 |---|---|---|
 | 1 | `{EX-1, app-impurity, app/**, 2027-01-31, V}`, Stichtag 2027-01-31 | beide Befunde gedeckt, `gesamt: 0`, `ausnahmen: 1 deklariert, 2 Befund(e) gedeckt, Stichtag 2027-01-31`, Exit 0 |
 | 2 | wie 1, Stichtag 2027-02-01 | beide offen, dazu `exception-expired`; Zählzeilen `app-impurity: 2` und `exception-expired: 1`, `gesamt: 3`, Exit 1 |
-| 3 | wie 1 mit `symbol: …Repo` | `Leak.kt` gedeckt, `Db.kt` offen, Exit 1 |
+| 3 | wie 1 mit `symbol: …Repo` | `Leak.kt` gedeckt, `Db.kt` offen; Zählzeile `app-impurity: 1`, `gesamt: 1`, Exit 1 |
 | 4 | wie 1 mit `scope: app/Leak.kt` | wie 3 |
 | 5 | wie 1 mit `scope: domain/**` | beide offen, dazu `exception-unused`, Exit 1 |
 | 6 | wie 5, Stichtag 2027-02-01 | beide offen, `exception-expired`, **kein** `exception-unused` |
@@ -193,17 +198,18 @@ importiert `java.sql.Connection`, beides `app-impurity`. In der Totalordnung ste
 | 30 | `--today 2027-02-01 --today 2027-01-31 /src` mit Zeile 1 | Exit 0, Stichtag 2027-01-31 |
 | 31 | ohne `--today`, Uhr des Prozesses 2027-01-31 23:30 UTC und 2027-02-01 00:30 in UTC+1 | derselbe Zeitpunkt: Stichtag 2027-01-31, gültig |
 | 32 | `--print-graph` mit abgelaufener bzw. mit unvollständiger Ausnahme | Graph, Exit 0 · Exit 2 |
-| 33 | eine Zeile einer Build-Datei mit `org.evil:aaa:1` und `org.evil:bbb:1`, beide `tech-leak` mit derselben Meldung; Ausnahme mit `symbol: org.evil:aaa` | **zwei** Befunde: `aaa` gedeckt, `bbb` offen, Exit 1; mit `symbol: org.evil:bbb` umgekehrt, kein `exception-unused`; ohne `symbol` **einer**, gedeckt; ohne Block **einer**, offen |
+| 33 | eine Zeile einer Build-Datei mit `org.evil:aaa:1` und `org.evil:bbb:1`, beide `tech-leak` mit derselben Meldung; Ausnahme mit `symbol: org.evil:aaa` | **zwei** Befunde: zuerst `bbb` offen, dann `aaa` gedeckt, in JUnit `failure` vor `skipped`, Exit 1; mit `symbol: org.evil:bbb` umgekehrt, kein `exception-unused`; ohne `symbol` **einer**, gedeckt; ohne Block **einer**, offen |
 | 34 | wie 3 mit `symbol: Repo` · `symbol: dev.example.adapters.Rep` | je beide offen und `exception-unused` — kein Teilstring |
 | 35 | wie 1 mit `symbol: java.sql.Connection` | die gedeckte Zeile `Db.kt` steht **vor** der offenen `Leak.kt`, in Klartext und JUnit |
 | 36 | zwei `constructs`-Muster `Thread.sleep` und `Runtime.exec` in einer Datei; Ausnahme mit `pattern: Thread.sleep` | `Runtime.exec` offen, Exit 1; mit `pattern: Thread` beide offen und `exception-unused` |
 | 37 | `symbol: ""` · `pattern: ""` · `ref: ""` · `expires: *frist` | je Exit 2 |
-| 38 | `--today heute --today 2027-01-31 /src` · `--today 2027-01-31 --print-graph=false /src` · `--today heute --help` | Scan · Scan · Hilfe, Exit 0 |
+| 38 | `--today heute --today 2027-01-31 /src` · `--today 2027-01-31` mit `--print-graph=false` bzw. `--version=false` und `/src` · `--today heute --help` | Scan · Scan · Hilfe, Exit 0 |
 | 39 | drei Einträge: `EX-3` abgelaufen, `EX-1` ungenutzt, `EX-2` gültig, in dieser Reihenfolge | `entries` in dieser Reihenfolge mit `expired`, `unused`, `active`; die zwei Befunde an der Zeile **ihres** Eintrags; in JUnit ist die `exceptions`-Zeile die letzte des `system-out`, auch hinter Hinweisen |
 | 40 | kein `exceptions`, eine Uhr, deren Aufruf den Test scheitern lässt | der Lauf ruft sie nicht auf; ebenso mit `exceptions` und `--today` |
 | 41 | **Grenze.** `cycle` über `a`, `b` gedeckt; `c` tritt dem Zyklus bei, die Fundstelle bleibt | weiter gedeckt, `1 Befund(e) gedeckt`, die Meldung nennt `c` |
 | 42 | **Grenze.** `shape-differs` gedeckt, eine zweite Abweichung hinter der ersten · ein zweiter Treffer desselben `forbidden_constructs`-Musters in der Datei | weiter gedeckt, Zahl unverändert |
 | 43 | **Grenze.** Import, der `lateral-adapter` und `tech-leak` zugleich ist; Ausnahme für `lateral-adapter` | gedeckt, Exit 0, kein `tech-leak`; Ausnahme für `tech-leak`: `lateral-adapter` offen und `exception-unused` |
+| 44 | zwei gleichlautende `constructs`-Einträge auf eine Stelle; ohne Block · mit einer Ausnahme für das `pattern` | **zwei** offene Befunde wie heute · zwei gedeckte |
 
 ## Verglichene Alternativen
 
@@ -211,7 +217,7 @@ importiert `java.sql.Connection`, beides `app-impurity`. In der Totalordnung ste
 |---|---|---|
 | A — nichts tun | kein Datum im Ergebnis | ein hingenommener Verstoß bleibt unsichtbar und unbefristet |
 | B — `expires`, `owner` an `allow` | kein neuer Block | `allow` kennt nur Kanten zwischen Schichten; `tech-leak`, `construct-leak` und `shape-*` blieben ohne Ausnahme; der Befund verschwände weiter |
-| **C — eigener Block, urteilt über Befunde (gewählt)** | gilt für jede Regel, der Befund bleibt sichtbar | der Stichtag wird Eingabe |
+| **C — eigener Block, urteilt über Befunde (gewählt)** | gilt für jede Regel über Quell- und Build-Dateien, der Befund bleibt sichtbar | der Stichtag wird Eingabe |
 | D — Baseline-Datei mit dem Ist-Stand der Befunde | deckt viele Altbefunde auf einmal | niemand begründet den einzelnen; eine Datei mehr, die altert |
 
 **Im Detail verworfen:** gedeckte Befunde in `findings` mit einem Zusatzfeld (kehrt die Bedeutung „Liste nicht leer heißt rot“ um und
@@ -258,3 +264,4 @@ Uhr liest, prüft ein Test über seine Importe.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-31 | Proposed | slice-244 |
+| 2026-12-31 | Accepted | slice-244, nach unabhängigem Review und Nachprüfung |

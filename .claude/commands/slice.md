@@ -34,6 +34,9 @@ Rückkehr, Baumfreiheit) — `BEO-SPEC/anforderung-legt-ausgabe-ohne-ausgabecode
 Eine **Bedingung** der Ausgabe (ein Zusatz, ein Trenner, eine Kappung) steht in der Spezifikation mit der
 Größe, an der der Code sie entscheidet — **Datei** oder **Eintrag**, Zeile oder Treffer —, wörtlich aus
 dieser Bedingung übernommen, nie als Kurzform aus dem Gedächtnis (`seit slice-248`).
+**Wählt der Vertrag unter Elementen der Ausgabe aus** (decken, filtern, zählen), nennt die ADR jede Stelle, an der der Code
+vorher **zusammenfasst** — Entdoppelung, erster Treffer je Datei, vorrangige Regel, ein Befund je Gruppe —, und je Stelle eine
+Beispielzeile: Was geschieht mit dem Element, das dort hinter dem ausgewählten steht? (`seit slice-244`)
 **Legt sie die Bedeutung eines bestehenden Konfigurationswerts fest** (eine Wurzel, ein Glob, ein
 Muster), wird sie aus dem Code geschrieben, der den Wert heute auslegt — Normalisierung,
 Schreibweisen, die dort gleich sind (`./a/` und `a`), Sonderfälle wie die einzige Wurzel —, und jede

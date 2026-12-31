@@ -6,7 +6,7 @@ wechselt nur durch `git mv` (`make slice-mv`).
 
 **Welle:** [welle-22-ausnahmen](../welle-22-ausnahmen.md)
 
-**Bezug:** GitHub-Issue #13; [AC-FA-CONF-001](../../../../spec/lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml), [AC-FA-CLI-001](../../../../spec/lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes), [AC-QA-01](../../../../spec/lastenheft.md#ac-qa-01--determinismus) (Determinismus trotz Datum).
+**Bezug:** GitHub-Issue #13; [AC-FA-CONF-004](../../../../spec/lastenheft.md#ac-fa-conf-004) (neu), [AC-FA-CONF-001](../../../../spec/lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml), [AC-FA-CLI-001](../../../../spec/lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes), [AC-QA-01](../../../../spec/lastenheft.md#ac-qa-01--determinismus) (Determinismus trotz Datum).
 
 **Berührte Spec-Stellen:** [SPEC-CONF-001](../../../../spec/spezifikation.md#spec-conf-001--konfigurationsschema), [SPEC-CLI-001](../../../../spec/spezifikation.md#spec-cli-001--aufruf-scan-wurzel-und-exit-codes), [SPEC-RULE-001](../../../../spec/spezifikation.md#spec-rule-001--regel-auswertung), [SPEC-DET-001](../../../../spec/spezifikation.md#spec-det-001--determinismus-vertrag).
 
@@ -14,14 +14,14 @@ wechselt nur durch `git mv` (`make slice-mv`).
 
 **Autor:** Claude. **Datum:** 2026-12-01.
 
-**Lerneintrag — Form:** wird bei Closure benannt.
+**Lerneintrag — Form:** geschärfte Regel.
 
 ---
 
 ## 1. Ziel und Abgrenzung
 
 **Ziel:** Der Vertrag steht für `exceptions:` — je Eintrag `id`, `rule`, `scope` (Glob), `owner`,
-`reason`, `approved_by`, `expires` als Pflicht, `symbol` und `ref` optional; ein gedeckter Befund
+`reason`, `approved_by`, `expires` als Pflicht, `symbol`, `pattern` und `ref` optional (`pattern` ergänzt am 2026-12-31, Review F-4); ein gedeckter Befund
 bleibt sichtbar („gedeckt durch EX-1") und zählt nicht für den Exit-Code; abgelaufen und ohne
 Treffer sind Befunde; unvollständig ist Exit 2; `--today YYYY-MM-DD`.
 
@@ -47,15 +47,15 @@ der auflösenden Arbeit; eine abgelaufene, unvollständige oder scope-fremde Aus
 
 ## 2. Definition of Done
 
-- [ ] Lastenheft: neue Anforderung „Ausnahmen" — drei Pfade plus Out-of-Scope, Versions-Bump,
+- [x] Lastenheft: neue Anforderung „Ausnahmen" — drei Pfade plus Out-of-Scope, Versions-Bump,
       Historie.
-- [ ] ADR „Ausnahmen als Vertrag" mit Index-Eintrag — gelesen gegen die heutige Befund-Zählung
+- [x] ADR „Ausnahmen als Vertrag" mit Index-Eintrag — gelesen gegen die heutige Befund-Zählung
       und Zusammenfassung in `cli.go`.
-- [ ] Spezifikation geschärft und CHANGELOG `[Unreleased]`.
-- [ ] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben (oder „keine Beobachtung" notiert).
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+- [x] Spezifikation geschärft und CHANGELOG `[Unreleased]`.
+- [x] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben (oder „keine Beobachtung" notiert).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang.
 
 `make gates` und `make verify` grün — Ausgabe in eine Datei, Exit-Code getrennt geprüft.
 
@@ -83,15 +83,53 @@ DoD vollständig, Gates grün, Closure-Notiz mit Lerneintrag.
 ## 6. Risiken und offene Punkte
 
 - **Zu weiter Geltungsbereich:** `scope: "app/**"` deckt auch jeden **neuen** Verstoß derselben Regel darunter; das Gate
-  bleibt grün. — **Ausgang:** wird bei Closure gesetzt.
+  bleibt grün. — **Ausgang:** *eingetreten*, Folge-Slice slice-245: a-check verhindert es nicht, die ADR nennt die Grenze;
+  das Handbuch zeigt dort die enge Form zuerst.
 - **Datum als Eingabe:** ohne `--today` hängt das Ergebnis vom Kalender ab; ein Gate kann über
   Nacht rot werden. Das ist die gewollte Wirkung (eine vergessene Ausnahme fällt auf) — die ADR
-  benennt sie, und das Handbuch zeigt `--today` für reproduzierbare Läufe. — **Ausgang:** wird bei Closure gesetzt.
+  benennt sie, und das Handbuch zeigt `--today` für reproduzierbare Läufe. — **Ausgang:** *entfallen*, gestrichen mit Begründung: der Stichtag ist im Vertrag Eingabe und steht in
+  jedem Bericht; ohne `exceptions` hängt nichts vom Datum ab.
 
 ## 7. Closure-Notiz
 
-*Wird vor dem `git mv` nach `done/` geschrieben. Die drei Paarungen trägt die Closure der
-welle-22.*
+**Lerneintrag — Form: geschärfte Regel.** Wählt ein Vertrag unter Elementen der Ausgabe aus, nennt die ADR jede Stelle, an der der
+Code vorher zusammenfasst, mit je einer Beispielzeile. Anlass: Die Entdoppelung hätte einen nicht genehmigten Verstoß hinter dem
+gedeckten derselben Zeile verschwinden lassen, Exit 0 (Review F-1).
+
+**Geliefert:** neue Anforderung [AC-FA-CONF-004](../../../../spec/lastenheft.md#ac-fa-conf-004) (Lastenheft 0.42.0),
+[ADR-0056](../../adr/0056-befristete-ausnahmen.md) mit 44 Beispielzeilen, Spezifikation 0.54.0, Architektur 0.8.0, CHANGELOG. Kein Code.
+
+**Belege:**
+
+- `make gates` und `make verify` grün auf dem Stand der Closure.
+- Heutiges Verhalten am Image `v0.28.0` gemessen; das Verhalten **mit** Ausnahme ist aus dem Vertrag abgeleitet, weil es noch
+  keine Umsetzung gibt.
+
+**Review:** [Report](../../../reviews/2026-12-31-slice-244-ausnahmen-anforderung.md) — 2 HIGH, 5 MEDIUM, 5 LOW, 1 INFO, alle eingearbeitet;
+die Nachprüfung gab mit 2 MEDIUM, 4 LOW, 1 INFO unter Auflage frei. N-1 bis N-7 sind eingearbeitet und liefen nicht durch eine
+weitere Runde. N-1 ist dabei mehr als Text: Bei gleicher Zeile steht der offene Befund vor dem gedeckten
+([SPEC-DET-001](../../../../spec/spezifikation.md#spec-det-001--determinismus-vertrag)).
+
+**Was hat funktioniert:** die Beispieltabelle; der Review fand an ihr, welche Lesart keine Zeile trennt.
+
+**Was ging anders als geplant:** `pattern` kam als optionales Feld hinzu, weil `construct-leak` sonst nicht eingrenzbar ist.
+Befunde an der Konfiguration (`shape-unused`, `root-unmatched`) sind nicht ausnehmbar.
+
+**Steering-Loop-Eintrag:** geschärfte Regel — liegt in `.claude/commands/slice.md` §Vor der ersten Änderung
+(`seit slice-244`). Auslöser: `BEO-SPEC/anforderung-legt-ausgabe-ohne-ausgabecode-fest` (7×).
+
+**Beobachtungs-Register (`../observations/`):** `evidence/slice-244.md` in
+`BEO-SPEC/anforderung-legt-ausgabe-ohne-ausgabecode-fest` (7×, *verkörpert*).
+
+**Folge-Slices:** slice-245 (Umsetzung).
+
+**Risiken aus §6:** eines *eingetreten* mit slice-245, eines *entfallen* mit Begründung.
+
+**Drei Paarungen:** trägt die Closure der welle-22.
+
+**Trigger-Audit, vier Klassen:** Carveout 0 offen · bootstrap-aware Gate 0 · ADR 0 fällig · Hard Rule 0.
+
+**Trigger-Audit der aktiven MR:** [`MR-016`](../../../../harness/conventions.md#mr-016) [`MR-019`](../../../../harness/conventions.md#mr-019) [`MR-025`](../../../../harness/conventions.md#mr-025) [`MR-027`](../../../../harness/conventions.md#mr-027) [`MR-028`](../../../../harness/conventions.md#mr-028) [`MR-029`](../../../../harness/conventions.md#mr-029) [`MR-030`](../../../../harness/conventions.md#mr-030) — 0 offen (geprüft 2026-12-31).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
