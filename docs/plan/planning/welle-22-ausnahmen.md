@@ -74,7 +74,7 @@ Lifecycle-Verzeichnis und wird hier **nicht** gespiegelt.
 | Slice | Titel | Bezug |
 |---|---|---|
 | [slice-244](done/slice-244-ausnahmen-anforderung.md) | Ausnahmen als Vertrag: Anforderung und ADR | #13 |
-| [slice-245](open/slice-245-ausnahmen.md) | Ausnahmen: Umsetzung | #13 |
+| [slice-245](next/slice-245-ausnahmen.md) | Ausnahmen: Umsetzung | #13 |
 
 **Reihenfolge:** wie gelistet.
 
