@@ -75,3 +75,46 @@ Zahl trifft ihre Menge nicht · Historie-Zeile unvollständig · Randfall im Ver
 **Merge-blockierend:** ja — wegen F-1 bis F-4. Alle vier betreffen Handbuch und CHANGELOG. Am Code und an den Tests gibt es keinen Befund.
 
 **Übergabe:** Findings an den Implementer; die Finding-Klassen zusätzlich in die Slice-Closure §7. Die DoD prüft der Verifier getrennt.
+
+## Nachprüfung — Commit `6df1bdd5`
+
+Gleicher Prüfer, gleiche Regeln. Verdikt und Summary oben gelten für den ersten Stand, dieser Abschnitt für `6df1bdd5`. Der Commit ändert nur Texte.
+
+**Messungen:** 14 kleine Bäume mit `a-check:dev`, je Sprache mindestens einer; je Import-Zeile ist abgelesen, ob und mit welchem Symbol sie gemeldet wird.
+Geprüft sind Namen mit Umlaut in der Mitte, am Anfang, als Alias und als importierter Name, dazu mehrzeilige TypeScript-Importe.
+
+| Befund | Stand |
+|---|---|
+| F-1 | behoben. Das Handbuch nennt Kürzung, Zuordnung und möglichen falschen Befund |
+| F-2 | behoben für die gemeldeten Fälle: Go-Alias (einzeln und im Block), `import maß = require(…)`, C#-Alias, Umlaut am Anfang. Zwei Randfälle: N-2, N-4 |
+| F-3 | teilweise. Der Preis steht jetzt da, aber die genannte Folge trifft nicht immer zu: N-1 |
+| F-4 | behoben. Beide Exit-2-Wechsel stehen im CHANGELOG und stimmen mit den Messungen des ersten Laufs überein |
+| F-5 | behoben. `SPEC-EXTRACT-001` nennt die Grenze; der Zeichenvorrat ist für TypeScript zu eng angegeben: N-3 |
+| F-6 | behoben |
+| F-7 | behoben |
+| F-8 | ohne Aktion, wie vorgesehen |
+
+### Neue Befunde
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | HIGH | **„Kanten in diese Schicht bleiben ungeprüft“ stimmt nicht, wenn eine Schicht das Verzeichnis umschließt.** Dann fällt das Ziel an die umschließende Schicht. Gemessen in C++: Schichten `rest` (`src/firma/**`), `akten`, `app`, erlaubte Kante `app` → `akten`. Mit `src/firma/büro/**` Exit 0, mit `src/firma/b*ro/**` `wrong-direction: app -> rest (firma/büro/a.h)`, Exit 1. Der Rückzug aus `SPEC-RULE-001` greift nicht, weil hinter dem Platzhalter kein Verzeichnis folgt. Ohne umschließende Schicht stimmt der Satz, außer mit `target_by_file: true`: Dann ist die Schicht auch als Ziel erreichbar (Python, gemessen). | [AC-QA-02](../../spec/lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze) | `docs/user/benutzerhandbuch.md:684-685` | ja — ein Baum, zwei Globs | Doku-Aussage widerspricht dem Code |
+| N-2 | MEDIUM | **Python `from … import`: „Die ganze Zeile wird nicht gelesen“ gilt nur für einen Umlaut im Modulpfad.** `from x.e import größe` wird gelesen und gemeldet. Der Satz nennt die Bedingung nicht, und die Überschrift spricht von allen Namen der Zeile. Die Spezifikation („Python `from` … passt die Zeile dann nicht“) hat dieselbe Lücke. | [AC-QA-02](../../spec/lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze) | `docs/user/benutzerhandbuch.md:693`; `spec/spezifikation.md:183-184` | ja — eine Zeile | Doku-Aussage widerspricht dem Code |
+| N-3 | MEDIUM | **Die Spezifikation schließt `$` aus, das TypeScript-Muster nicht.** „Bezeichner in diesen Mustern bestehen aus ASCII-Buchstaben, Ziffern und `_`“; `import $ from '../x/d'` und `import { $q } from '../x/e'` werden gelesen und gemeldet. | [AC-QA-02](../../spec/lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze) | `spec/spezifikation.md:180-181`; `extract.go:96-98` | ja — zwei Zeilen | Doku-Aussage widerspricht dem Code |
+| N-4 | LOW | `import static über.C;` in Java liefert das Symbol `static`, nicht keines: Das Muster nimmt das Schlüsselwort als Namen. Handbuch und Spezifikation sagen „wird nicht gelesen“ bzw. „entsteht kein Symbol“. Folgen hat das nur mit einer Schicht oder einem Muster, das auf `static` passt. | [AC-QA-02](../../spec/lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze) | `docs/user/benutzerhandbuch.md:692`; `spec/spezifikation.md:183`; `extract.go:75` | ja — eine Zeile | Doku-Aussage widerspricht dem Code |
+| N-5 | LOW | „Meist bleibt die Kante ungeprüft“ ist nicht belegt. Beginnt der Umlaut erst unterhalb der Zielschicht (`src/de/adapter/**`, `import de.adapter.büro.Akte`), wird die Kante richtig geprüft; diesen Fall nennt das Handbuch nicht. | Maintainability | `docs/user/benutzerhandbuch.md:691` | nein — die Häufigkeit ist nicht gemessen | Unbelegte Häufigkeitsangabe |
+
+### Negativbefunde der Nachprüfung
+
+| Bereich | Ergebnis |
+|---|---|
+| C++, Go, Kotlin, C# | gemessen, ohne Befund — jede Zeile verhält sich wie beschrieben |
+| Rust | gemessen, ohne Befund. Gelesen wird wie bisher nur das erste Segment; `use über::a` liefert nichts |
+| TypeScript, mehrzeilig | gemessen, ohne Befund — bei Umlaut-Namen auf eigenen Zeilen wird die Schlusszeile `} from '…'` gelesen, für `import` und `export`; „die Zeile“ trifft das |
+| CHANGELOG, Plan §1 und Kopf, beide Historien | gelesen, ohne Befund |
+| Bestandssätze zu Import-Formen in Handbuch §6 und `SPEC-EXTRACT-001` | gelesen, kein weiterer Widerspruch |
+
+### Aktualisiertes Verdikt
+
+**Merge-blockierend:** ja — wegen N-1 bis N-3. Offen sind 1 HIGH, 2 MEDIUM, 2 LOW und 1 INFO (F-8, ohne Aktion). Alle betreffen Doku-Sätze, der Code ist unverändert.
+**Neue Finding-Klasse:** Unbelegte Häufigkeitsangabe.

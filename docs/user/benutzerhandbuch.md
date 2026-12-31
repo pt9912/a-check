@@ -682,15 +682,18 @@ markers:
 innerhalb eines Namens, jedes andere Zeichen trifft sich selbst — auch Umlaute (`büro/**`). Trifft ein Glob mit Umlaut
 trotzdem nicht, ist der Name im Dateisystem meist zerlegt gespeichert (`u` und ein eigenes Zeichen für die Punkte, etwa
 aus macOS); a-check gleicht das nicht an. Abhilfe: das Verzeichnis mit zusammengesetztem Zeichen umbenennen. `b*ro/**`
-ordnet zwar die Dateien zu, taugt als Schicht aber nicht als Import-Ziel: Kanten **in** diese Schicht bleiben ungeprüft.
+ordnet zwar die Dateien zu, wird als Schicht aber ohne `target_by_file` nicht als Import-Ziel erkannt: Kanten **in** sie bleiben
+ungeprüft oder fallen an eine Schicht, die das Verzeichnis umschließt.
 
 **Grenze: Namen in Import-Zeilen liest a-check nur in ASCII.** Was in Anführungszeichen steht (Go, C++, TypeScript), wird
 ganz gelesen. Für Namen ohne Anführungszeichen gilt:
 
 - **Kotlin, Java, Rust und Python `import …`:** Der Name endet vor dem ersten anderen Zeichen, `import firma.büro.Akte` wird zu
-  `firma.b`. a-check ordnet den gekürzten Namen zu: Meist bleibt die Kante ungeprüft, sie kann aber auch der falschen
-  Schicht zufallen und einen **falschen Befund** ergeben. Beginnt der Name mit einem solchen Zeichen, wird die Zeile nicht gelesen.
-- **C# und Python `from … import`:** Die ganze Zeile wird nicht gelesen, in C# auch bei einem solchen Alias.
+  `firma.b`. a-check ordnet den gekürzten Namen zu. Liegt `firma` ganz in einer Schicht, stimmt das Ergebnis; sonst kann die Kante
+  ungeprüft bleiben oder der falschen Schicht zufallen und einen **falschen Befund** ergeben. Beginnt der Name mit einem solchen
+  Zeichen, liest a-check das Ziel nicht.
+- **C#:** Steht ein solches Zeichen im Namensraum oder im Alias, wird die Zeile nicht gelesen.
+- **Python `from … import`:** Steht es im Modulpfad hinter `from`, wird die Zeile nicht gelesen; die Namen hinter `import` stören nicht.
 - **Go und TypeScript:** Die Zeile wird nicht gelesen, wenn links vom Ziel ein solcher Name steht (Go-Alias, importierter Name,
   `import maß = require(…)`).
 

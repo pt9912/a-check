@@ -178,10 +178,11 @@ gewählte Backend die Menge der importierten Symbole/Module:
    `exclude` ihn nennt.
 2. Die Datei wird zeilenweise gelesen.
 3. Je Sprache werden konfigurierbare Muster angewandt (Defaults). **Bezeichner** in diesen Mustern bestehen aus
-   ASCII-Buchstaben, Ziffern und `_`; ein Ziel in Anführungszeichen wird ganz gelesen. Bei Kotlin, Java, Rust und Python
+   ASCII-Buchstaben, Ziffern und `_` (in TypeScript auch `$`); ein Ziel in Anführungszeichen wird ganz gelesen. Bei Kotlin, Java, Rust und Python
    `import` endet das Symbol vor dem ersten anderen Zeichen und wird gekürzt aufgelöst (`firma.büro.Akte` → `firma.b`; auch
-   eine falsche Schicht ist möglich); steht es am Anfang, entsteht kein Symbol. Bei C#, Python `from`, einem Go-Alias
-   und den Namen links vom Ziel in TypeScript passt die Zeile dann nicht und liefert nichts
+   eine falsche Schicht ist möglich); steht es am Anfang, entsteht kein Symbol, bei Java `import static` das Symbol `static`.
+   Steht es in einem C#-Namensraum oder -Alias, im Modulpfad von Python `from`, in einem Go-Alias oder in den Namen links vom
+   Ziel in TypeScript, passt die Zeile dann nicht und liefert nichts
    ([AC-QA-02](lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)):
    - **C++:** `#include "…"` / `#include <…>`
    - **Go:** `import "…"` sowie Block-Form `import ( … )`
