@@ -1036,7 +1036,8 @@ die Ausgabe, wie sie war. Zusammenfassung, Hinweise und Exit-Code ändern sich i
   Text-Muster oder einer `shapes`-Anweisung. **`quelle` ist leer**, wenn die Datei in keiner Schicht
   liegt oder der Befund auf die `.a-check.yml` zeigt.
 - **Exit-Code 2** gibt es bei einem unbekannten Regel-, Schicht- oder Rollennamen, bei einer Kennung,
-  die kein String aus Buchstaben, Ziffern und `. _ : / -` ist (`id: 7` braucht Anführungszeichen), und
+  die kein String der richtigen Form ist — zuerst ein Buchstabe (A–Z, a–z) oder eine Ziffer, danach auch
+  `. _ : / -`; `id: 7` braucht Anführungszeichen, ein YAML-Alias (`*name`) zählt nicht als Wert —, und
   bei `from` oder `to` an einer Regel, die diese Schicht nie nennt (`construct-leak` mit `to`). Eine
   Regel, die nicht eingeschaltet ist, und ein Eintrag, den ein früherer verdeckt, sind kein Fehler.
 

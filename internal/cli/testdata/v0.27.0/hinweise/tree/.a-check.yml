@@ -1,0 +1,22 @@
+version: 1
+languages:
+  kotlin: ["**/*.kt"]
+  typescript: ["**/*.ts"]
+layers:
+  domain: {globs: ["domain/**"], role: domain}
+  ports:  {globs: ["app/orders/ports/inbound/**"], role: port}
+  app:    {globs: ["app/orders/**"], role: app}
+  web:    {globs: ["web/**"], role: adapter}
+edges:
+  - {from: app, to: domain}
+tech:
+  - {pattern: "java.sql", adapter: adapters/db}
+forbidden_constructs:
+  ports: ["Impl"]
+constructs:
+  - {pattern: "danger", adapter: adapters/db, strings: ignore}
+implements:
+  - {iface_layer: app, impl_layer: adapter}
+build_edges:
+  dialect: gradle-kotlin
+  files: ["web/build.gradle.kts"]

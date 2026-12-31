@@ -83,11 +83,11 @@ func TestLayerLists(t *testing.T) {
 func TestNewAllowedImports_FailClosed(t *testing.T) {
 	layers := []Layer{{Name: "d"}}
 	for name, raw := range map[string]map[string][]AllowSpec{
-		"Schicht":  {"x": {{Pattern: "a"}}},
-		"leer":     {"d": {}},
-		"Eintrag":  {"d": {{Pattern: ""}}},
-		"Regex":    {"d": {{Pattern: "a(", Regex: true}}},
-		"umhüllt":  {"d": {{Pattern: `\Qa`, Regex: true}}},
+		"Schicht": {"x": {{Pattern: "a"}}},
+		"leer":    {"d": {}},
+		"Eintrag": {"d": {{Pattern: ""}}},
+		"Regex":   {"d": {{Pattern: "a(", Regex: true}}},
+		"umhüllt": {"d": {{Pattern: `\Qa`, Regex: true}}},
 	} {
 		if _, err := NewAllowedImports(raw, layers); err == nil {
 			t.Errorf("%s: Fehler erwartet", name)

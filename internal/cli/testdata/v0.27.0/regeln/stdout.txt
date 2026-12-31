@@ -1,0 +1,24 @@
+.a-check.yml:28: shape-unused: literal: never()
+.a-check.yml:36: root-unmatched: resolution.kotlin: unter dem roots-Eintrag gone liegt keine gescannte Datei
+l.kts:2: shape-unlisted: b()
+loose/A.kt:1: layer-unassigned: Datei liegt in keiner Schicht
+src/app/billing/Bill.kt:3: port-locality: app außerhalb Port-Scope src/app/orders: dev.example.app.orders.ports.Out
+src/app/orders/Place.kt:3: app-impurity: Application importiert dev.example.db.Repo
+src/app/orders/Place.kt:4: app-impurity: Application importiert java.sql.Connection
+src/app/orders/Place.kt:5: lateral-slice: app-Slice importiert fremde Slice dev.example.app.billing.Bill
+src/db/Repo.kt:3: cycle: Zyklus db -> in -> db (db -> in: src/db/Repo.kt:3; in -> db: src/in/Api.kt:3)
+src/db/Repo.kt:3: port-direction-mismatch: db (driven) -> in (inbound): dev.example.in.Api
+src/dom/Order.kt:3: core-impurity: Kern importiert dev.example.app.orders.Place
+src/dom/Order.kt:6: forbidden-construct: verbotenes Konstrukt: Unsafe
+src/extra/E.kt:3: cycle: Zyklus extra -> misc -> extra (extra -> misc: src/extra/E.kt:3; misc -> extra: src/misc/M.kt:3)
+src/in/Api.kt:3: port-impurity: Port importiert dev.example.db.Repo
+src/in/Api.kt:5: port-impurity: verbotenes Konstrukt: Impl
+src/main/Main.kt:3: tech-leak: Tech java.sql außerhalb src/db (composition_root: forbid)
+src/misc/M.kt:4: import-unlisted: Schicht misc erlaubt java.math.BigDecimal nicht (allowed_imports)
+src/web/Page.kt:3: lateral-adapter: Adapter importiert anderen Adapter dev.example.db.Repo
+src/web/Page.kt:4: tech-leak: Tech java.sql außerhalb src/db
+src/web/Page.kt:5: wrong-direction: web -> dom (dev.example.dom.Order)
+src/web/Page.kt:7: implements: Page implementiert dev.example.dom.Order aus dom (web)
+src/web/Page.kt:8: construct-leak: Konstrukt ba[rz] außerhalb src/db, Treffer: bar
+src/web/Page.kt:8: construct-leak: Konstrukt bar außerhalb src/db
+x.kts:1: shape-differs: c() (erwartet: a())

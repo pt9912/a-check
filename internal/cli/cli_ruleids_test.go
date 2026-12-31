@@ -65,6 +65,8 @@ func TestRuleIDs_Table(t *testing.T) {
 		{"21 Rückfall shapes", shapesBlock("", "") + "rule_ids:\n  - {rule: shape-unlisted, id: S}\n", kts, "b()\n", "[id=S quelle=- ziel=-]"},
 		{"22 constructs", hash + "rule_ids:\n  - {rule: construct-leak, id: A}\n", "app/c.go", "package p\n\nvar danger = 1\n", "[id=C-01 quelle=app ziel=-]"},
 		{"Kennung nur an constructs", hash, "app/c.go", "package p\n\nvar danger = 1\n", "[id=C-01 quelle=app ziel=-]"},
+		{"Datei ohne Schicht", "coverage: fail\nrule_ids:\n  - {rule: layer-unassigned, id: A}\n", "loose.go", "package p\n", "[id=A quelle=- ziel=-]"},
+		{"Wurzel ohne Datei", "resolution:\n  go: {mode: fixed-root, package_base: x, roots: [gone], strict: true}\nrule_ids:\n  - {rule: root-unmatched, id: A}\n", "app/a.go", "package p\n", "[id=A quelle=- ziel=-]"},
 		{"25 Rolle ausgeschlossen", "rule_ids:\n  - {rule: core-impurity, from: app, id: A}\n", appLeak, goFile("x/persistence"), "[id=- quelle=app ziel=persistence]"},
 	}
 	for _, c := range cases {
@@ -131,7 +133,8 @@ func TestRuleIDs_ConfigErrors(t *testing.T) {
 		{"leeres from", list(`{from: "", id: A}`), "rule_ids[1]: from muss ein nicht leerer String sein"},
 		{"Zahl als rule", list("{rule: 1, id: A}"), "rule_ids[1]: rule muss ein nicht leerer String sein"},
 		{"Liste als to", list("{to: [app], id: A}"), "rule_ids[1]: to muss ein nicht leerer String sein"},
-		{"Alias", "rule_ids:\n  - {from: &a app, id: A}\n  - {from: *a, id: B}\n", "rule_ids[1]: from muss ein nicht leerer String sein"},
+		{"Alias", "rule_ids:\n  - {from: &a app, id: A}\n  - {from: *a, id: B}\n", "rule_ids[1]: from: der YAML-Alias *a zählt nicht als Wert"},
+		{"Alias als id", "rule_ids:\n  - {from: &k app, id: *k}\n", "rule_ids[0]: id: der YAML-Alias *k zählt nicht als Wert"},
 		{"doppelt", list("{from: app, from: ports, id: A}"), `rule_ids[1]: doppelter Schlüssel "from"`},
 		{"doppelte id", list("{from: app, id: A, id: B}"), `rule_ids[1]: doppelter Schlüssel "id"`},
 		{"unbekannt", list("{from: app, id: A, note: x}"), `rule_ids[1]: unbekannter Schlüssel "note"`},

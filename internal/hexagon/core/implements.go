@@ -205,7 +205,7 @@ func declFindings(m Model, f FileImports, d TypeDecl, idx map[string][]typeEntry
 		}
 		if isIface && entryMatches(m, layer, f.Layer) {
 			out = append(out, Finding{Path: f.Path, Line: d.Line, Rule: "implements",
-				Msg: fmt.Sprintf("%s implementiert %s aus %s (%s)", d.Display, full, layer, f.Layer),
+				Msg:    fmt.Sprintf("%s implementiert %s aus %s (%s)", d.Display, full, layer, f.Layer),
 				Source: f.Layer, Target: layer, Symbol: full})
 		}
 	}

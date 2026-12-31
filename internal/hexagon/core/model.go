@@ -164,9 +164,9 @@ type Construct struct {
 	Pattern               string
 	Zones                 []string
 	ForbidCompositionRoot bool
-	ID                    string            // id of the entry's construct-leak findings (AC-FA-CONF-003); empty without one
-	IgnoreStrings         bool              // strings: ignore — matched against the source with its strings masked (ADR-0053)
-	re                    *regexp.Regexp    // compiled pattern for match: regex; nil ⇒ substring on Pattern
+	ID                    string         // id of the entry's construct-leak findings (AC-FA-CONF-003); empty without one
+	IgnoreStrings         bool           // strings: ignore — matched against the source with its strings masked (ADR-0053)
+	re                    *regexp.Regexp // compiled pattern for match: regex; nil ⇒ substring on Pattern
 }
 
 // Model is the resolved architecture model decoded from `.a-check.yml`.
@@ -235,8 +235,7 @@ func TextModelNotes(files []FileImports, extra ...LimitNote) []LimitNote {
 // Finding is one rule violation. Its fields, in this order, define the TOTAL
 // sort order (SPEC-DET-001): one file line can carry several findings of the
 // SAME rule (two constructs or two forbidden_constructs patterns matching one
-// line), and without the later keys their order would depend on the input
-// ordering (AC-QA-01). The rule fills the fields after Msg where it determines
+// line), and the later keys order them independently of the input (AC-QA-01). The rule fills the fields after Msg where it determines
 // them and leaves them empty otherwise; no output code derives them
 // (ADR-0055 point 1, field table of SPEC-RULE-001).
 type Finding struct {

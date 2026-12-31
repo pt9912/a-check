@@ -27,7 +27,7 @@ func TestCycle_Issue21(t *testing.T) {
 	}
 	got := CycleFindings(m, files, nil)
 	want := []Finding{{Path: "app/Pricing.kt", Line: 3, Rule: "cycle",
-		Msg: "Zyklus app -> billing -> app (app -> billing: app/Pricing.kt:3; billing -> app: billing/Invoice.kt:3)",
+		Msg:    "Zyklus app -> billing -> app (app -> billing: app/Pricing.kt:3; billing -> app: billing/Invoice.kt:3)",
 		Source: "app", Target: "billing"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v\nwant %+v", got, want)

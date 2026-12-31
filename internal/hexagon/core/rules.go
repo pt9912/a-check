@@ -46,7 +46,7 @@ func compositionRootFindings(m Model, f FileImports) []Finding {
 	var fs []Finding
 	for _, imp := range f.Imports {
 		if tech, isTech := matchTech(imp.Symbol, m.Techs); isTech && tech.ForbidCompositionRoot && !tech.inAdapter(f.Path) {
-			fs = append(fs, techLeak(f, imp, tech, " (composition_root: forbid)"))
+			fs = append(fs, techLeak(f, imp, tech, forbidSuffix))
 		}
 	}
 	return append(fs, constructFindings(m, f, true)...)
@@ -56,7 +56,7 @@ func compositionRootFindings(m Model, f FileImports) []Finding {
 // the rule determines one.
 func techLeak(f FileImports, imp Import, tech Tech, suffix string) Finding {
 	return Finding{Path: f.Path, Line: imp.Line, Rule: "tech-leak",
-		Msg: "Tech " + tech.Pattern + " außerhalb " + tech.adapterLabel() + suffix,
+		Msg: tech.leakMsg() + suffix,
 		ID:  tech.ID, Source: f.Layer, Symbol: imp.Symbol, Pattern: tech.Pattern}
 }
 
@@ -363,11 +363,12 @@ func directionMismatch(m Model, srcLayer, tgtLayer string) bool {
 	}
 	return portFor(sd) != td
 }
+
 // sortFindings imposes the TOTAL order of SPEC-DET-001: path, line, rule, msg,
 // then the remaining fields in declaration order. One line can carry several
 // findings of the same rule (two constructs / two forbidden_constructs
-// patterns), and with a non-total key the unstable sort.Slice would order those
-// siblings by chance (AC-QA-01).
+// patterns); the later keys order those siblings independently of the input
+// (AC-QA-01).
 func sortFindings(fs []Finding) {
 	sort.Slice(fs, func(i, j int) bool {
 		if fs[i].Path != fs[j].Path {
@@ -1036,6 +1037,7 @@ func newFileIndex(files []FileImports) fileIndex {
 //     import (`a.b.*` → …/b/) that matches a whole package directory (no single
 //     symbol to pin, so it fails open on a cross-layer split).
 //   - **0:** phantom (nothing real).
+//
 // filterReal keeps the strongest tier present, so a real declaration beats a bare
 // file-name match (the AC3 critical case), which beats a parent-dir-only candidate.
 // A nested-class import resolves one level too deep and stays external (boundary).
@@ -1486,6 +1488,12 @@ func (t Tech) inAdapter(filePath string) bool { return inAnyZone(filePath, t.Ada
 // adapterLabel names all owning adapters in declaration order for the finding
 // message (deterministic, SPEC-RULE-001).
 func (t Tech) adapterLabel() string { return strings.Join(t.Adapters, "|") }
+
+// leakMsg is the message of the finding tech-leak; in a composition root the
+// entry forbids, forbidSuffix follows it.
+func (t Tech) leakMsg() string { return "Tech " + t.Pattern + " außerhalb " + t.adapterLabel() }
+
+const forbidSuffix = " (composition_root: forbid)"
 
 // inZone reports whether the file lies inside ANY of the construct's zones — the
 // same substring-on-path comparison tech uses (AC-FA-RULE-011).

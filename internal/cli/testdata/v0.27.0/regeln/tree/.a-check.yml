@@ -1,0 +1,36 @@
+version: 1
+languages:
+  kotlin: ["**/*.kt"]
+layers:
+  dom:    {globs: ["src/dom/**"], role: domain}
+  slicep: {globs: ["src/app/orders/ports/**"], role: port}
+  app:    {globs: ["src/app/orders/**", "src/app/billing/**"], role: app}
+  in:     {globs: ["src/in/**"], role: port, direction: inbound}
+  web:    {globs: ["src/web/**"], role: adapter, direction: driving}
+  db:     {globs: ["src/db/**"], role: adapter, direction: driven}
+  misc:   {globs: ["src/misc/**"]}
+  extra:  {globs: ["src/extra/**"]}
+edges:
+  - {from: misc, to: extra}
+  - {from: extra, to: misc}
+tech:
+  - {pattern: "java.sql", adapter: src/db, composition_root: forbid}
+composition_root: ["src/main/**"]
+forbidden_constructs:
+  in: ["Impl"]
+  dom: ["Unsafe"]
+allowed_imports:
+  misc: ["java.util."]
+constructs:
+  - {pattern: "ba[rz]", adapter: src/db, match: regex}
+  - {pattern: "bar", adapter: src/db}
+shapes:
+  - {files: ["l.kts"], dialect: kotlin, mode: allow-statements, unused: fail, allow: ["a()", "never()"]}
+  - {files: ["l.kts"], dialect: kotlin, mode: allow-statements, allow: ["a()"]}
+  - {files: ["x.kts"], dialect: kotlin, mode: exact, expect: soll/x.kts}
+cycles: fail
+coverage: fail
+implements:
+  - {iface_layer: dom, impl_layer: adapter}
+resolution:
+  kotlin: {mode: fixed-root, package_base: dev.example, roots: ["src", "gone"], strict: true}

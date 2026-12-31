@@ -1,0 +1,20 @@
+app-impurity: 2
+construct-leak: 2
+core-impurity: 1
+cycle: 2
+forbidden-construct: 1
+implements: 1
+import-unlisted: 1
+lateral-adapter: 1
+lateral-slice: 1
+layer-unassigned: 1
+port-direction-mismatch: 1
+port-impurity: 2
+port-locality: 1
+root-unmatched: 1
+shape-differs: 1
+shape-unlisted: 1
+shape-unused: 1
+tech-leak: 2
+wrong-direction: 1
+gesamt: 24 Befund(e)

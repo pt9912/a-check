@@ -129,12 +129,12 @@ type yamlConfig struct {
 	Markers         *yamlMarkers              `yaml:"markers"`
 	Forbidden       map[string][]string       `yaml:"forbidden_constructs"`
 	Resolution      map[string]yamlResolution `yaml:"resolution"`
-	Exclude         []string                  `yaml:"exclude"` // Scan-Scope (ADR-0018)
-	Shapes          []yamlShape               `yaml:"shapes"`  // Sollform je Datei (ADR-0041)
-	BuildEdges      *yamlBuildEdges           `yaml:"build_edges"` // Kanten aus Build-Dateien (ADR-0046)
+	Exclude         []string                  `yaml:"exclude"`         // Scan-Scope (ADR-0018)
+	Shapes          []yamlShape               `yaml:"shapes"`          // Sollform je Datei (ADR-0041)
+	BuildEdges      *yamlBuildEdges           `yaml:"build_edges"`     // Kanten aus Build-Dateien (ADR-0046)
 	AllowedImports  map[string][]yaml.Node    `yaml:"allowed_imports"` // erlaubte fremde Importe je Schicht (ADR-0049)
-	Cycles          yaml.Node                 `yaml:"cycles"`      // Zyklen zwischen Schichten (ADR-0048); roh, damit leer und null von fehlend unterscheidbar sind
-	Coverage        yaml.Node                 `yaml:"coverage"`    // Abdeckung als Befund (ADR-0052); roh wie cycles
+	Cycles          yaml.Node                 `yaml:"cycles"`          // Zyklen zwischen Schichten (ADR-0048); roh, damit leer und null von fehlend unterscheidbar sind
+	Coverage        yaml.Node                 `yaml:"coverage"`        // Abdeckung als Befund (ADR-0052); roh wie cycles
 	QualifiedNames  yaml.Node                 `yaml:"qualified_names"` // voll qualifizierte Namen als Kanten (ADR-0050); roh wie cycles
 	Implements      yaml.Node                 `yaml:"implements"`      // Herkunft implementierter Schnittstellen (ADR-0050); roh, damit eine leere Liste ein Fehler ist
 	RuleIDs         yaml.Node                 `yaml:"rule_ids"`        // Kennungen je Befund (ADR-0055); roh, damit leer und null ein Fehler sind
@@ -178,6 +178,9 @@ func decodeID(n yaml.Node) (string, error) {
 }
 
 func idValue(n *yaml.Node) (string, error) {
+	if n.Kind == yaml.AliasNode {
+		return "", fmt.Errorf("id: der YAML-Alias *%s zählt nicht als Wert, den String ausschreiben", n.Value)
+	}
 	if n.Kind != yaml.ScalarNode || n.Tag != "!!str" || !core.ValidID(n.Value) {
 		return "", fmt.Errorf("id %q ungültig (String der Form [A-Za-z0-9][A-Za-z0-9._:/-]*)", n.Value)
 	}
@@ -208,6 +211,20 @@ func decodeRuleIDs(m *core.Model, n yaml.Node, path string) error {
 	return nil
 }
 
+// ruleIDValue reads one value of a rule_ids entry: id in its own form, the
+// other keys as a non-empty string; an alias is no value.
+func ruleIDValue(key string, v *yaml.Node) (string, error) {
+	switch {
+	case key == "id":
+		return idValue(v)
+	case v.Kind == yaml.AliasNode:
+		return "", fmt.Errorf("%s: der YAML-Alias *%s zählt nicht als Wert, den String ausschreiben", key, v.Value)
+	case v.Kind != yaml.ScalarNode || v.Tag != "!!str" || v.Value == "":
+		return "", fmt.Errorf("%s muss ein nicht leerer String sein", key)
+	}
+	return v.Value, nil
+}
+
 // decodeRuleID decodes one rule_ids entry strictly by hand, like
 // decodeImplementsEntry: yaml.Node.Decode does not inherit KnownFields.
 func decodeRuleID(c *yaml.Node) (core.RuleID, error) {
@@ -224,17 +241,12 @@ func decodeRuleID(c *yaml.Node) (core.RuleID, error) {
 			return e, fmt.Errorf("unbekannter Schlüssel %q", k)
 		case *dst != "":
 			return e, fmt.Errorf("doppelter Schlüssel %q", k)
-		case k == "id":
-			id, err := idValue(v)
-			if err != nil {
-				return e, err
-			}
-			*dst = id
-		case v.Kind != yaml.ScalarNode || v.Tag != "!!str" || v.Value == "":
-			return e, fmt.Errorf("%s muss ein nicht leerer String sein", k)
-		default:
-			*dst = v.Value
 		}
+		val, err := ruleIDValue(k, v)
+		if err != nil {
+			return e, err
+		}
+		*dst = val
 	}
 	if e.ID == "" {
 		return e, fmt.Errorf("id fehlt")
@@ -842,7 +854,7 @@ func decodeLayers(node yaml.Node, path string) ([]core.Layer, error) {
 // decodedLayer is what a layers entry yields: its globs, the explicit role, the
 // optional direction and the acknowledgement reason (AC-FA-CONF-002; empty = none).
 type decodedLayer struct {
-	globs               []string
+	globs                []string
 	role, direction, ack string
 }
 
@@ -1001,7 +1013,6 @@ func dirVocabList(role string) string {
 func validRole(r string) bool {
 	return r == "" || r == "domain" || r == "app" || r == "port" || r == "adapter"
 }
-
 
 func sortedKeys[V any](m map[string]V) []string {
 	ks := make([]string, 0, len(m))

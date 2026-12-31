@@ -1,0 +1,26 @@
+construct-leak: 1
+core-impurity: 1
+port-impurity: 1
+tech-leak: 1
+gesamt: 4 Befund(e)
+Hinweis: 1 gescannte Datei(en) liegen in keiner Schicht und bleiben ungeprüft:
+  loose/A.kt
+  Abhilfe: Schicht in layers deklarieren oder Datei in exclude aufnehmen.
+Hinweis: 1 Import-Zeile(n) unterliegen einer Heuristik-Grenze und bleiben unbeurteilt:
+  web/page.ts:1: relativer Pfad, den der Auflösungs-Modus "path" nicht auflöst
+  Abhilfe: Schreibweise ändern, resolution-Modus anpassen oder die Grenze bewusst hinnehmen.
+Hinweis: 1 Stelle(n) des Kotlin-Textmodells bleiben unbeurteilt:
+  web/Page.kt:5: Schnittstelle mehrdeutig (dev.example.Clock)
+  Abhilfe: Namen auf einer Zeile schreiben, Schnittstellen eindeutig benennen oder die Grenze bewusst hinnehmen.
+Hinweis: 1 Zeile(n) mit Treffern von strings: ignore stehen in Dateien, deren Zeichenketten a-check nicht ausblendet:
+  web/page.ts:2: Zeichenketten in typescript nicht erkannt
+  Abhilfe: strings: ignore blendet nur Zeichenketten in zerlegbaren Kotlin- und Go-Dateien aus.
+Hinweis: 1 Build-Abhängigkeit(en) bleiben unbeurteilt:
+  web/build.gradle.kts:2: Versionskatalog (libs.…)
+  Abhilfe: modules ergänzen, Form ändern oder die Grenze bewusst hinnehmen — was ein Plugin oder ein Konventions-Plugin als Abhängigkeit einträgt, sieht a-check nicht.
+Hinweis: Schicht domain: 1 Datei(en), 0 von 1 Import-Symbolen lösen auf eine Schicht auf
+Hinweis: Schicht web: 2 Datei(en), 0 von 2 Import-Symbolen lösen auf eine Schicht auf
+  Abhilfe: layers-Globs gegen die echten Import-Pfade prüfen oder resolution konfigurieren.
+Hinweis: 1 Port-Glob(s) erreichen den App-Baum nicht — port-locality bleibt dafür ungeprueft:
+  app/orders/ports/inbound/** -> Scope app/orders/ports (Ursache: direction)
+  Abhilfe bei Ursache direction: Port-Glob auf den Port-Ordner schneiden (…/ports/**) oder der Schicht ihre direction geben — sie muss dem letzten Segment des Globs entsprechen.

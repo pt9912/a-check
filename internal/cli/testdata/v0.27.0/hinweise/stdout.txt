@@ -1,0 +1,4 @@
+app/orders/ports/inbound/In.kt:3: port-impurity: verbotenes Konstrukt: Impl
+domain/Order.kt:3: core-impurity: Kern importiert java.sql.Connection
+web/Page.kt:3: tech-leak: Tech java.sql außerhalb adapters/db
+web/page.ts:2: construct-leak: Konstrukt danger außerhalb adapters/db

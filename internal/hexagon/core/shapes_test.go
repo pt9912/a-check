@@ -18,15 +18,21 @@ func mustShape(t *testing.T, allow ...ShapeAllowSpec) Shape {
 func TestNewShapeFailClosed(t *testing.T) {
 	ok := []ShapeAllowSpec{{Pattern: "a()"}}
 	cases := map[string]func() error{
-		"leeres files":        func() error { _, e := NewShape(nil, "kotlin", "allow-statements", ok, "", ""); return e },
-		"leerer glob":         func() error { _, e := NewShape([]string{""}, "kotlin", "allow-statements", ok, "", ""); return e },
-		"absoluter glob":      func() error { _, e := NewShape([]string{"/etc/x"}, "kotlin", "allow-statements", ok, "", ""); return e },
-		"glob aus der wurzel": func() error { _, e := NewShape([]string{"a/../../x"}, "kotlin", "allow-statements", ok, "", ""); return e },
-		"dialect fehlt":       func() error { _, e := NewShape([]string{"x"}, "", "allow-statements", ok, "", ""); return e },
-		"mode unbekannt":      func() error { _, e := NewShape([]string{"x"}, "kotlin", "deny", ok, "", ""); return e },
-		"allow leer":          func() error { _, e := NewShape([]string{"x"}, "kotlin", "allow-statements", nil, "", ""); return e },
-		"expect bei allow":    func() error { _, e := NewShape([]string{"x"}, "kotlin", "allow-statements", ok, "", "s.kts"); return e },
-		"leeres pattern":      func() error { _, e := NewShape([]string{"x"}, "kotlin", "allow-statements", []ShapeAllowSpec{{}}, "", ""); return e },
+		"leeres files":   func() error { _, e := NewShape(nil, "kotlin", "allow-statements", ok, "", ""); return e },
+		"leerer glob":    func() error { _, e := NewShape([]string{""}, "kotlin", "allow-statements", ok, "", ""); return e },
+		"absoluter glob": func() error { _, e := NewShape([]string{"/etc/x"}, "kotlin", "allow-statements", ok, "", ""); return e },
+		"glob aus der wurzel": func() error {
+			_, e := NewShape([]string{"a/../../x"}, "kotlin", "allow-statements", ok, "", "")
+			return e
+		},
+		"dialect fehlt":    func() error { _, e := NewShape([]string{"x"}, "", "allow-statements", ok, "", ""); return e },
+		"mode unbekannt":   func() error { _, e := NewShape([]string{"x"}, "kotlin", "deny", ok, "", ""); return e },
+		"allow leer":       func() error { _, e := NewShape([]string{"x"}, "kotlin", "allow-statements", nil, "", ""); return e },
+		"expect bei allow": func() error { _, e := NewShape([]string{"x"}, "kotlin", "allow-statements", ok, "", "s.kts"); return e },
+		"leeres pattern": func() error {
+			_, e := NewShape([]string{"x"}, "kotlin", "allow-statements", []ShapeAllowSpec{{}}, "", "")
+			return e
+		},
 		"match unbekannt": func() error {
 			_, e := NewShape([]string{"x"}, "kotlin", "allow-statements", []ShapeAllowSpec{{Pattern: "a", Match: "substring"}}, "", "")
 			return e
@@ -209,10 +215,10 @@ func TestEvaluateShapesUnused(t *testing.T) {
 func TestNewShapeExactFailClosed(t *testing.T) {
 	ok := []ShapeAllowSpec{{Pattern: "a()"}}
 	for name, f := range map[string]func() error{
-		"expect fehlt":   func() error { _, e := NewShape([]string{"x"}, "kotlin", "exact", nil, "", ""); return e },
-		"allow bei exact": func() error { _, e := NewShape([]string{"x"}, "kotlin", "exact", ok, "", "s"); return e },
+		"expect fehlt":     func() error { _, e := NewShape([]string{"x"}, "kotlin", "exact", nil, "", ""); return e },
+		"allow bei exact":  func() error { _, e := NewShape([]string{"x"}, "kotlin", "exact", ok, "", "s"); return e },
 		"unused bei exact": func() error { _, e := NewShape([]string{"x"}, "kotlin", "exact", nil, "fail", "s"); return e },
-		"expect hinaus":  func() error { _, e := NewShape([]string{"x"}, "kotlin", "exact", nil, "", "../s"); return e },
+		"expect hinaus":    func() error { _, e := NewShape([]string{"x"}, "kotlin", "exact", nil, "", "../s"); return e },
 	} {
 		if f() == nil {
 			t.Errorf("%s: Fehler erwartet", name)
@@ -252,7 +258,7 @@ func TestOneLineInjective(t *testing.T) {
 		`a\nb`:   `a\\nb`,
 		"a\r\nb": `a\r\nb`,
 		`a\b`:    `a\\b`,
-		"plain": "plain",
+		"plain":  "plain",
 	}
 	seen := map[string]string{}
 	for in, want := range cases {
