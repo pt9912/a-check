@@ -64,7 +64,8 @@ Erfolgsmeldung ohne lauffähigen Beleg (Baseline-Regelwerk `modul-09-implementie
 - **Hermetisch laufen lassen:** Der Scan braucht kein Netz (`--network none`), liest nur und
   schreibt nie in das geprüfte Repository.
 - **Den Graphen sehen** statt einer Liste — `--print-graph` zeichnet die Schicht-Kanten.
-- **Die CI füttern** — `--format json` oder `--format junit` schreibt den Bericht als ein Dokument.
+- **Die CI füttern** — `--format json` oder `--format junit` schreibt den Bericht als ein Dokument
+  (im Release nach `v0.27.0`).
 - **Zwei echte Konsumenten** fahren ihn heute: `b-cad` (C++) und `belief-agent` (Kotlin/KMP).
 
 Was noch **nicht** da ist, steht dort, wo es hingehört: offene Anforderungen im

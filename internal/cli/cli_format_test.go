@@ -167,28 +167,36 @@ func TestFormat_SameLine(t *testing.T) {
 }
 
 // TestFormat_ForeignText — rows 14 and 27: markup, quotes, a control character,
-// a backslash and a byte that is no UTF-8 keep both documents readable.
+// a backslash and a byte that is no UTF-8 keep both documents readable — in the
+// hit, in the path of a finding and in the path of a notice.
 func TestFormat_ForeignText(t *testing.T) {
 	cfgText := idCfg + "constructs:\n  - {pattern: \"BEGIN.*END\", adapter: persistence, match: regex}\n"
-	tree := map[string]string{"app/a.go": "package p\n\nvar x = `BEGIN<&>\"'\\\t\x1b\xffEND`\n"}
+	file := "app/a&<b\"\r\nc.go"
+	tree := map[string]string{file: "package p\n\nvar x = `BEGIN<&>\"'\\\t\x1b\xffEND`\n", "c&d<e.go": "package p\n"}
 
 	_, out := runForm(t, "json", cfgText, tree)
 	if !strings.Contains(out, `"match": "BEGIN<&>\"'\\\t\u001b`) {
 		t.Errorf("Treffer nicht roh maskiert:\n%s", out)
 	}
 	got := readJSON(t, out).Findings[0]
-	if got["match"] != "BEGIN<&>\"'\\\t\x1b\uFFFDEND" || got["pattern"] != "BEGIN.*END" {
-		t.Errorf("match %q, pattern %q", got["match"], got["pattern"])
+	if got["match"] != "BEGIN<&>\"'\\\t\x1b\uFFFDEND" || got["pattern"] != "BEGIN.*END" || got["file"] != file {
+		t.Errorf("match %q, pattern %q, file %q", got["match"], got["pattern"], got["file"])
 	}
 
 	_, out = runForm(t, "junit", cfgText, tree)
-	f := readJUnit(t, out).Suites[0].Cases[1]
+	cases := readJUnit(t, out).Suites[0].Cases
+	f := cases[1]
 	want := "Konstrukt BEGIN.*END außerhalb persistence, Treffer: BEGIN<&>\"'\\\\\t\uFFFD\uFFFDEND"
-	if f.Failure == nil || f.Failure.Message != want || f.Failure.Text != "app/a.go:3: construct-leak: "+want || f.Name != "app/a.go:3: "+want {
+	if f.Failure == nil || f.Failure.Message != want || f.Failure.Text != file+":3: construct-leak: "+want || f.Name != file+":3: "+want || f.File != file {
 		t.Errorf("got  %+v\nwant %q", f, want)
 	}
-	if !strings.Contains(out, "&#x9;") {
-		t.Errorf("Tab im Attribut nicht als Zeichenreferenz:\n%s", out)
+	if !strings.HasSuffix(*cases[0].SystemOut, "{\"kind\":\"coverage\",\"file\":\"c&d<e.go\"}\n") {
+		t.Errorf("system-out %q", *cases[0].SystemOut)
+	}
+	for _, attr := range []string{`file="app/a&amp;&lt;b&#34;&#xD;&#xA;c.go"`, "\\&#x9;"} {
+		if !strings.Contains(out, attr) {
+			t.Errorf("%s fehlt:\n%s", attr, out)
+		}
 	}
 }
 
@@ -295,8 +303,9 @@ func TestFormat_FormsAgree(t *testing.T) {
 	}
 }
 
-// TestFormat_Notices — row 28: every kind with exactly its fields, in the order
-// of the text form; the Scan case carries the same objects.
+// TestFormat_Notices — row 28: the seven notices of the text form with exactly
+// their fields, in its order; the Scan case carries the same objects. The two
+// acknowledgement kinds are in TestFormat_PortScopeAcks.
 func TestFormat_Notices(t *testing.T) {
 	tree := filepath.Join("testdata", "v0.27.0", "hinweise", "tree")
 	var out, errb bytes.Buffer
@@ -332,6 +341,53 @@ func TestFormat_Notices(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("system-out %v", got)
+	}
+}
+
+// TestFormat_Uncapped — each notice the text form caps at ten is complete in the
+// document: twelve entries per kind.
+func TestFormat_Uncapped(t *testing.T) {
+	const n = 12
+	tree := map[string]string{"domain/Order.kt": "package dev.example\n\ninterface Clock\n", "app/orders/Clock.kt": "package dev.example\n\ninterface Clock\n"}
+	globs := make([]string, n)
+	for i := range n {
+		globs[i] = fmt.Sprintf(`"app/orders/s%02d/ports/inbound/**"`, i)
+		tree[fmt.Sprintf("loose/f%02d.kt", i)] = "package dev.example\n"
+		tree[fmt.Sprintf("web/p%02d.kt", i)] = "package dev.example\n\nclass Page : Clock\n"
+		tree[fmt.Sprintf("web/p%02d.ts", i)] = "import { a } from \"./a\";\nconst s = \"danger\";\n"
+		tree[fmt.Sprintf("web/m%02d/build.gradle.kts", i)] = "dependencies {\n    implementation(libs.sql)\n}\n"
+	}
+	cfgText := `version: 1
+languages:
+  kotlin: ["**/*.kt"]
+  typescript: ["**/*.ts"]
+layers:
+  domain: {globs: ["domain/**"], role: domain}
+  ports:  {globs: [` + strings.Join(globs, ", ") + `], role: port}
+  app:    {globs: ["app/orders/**"], role: app}
+  web:    {globs: ["web/**"], role: adapter}
+edges:
+  - {from: app, to: domain}
+constructs:
+  - {pattern: "danger", adapter: adapters/db, strings: ignore}
+implements:
+  - {iface_layer: app, impl_layer: adapter}
+build_edges:
+  dialect: gradle-kotlin
+  files: ["web/*/build.gradle.kts"]
+`
+	_, out := runForm(t, "json", cfgText, tree)
+	got := map[any]int{}
+	for _, e := range readJSON(t, out).Notices {
+		got[e["kind"]]++
+	}
+	for _, kind := range []string{"coverage", "heuristic-limit", "text-model", "strings", "build", "port-scope"} {
+		if got[kind] != n {
+			t.Errorf("%s: %d Einträge, want %d", kind, got[kind], n)
+		}
+	}
+	if _, _, errs := runCycles(t, cfgText, tree); strings.Count(errs, "… und 2 weitere") != 6 {
+		t.Errorf("der Klartext kürzt alle sechs:\n%s", errs)
 	}
 }
 
@@ -381,7 +437,8 @@ func TestFormat_NoticeConditions(t *testing.T) {
 
 // TestFormat_Scanned — row 29 with the conditions of the count: files outside
 // every layer and in composition_root do not count, an ignored symbol neither;
-// a project edge without a module is a notice and no dependency.
+// a project edge without a module is a notice and no dependency; a module
+// outside every layer is a dependency that does not resolve.
 func TestFormat_Scanned(t *testing.T) {
 	cfgText := `version: 1
 languages:
@@ -401,16 +458,16 @@ build_edges:
   dialect: gradle-kotlin
   files: ["**/build.gradle.kts"]
 `
-	gradle := "dependencies {\n    implementation(project(\":web\"))\n    implementation(project(\":nix\"))\n    implementation(\"org.example:lib:1.0\")\n}\n"
+	gradle := "dependencies {\n    implementation(project(\":web\"))\n    implementation(project(\":nix\"))\n    implementation(project(\":tools\"))\n    implementation(\"org.example:lib:1.0\")\n}\n"
 	kt := "package p\n\nimport persistence.Repo\nimport java.util.UUID\nimport ignoriert.X\n"
 	_, out := runForm(t, "json", cfgText, map[string]string{
 		"app/build.gradle.kts": gradle, "app/A.kt": kt, "app/main/M.kt": kt, "loose/L.kt": kt,
 		"app/root/build.gradle.kts": gradle, "loose/build.gradle.kts": gradle,
-		"web/build.gradle.kts": "plugins {}\n", "persistence/Repo.kt": "package persistence\n",
+		"web/build.gradle.kts": "plugins {}\n", "tools/build.gradle.kts": "plugins {}\n", "persistence/Repo.kt": "package persistence\n",
 	})
 	d := readJSON(t, out)
 	want := map[string]int{"files": 4, "layers": 3, "imports": 2, "resolved_imports": 1,
-		"build_files": 4, "build_dependencies": 2, "resolved_build_dependencies": 1}
+		"build_files": 5, "build_dependencies": 3, "resolved_build_dependencies": 1}
 	if !reflect.DeepEqual(d.Scanned, want) {
 		t.Errorf("got  %v\nwant %v", d.Scanned, want)
 	}

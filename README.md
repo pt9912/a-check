@@ -64,7 +64,8 @@ without a runnable proof (baseline rulebook `modul-09-implementierung.md`).
 - **Run it hermetically:** the scan needs no network (`--network none`), reads only, and never
   writes into the repository it checks.
 - **See the graph** instead of a list — `--print-graph` renders the layer edges.
-- **Feed your CI** — `--format json` or `--format junit` writes the report as one document.
+- **Feed your CI** — `--format json` or `--format junit` writes the report as one document
+  (in the release after `v0.27.0`).
 - **Two real consumers** run it today: `b-cad` (C++) and `belief-agent` (Kotlin/KMP).
 
 What is *not* there yet is named where it belongs: open requirements live in

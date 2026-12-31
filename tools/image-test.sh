@@ -18,7 +18,9 @@
 #                 nativ == Container byte-identisch (AC-QA-01/AC-QA-02).
 #   (5) Formate:  dieselbe Fixture mit `--format json` und `--format junit` →
 #                 ein Dokument auf stdout, stderr leer, Exit 1, nativ ==
-#                 Container; hinter dem Pfad Exit 2 (AC-FA-CLI-005).
+#                 Container; hinter dem Pfad Exit 2 (AC-FA-CLI-005). Mit python3
+#                 auf dem Host liest Expat das XML und json das JSON; fehlt es,
+#                 steht eine WARNUNG.
 #
 # „Nativ" in einem Docker-only-Repo: das statische Binary wird aus dem Image
 # extrahiert (docker cp) und direkt ausgeführt — kein Host-Go (AGENTS §3.1).
@@ -203,6 +205,26 @@ for form in json junit; do
     junit) grep -qF '<testsuites name="a-check" tests="2" failures="1">' "$WORK/fo.c.out" && grep -qF '<failure type="core-impurity"' "$WORK/fo.c.out" || fail "--format junit: Kopf oder Befund fehlt" ;;
   esac
 done
+# Unabhängiger Leser (ADR-0055): fremder Text im Pfad eines Befunds und eines Hinweises.
+if command -v python3 >/dev/null; then
+  cp -r "$WORK/fix" "$WORK/fremd"
+  cp "$WORK/fix/internal/core/x.go" "$WORK/fremd/internal/core/a&<b>\".go"
+  printf 'package p\n' >"$WORK/fremd/c&d<e.go"
+  for form in json junit; do
+    "$WORK/a-check" --format "$form" "$WORK/fremd" >"$WORK/fremd.$form" || [ $? -eq 1 ] || fail "--format $form mit fremdem Text: kein Exit 1"
+  done
+  python3 -I -c '
+import json, sys, xml.etree.ElementTree as E
+j = json.load(open(sys.argv[1], encoding="utf-8")); s = E.parse(sys.argv[2]).getroot()
+cases = s.findall("testsuite/testcase"); files = [f["file"] for f in j["findings"]]
+lines = [json.loads(l) for l in cases[0].find("system-out").text.splitlines()]
+assert files == [c.get("file") for c in cases[1:]] and "internal/core/a&<b>\".go" in files, files
+assert lines == [{"scanned": j["scanned"]}] + j["notices"] and {"kind": "coverage", "file": "c&d<e.go"} in lines, lines
+' "$WORK/fremd.json" "$WORK/fremd.junit" || fail "--format: ein unabhängiger Leser liest JSON und JUnit nicht gleich (ADR-0055)"
+  echo "image-test: (5) unabhängiger Leser — JSON und JUnit gültig, dieselben Befunde und Hinweise"
+else
+  echo "image-test: WARNUNG — python3 fehlt, JSON und JUnit nicht unabhängig gelesen" >&2
+fi
 fo_p=0; docker run --rm --network none -v "$WORK/fix":/src:ro "$IMG" /src --format json >"$WORK/fo.p.out" 2>/dev/null || fo_p=$?
 [ "$fo_p" -eq 2 ] && [ ! -s "$WORK/fo.p.out" ] || fail "--format hinter dem Pfad: Exit $fo_p, want 2 und leeres stdout"
 echo "image-test: (5) AC-FA-CLI-005 — --format json|junit nativ == Container, stderr leer, Exit 1; hinter dem Pfad Exit 2"

@@ -113,6 +113,9 @@ Das mitgelieferte `a-check.mk` läuft unter beiden unverändert: es ruft `$(DOCK
 
 ### Das Ergebnis verstehen
 
+Dieser Abschnitt beschreibt die Klartext-Ausgabe. Mit `--format json` oder `--format junit` stehen Befunde und
+Hinweise ungekürzt in **einem** Dokument auf stdout (Abschnitt 3.8).
+
 - **Exit-Code 0** — keine Verstöße. Die Standardausgabe (stdout) bleibt leer;
   auf der Fehlerausgabe (stderr) steht die Zusammenfassung `gesamt: 0 Befund(e)`.
 - **Exit-Code 1** — mindestens ein Befund. Jeder Befund steht auf stdout als
@@ -608,7 +611,7 @@ Image wie oben direkt auf.
 
 | Schlüssel | Inhalt |
 |---|---|
-| `schema` | `a-check-report/1`. Die Zahl steigt, wenn ein Feld entfällt, umbenannt wird oder seine Bedeutung ändert; neue Felder können jederzeit hinzukommen |
+| `schema` | `a-check-report/1`. Die Zahl steigt, wenn ein Feld entfällt, umbenannt wird oder seine Bedeutung ändert; neue Felder, neue `kind`-Werte und neue Regelnamen können jederzeit hinzukommen |
 | `exit_code` | `0` oder `1` |
 | `scanned` | was geprüft wurde: `files`, `layers`, `imports`, `resolved_imports` (davon auf eine Schicht aufgelöst), `build_files`, `build_dependencies`, `resolved_build_dependencies` |
 | `summary` | `total` und je Regel mit Befund die Anzahl |
@@ -621,8 +624,13 @@ Image wie oben direkt auf.
 jq -r '.findings[] | [.id, .source_layer, .target_layer, "\(.file):\(.line)"] | @tsv' a-check.json
 ```
 
-**Ein grüner Bericht über nichts** ist an `scanned` erkennbar: Bei `imports` über null und `resolved_imports`
-gleich null hat a-check keine Import-Kante geprüft; der Hinweis `resolution` in `notices` nennt die Schichten.
+**Ein grüner Bericht über nichts** ist an `scanned` erkennbar:
+
+- `files` gleich null: Kein Glob unter `languages` trifft eine Datei.
+- `imports` gleich null: In den Schichten steht kein Import. Nennt `notices` zugleich viele Dateien als
+  `coverage`, treffen die `layers`-Globs den Quellbaum nicht.
+- `imports` über null und `resolved_imports` gleich null: Kein Import führt auf eine Schicht; der Hinweis
+  `resolution` nennt die Schichten.
 
 **JUnit XML.** Eine `testsuite` namens `a-check`. Der erste Testfall `Scan` ist immer bestanden und trägt in
 `system-out` die Prüfmenge und die Hinweise, je Zeile ein JSON-Objekt. Danach folgt je Befund ein
