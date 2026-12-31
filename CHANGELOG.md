@@ -14,6 +14,10 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
   treffen kann. Welche Dateien sie findet, ändert sich nicht. Kann ein Glob in einem unlesbaren Ordner treffen (etwa
   `**/build.gradle.kts`), bleibt es bei Exit 2, auch bei `exclude`;
   das Handbuch nennt die Grenze und die Abhilfe.
+- **Globs mit Umlauten und anderen Nicht-ASCII-Zeichen treffen** ([AC-FA-CONF-001](spec/lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml),
+  slice-253): Ein Glob wie `für/**` traf nie, in keinem Block. Wer solche Globs schon eingetragen hat, sieht nach dem
+  Update ihre Wirkung zum ersten Mal: Schichten, `languages` und `shapes` können neue Befunde melden, `exclude`, `composition_root` und
+  `exceptions` nehmen welche weg.
 
 ## [0.29.0] - 2026-12-31
 

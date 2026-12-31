@@ -29,7 +29,8 @@ dann `für/a/a.go`.
 
 - **Unicode-Normalisierung** (`ü` als ein Zeichen gegen `u` mit Kombinationszeichen, wie es macOS teils speichert). *Bestand bleibt
   bewusst stehen:* Ein Glob vergleicht Zeichen; eine Angleichung wäre eine neue Regel. Die Spezifikation nennt die Grenze.
-- **Welche Namen die Sprach-Backends als Import lesen.** *Ein anderer Vorgang:* Das entscheiden die Import-Muster je Sprache, nicht die Glob-Übersetzung.
+- **Welche Namen die Sprach-Backends als Import lesen.** *Ein anderer Vorgang:* Das entscheiden die Import-Muster je Sprache, nicht die
+  Glob-Übersetzung. Fünf Muster lesen nur ASCII-Namen; das Handbuch nennt die Grenze.
 - **`ignore_configurations`.** *Bestand bleibt bewusst stehen:* Es nutzt eine andere Glob-Funktion, die Zeichen richtig vergleicht.
 
 ## 1.1 Messung

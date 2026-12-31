@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"unicode/utf8"
 )
 
 // Evaluate runs the hexagon rules (SPEC-RULE-001) on the extracted files
@@ -1623,6 +1624,10 @@ func matchesAny(path string, globs []string) bool {
 	return false
 }
 
+// globToRegexp translates a glob character by character: "**" spans directories,
+// "*" any run and "?" one character within a segment, every other character
+// matches itself. An invalid UTF-8 byte reads as U+FFFD, in the glob as in the
+// path; the translation always compiles.
 func globToRegexp(glob string) *regexp.Regexp {
 	var b strings.Builder
 	b.WriteString("^")
@@ -1639,7 +1644,9 @@ func globToRegexp(glob string) *regexp.Regexp {
 		case c == '?':
 			b.WriteString("[^/]")
 		default:
-			b.WriteString(regexp.QuoteMeta(string(c)))
+			r, size := utf8.DecodeRuneInString(glob[i:])
+			b.WriteString(regexp.QuoteMeta(string(r)))
+			i += size - 1
 		}
 	}
 	b.WriteString("$")

@@ -1,6 +1,6 @@
 # Spezifikation — a-check
 
-**Version:** 0.54.2
+**Version:** 0.54.3
 
 **Status:** Draft
 
@@ -101,6 +101,11 @@ resolution:                     # Symbol→Layer-Auflösung je Sprache (optional
   typescript: {mode: relative}                  # datei-relativ (./x, ../y)
 ```
 
+- **Globs** in `languages`, `layers`, `composition_root`, `exclude`, `exceptions.scope`, `shapes.files` und `build_edges.files`
+  gelten dem ganzen Pfad relativ zur Scan-Wurzel: `**` steht für beliebig viele Zeichen auch über `/` hinweg, außer einem Zeilenumbruch (ein `/`
+  direkt dahinter gehört dazu), `*` für beliebig viele und `?` für genau ein Zeichen ohne `/`; jedes andere Zeichen trifft sich
+  selbst, auch außerhalb von ASCII. Verglichen werden Unicode-Codepunkte **ohne Normalisierung**: `ü` als ein Codepunkt trifft
+  nicht `u` mit Kombinationszeichen (U+0308).
 - **Pflichtblöcke:** `version`, `languages`, `layers`, `edges`. Die `languages`-Schlüssel müssen aus
   der Backend-Menge von [SPEC-EXTRACT-001](#spec-extract-001--import-extraktion) stammen; ein
   unbekannter Schlüssel → Exit 2 (die Menge steht **normativ nur** dort, hier bloß verwiesen —
@@ -1207,6 +1212,7 @@ Spec-Straten — welche ADR eine Festlegung schärft, deklariert die ADR aufwär
 | 0.17.0 | 2026-07-05 | `SPEC-CONF-001`: **datei-mengen-bewusste Mehr-Wurzel-Auflösung** (Stufe 2) — `fixed-root` mit ≥ 2 `roots` löst den FQN gegen die real gescannten Dateien auf (endungs-agnostisch, package==directory); Schicht am realen Kandidaten-Pfad, Phantom bleibt extern; der Ladezeit-Guard aus 0.16.0 entfällt. Gleicher FQN real in ≥ 2 Roots + **verschiedene** Schichten → Exit 2 **nach dem Scan** (distinct-layer; `expect`/`actual` same-layer löst sauber). Folgt [`AC-FA-CONF-001`](lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml) 0.17.0. |
 | 0.18.0 | 2026-07-06 | `SPEC-CONF-001`/`SPEC-EXTRACT-001`: **deklarations-bewusste Mehr-Wurzel-Auflösung** (Stufe 3) — bei `fixed-root` mit ≥ 2 `roots` gewinnt für ein deklarations-bewusstes Backend (Kotlin) die **reale Top-Level-Deklaration** über den bloßen Datei-Namens-Match (Evidenz-Rangfolge deklariert > Paketverzeichnis > keine); genau ein deklarierender Root ⇒ eindeutig, ≥ 2 deklarierende Roots verschiedener Schichten ⇒ Exit 2, kein Treffer ⇒ extern (fail-open). `SPEC-EXTRACT-001`: **Kotlin** liefert zusätzlich Top-Level-Deklarationen (`fun`/Extension/`val`/`class`/`object`/`interface`/`typealias`), übrige Backends no-op (leeres Set). Folgt [`AC-FA-CONF-001`](lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml)/[`AC-FA-EXTRACT-001`](lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion) 0.18.0. |
 | 0.19.0 | 2026-07-09 | Neu `SPEC-CLI-002` (Graph-Renderer-Vertrag: Config-Modell→Mermaid **pur**; stabile interne IDs + escaptes Label je nutzergesteuertem Text; Kante je `edges`, abgesetzte `allow`-Kante; Dangling-/Composition-Root-/Adapter-Sink-Sonderknoten; `classDef` je effektiver Rolle via geteiltem Resolver; `direction`-Subgraphs; implizite Regeln als Legende; Escaping-Vertrag; Determinismus-Ordnung; `tech` v1 deferred). `SPEC-CLI-001` um den no-scan-`--print-graph`-Modus präzisiert (load-time/config-validation-Parität inkl. unbekannter Sprache; Restargument nach dem Pfad → Exit 2; **keine** scanzeitige Fehler-Parität). Folgt [`AC-FA-CLI-002`](lastenheft.md#ac-fa-cli-002--architektur-graph-ausgabe) 0.19.0. |
+| 0.54.3 | 2026-12-31 | `SPEC-CONF-001` neuer Punkt *Globs*: was `**`, `*`, `?` und jedes andere Zeichen trifft, auch außerhalb von ASCII, ohne Unicode-Normalisierung. |
 | 0.54.2 | 2026-12-31 | `SPEC-EXTRACT-001` Punkt 1, `SPEC-CONF-001` `exclude`: Die Dateisuche von `shapes` und `build_edges` betritt nur Verzeichnisse, unter denen der `files`-Glob treffen kann; die Beschneidung nach `exclude` gilt nur für den Quelltext-Scan. |
 | 0.54.1 | 2026-12-31 | `SPEC-RULE-001` Absatz *Ausnahmen*: die Grenze nennt zusätzlich `construct-leak` (ein Befund je Eintrag und Zeile) und gleiche Befundzeilen einer Build-Datei; `import-unlisted` und `cycle` werden neben der vorrangigen Regel gemeldet und sind nicht mitgedeckt. |
 | 0.54.0 | 2026-12-31 | **Befristete Ausnahmen:** `SPEC-CONF-001` Block `exceptions` mit Pflichtfeldern und fail-closed-Fällen. `SPEC-RULE-001`: Absatz *Ausnahmen* (treffen, decken, offen), Regeln `exception-expired` und `exception-unused`. `SPEC-CLI-001`: Exit-Code 1 bei offenen Befunden, `--today`, Zusatz und Zählzeile im Klartext, Schlüssel `exceptions` in JSON, `skipped` in JUnit. `SPEC-DET-001`: mit `exceptions` gehört der Stichtag zur Eingabe. Folgt [`AC-FA-CONF-004`](lastenheft.md#ac-fa-conf-004). |
