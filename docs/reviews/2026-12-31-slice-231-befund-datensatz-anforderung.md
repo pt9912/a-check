@@ -116,3 +116,42 @@ unveränderlich ist und `slice-232` die Tabellen als Testtabellen übernimmt. Di
 
 **Übergabe:** Findings gehen an den Implementer; die Finding-Klassen zusätzlich in die Slice-Closure
 §7. Der Report ersetzt keine Verifikation — DoD und Spec prüft der Verifier separat.
+
+## Nachprüfung — 2026-12-31
+
+**Gegenstand:** `74c899b0..b090ca2a`, nur die Korrekturen zu den Findings oben; derselbe Reviewer-Kontext wie
+der Erstlauf. ADR, Lastenheft, Spezifikation und Architektur (0.7.0) gegeneinander gelesen, die Beispielzeilen
+17 bis 29 gegen den Code. Kein neuer Volllauf.
+
+| Finding | Stand | Beleg |
+|---|---|---|
+| F-1 | behoben | Lastenheft, Spezifikation, ADR Punkt 3 und Zeile 17 sagen dasselbe: eine Kennung ändert die Zahl der Befunde nicht |
+| F-2 | behoben | Reihenfolge steht: entdoppeln, dann zuordnen; Zeile 18 trägt den Fall. Neue Lücke der Zeilen 17 und 18: N-1 |
+| F-3 | behoben | `importTarget` und `BuildImports` benannt, Kante ohne Modul zählt nicht; Spezifikation gleich. Zeile 29 an einem gleich gebauten Baum mit `v0.27.0` nachgestellt: die Projektkante auf `web` löst auf (`app-impurity`), `:nix` ist nur ein Hinweis, der externe Import und die Koordinate lösen nicht auf |
+| F-4 | behoben | (a) bis (j) stehen in den Zeilen 19 bis 24 und 26 bis 28; jede ist nach dem Code erreichbar |
+| F-5 | behoben | Zusage auf drei Fehler beschränkt, Rollen-Ausschluss unter „Kein Fehler“ in ADR und Spezifikation, Zeile 25 |
+| F-6 | behoben | `ARC-005`, `ARC-006`, Fehlertabelle und die Konsequenz zum `ReportPort` stimmen mit ADR Punkt 8 überein |
+| F-7 | behoben | Aufteilung und das gemeinte `oneLine` eindeutig |
+| F-8 | behoben | Grenze steht an Punkt 7 |
+| F-9 | behoben | acht Schichten |
+| F-10 | behoben | `id` in den Absätzen zu `tech`, `constructs` und `shapes` |
+| F-12 | behoben | `=false` und Wiederholung festgelegt; Rest siehe N-2 |
+
+F-11 und F-13 bleiben nach Entscheidung des Implementers stehen; beide sind INFO.
+
+**Neue Findings**
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | MEDIUM | „Es bleibt der Befund des **zuerst deklarierten** Eintrags“ ist durch keine Beispielzeile belegt. In Zeile 17 (`S-1` vor `S-2`) und in Zeile 18 (ohne `id` vor `S-2`) ist der zuerst deklarierte zugleich der nach Kennung kleinste. Eine Umsetzung, die mit der verlängerten Totalordnung aus `SPEC-DET-001` (Kennung nach der Meldung) sortiert und dann den ersten Nachbarn behält, besteht beide Zeilen und liefert bei `S-2` vor `S-1` das Falsche. Der Fall liegt nahe: `EvaluateShapes` sortiert heute vor dem Entdoppeln, und zwar mit `sort.Slice`, das gleiche Schlüssel nicht in Eingabe-Reihenfolge hält. | `ADR-0055` Fitness Function; `SPEC-RULE-001`, `SPEC-DET-001` | `docs/plan/adr/0055-befund-als-datensatz.md` Beispielzeilen 17, 18; `spec/spezifikation.md:627-629`; `internal/hexagon/core/rules.go` (`sortFindings`) | ja — die genannte Mutation | Bedingung ohne Mutation |
+| N-2 | INFO | `--format xml --format json` ist zweideutig: „ein anderer Wert“ ist Exit 2, „gilt der letzte Wert“ macht den Aufruf gültig. | `SPEC-CLI-001` | `spec/spezifikation.md:795-800` | ja — der Aufruf | Eingabeform im Vertrag nicht benannt |
+
+**Vorschlag zu N-1** (unverbindlich): in Zeile 17 die Kennungen tauschen — `S-2` zuerst deklariert, `S-1` danach,
+erwartet `S-2`.
+
+**Negativbefund:** Die Korrekturen führen zwischen ADR, Lastenheft, Spezifikation und Architektur keinen neuen
+Widerspruch ein; kein Abwärtsverweis in den Spec-Straten.
+
+**Verdikt der Nachprüfung:** F-1 bis F-10 und F-12 sind behoben, die Entscheidung selbst ist widerspruchsfrei.
+Vor `Accepted` bleibt N-1 zu klären, weil die Beispieltabelle danach einfriert; es ist eine Änderung an einer
+Tabellenzeile und braucht keinen weiteren Review-Lauf.

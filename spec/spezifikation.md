@@ -797,7 +797,7 @@ Präzisiert [AC-FA-CLI-001](lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-
   jeder anderen Ausgabe):** ein anderer Wert; `--format` — mit jedem Wert, auch `text` — neben `--version`,
   `--print-config`, `--print-mk` oder `--print-graph` (auf `false` gesetzt zählt ein Schalter als nicht angegeben); ein Argument **hinter** dem ersten Positionsargument, das
   `--format` oder `-format` ist oder mit `--format=` oder `-format=` beginnt. `--help` geht vor wie bei `--version`.
-  Steht `--format` mehrfach vor dem Positionsargument, gilt der letzte Wert.
+  Steht `--format` mehrfach vor dem Positionsargument, gilt der letzte Wert, und nur er wird geprüft.
 - **JSON** (`--format json`): UTF-8, zwei Leerzeichen Einzug, ein Zeilenumbruch am Ende. Schlüssel in dieser Reihenfolge,
   **alle immer vorhanden**, ein leerer Wert `""`, eine leere Liste `[]`:
   - `schema`: `"a-check-report/1"`. Ein hinzukommendes Feld, eine neue `kind` oder ein neuer Regelname lässt sie

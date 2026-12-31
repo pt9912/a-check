@@ -52,7 +52,8 @@ Testtabelle erst, wenn das Entfernen **jeder Bedingung des Lesers** einen Fall r
 Mutation je Bedingung) — `BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung`, `seit slice-237`. Das
 gilt schon für die **Beispieltabelle** der ADR: jede Zeile ist so gewählt, dass eine falsche Lesart
 ihrer Bedingung ihr Ergebnis ändert — eine reale Zeile, die das Muster gar nicht enthält, belegt
-nichts (`seit slice-234`). Zu den Bedingungen zählen auch die der **Ausgabe** — Kappung, Restzahl,
+nichts (`seit slice-234`). Für eine Auswahl- oder Vorrang-Regel („der zuerst deklarierte“) widersprechen sich in der Zeile
+Deklarations- und Sortierordnung, und sie prüft auch die Zahl der Befunde (`seit slice-231`). Zu den Bedingungen zählen auch die der **Ausgabe** — Kappung, Restzahl,
 Zählung, Ort zwischen den Nachbar-Hinweisen (`seit slice-249`); der Reviewer prüft die Klasse fest
 (`.harness/skills/reviewer.md`, MEDIUM *Bedingung ohne Mutation*). Der Katalog wird aus den
 **Sätzen des Vertrags** abgeleitet — jeder Satz der AC-Boundary und der Spezifikation trägt eine

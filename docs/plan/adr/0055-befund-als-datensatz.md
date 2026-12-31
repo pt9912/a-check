@@ -1,6 +1,6 @@
 # ADR-0055 — Ein Befund ist ein Datensatz: Schichten, Symbol, Muster, Treffer und Kennung am Befund; Klartext ohne Kennung unverändert; JSON und JUnit per `--format`
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Datum:** 2026-12-31
 - **Autor:** Claude im Auftrag von pt9912 (Maintainer-Wort 2026-12-31: Anforderung für den Bericht ausarbeiten)
 - **Bezug:** [AC-FA-CONF-003](../../../spec/lastenheft.md#ac-fa-conf-003), [AC-FA-CLI-005](../../../spec/lastenheft.md#ac-fa-cli-005), [AC-FA-CLI-001](../../../spec/lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-exit-codes), [AC-QA-01](../../../spec/lastenheft.md#ac-qa-01--determinismus), [AC-QA-02](../../../spec/lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)
@@ -123,7 +123,7 @@ offizielle JUnit-XML-Spezifikation gibt es nicht ([Testmo, Common JUnit XML](htt
    **nichts** auf stdout. Ebenfalls Exit 2: ein anderer Wert; `--format` neben `--version`,
    `--print-config`, `--print-mk` oder `--print-graph`, auch mit dem Wert `text` (ein auf `false` gesetzter Schalter zählt als nicht angegeben); und `--format` **hinter** dem Pfad,
    in jeder Schreibweise (`-format`, `--format=json`) — sonst bekäme eine CI still Klartext, wo sie JSON
-   verlangt hat. Steht `--format` mehrfach vor dem Pfad, gilt der letzte Wert, wie bei jedem Schalter mit Wert.
+   verlangt hat. Steht `--format` mehrfach vor dem Pfad, gilt der letzte Wert, und nur er wird geprüft.
 
 6. **JSON** — ein Objekt, zwei Leerzeichen Einzug, Zeilenumbruch am Ende. Alle Schlüssel sind immer da, leer ist `""`,
    leere Listen sind `[]`:
@@ -214,7 +214,7 @@ offizielle JUnit-XML-Spezifikation gibt es nicht ([Testmo, Common JUnit XML](htt
 | 14 | Regex-Treffer mit ESC und Backslash | Feld `match` roh: JSON `\u001b` und `\\`; JUnit U+FFFD für das ESC |
 | 15 | befundfreier Baum, zwölf ungedeckte Dateien | JSON: `findings: []`, zwölf `coverage`; JUnit: ein bestandener Testfall |
 | 16 | `a-check /src --format json`, `a-check /src -format=json`, `--format xml`, `--format text --print-mk` | je Exit 2, stdout leer |
-| 17 | zwei `shapes`-Einträge für dieselbe Datei melden dieselbe Anweisung; `id: S-1` und `S-2` | **ein** Befund mit `S-1`, `shape-unlisted: 1` |
+| 17 | zwei `shapes`-Einträge für dieselbe Datei melden dieselbe Anweisung; zuerst deklariert `id: S-2`, danach `S-1` | **ein** Befund mit `S-2` — die Deklaration entscheidet, nicht die Sortierung; `shape-unlisted: 1` |
 | 18 | wie 17, der erste Eintrag ohne `id`, der zweite `S-2`; `{rule: shape-unlisted, id: A}` | ein Befund mit `A` |
 | 19 | `{from: app, to: ports, id: A}`; Befund `app → persistence` | keine Kennung — alle genannten Felder müssen passen |
 | 20 | `{rule: tech-leak, from: app, id: A}`; `app-impurity` aus `app` | keine Kennung — auch `rule` muss passen |
@@ -274,3 +274,4 @@ von einem unabhängigen Leser geparst. `make image-test` fährt `--format json` 
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-31 | Proposed | slice-231 |
+| 2026-12-31 | Accepted, nach dem Review geschärft (Entdoppelung vor der Zuordnung, Zählung der Build-Kanten, 29 statt 17 Beispielzeilen) | Review-Report `2026-12-31-slice-231-befund-datensatz-anforderung` |
