@@ -681,12 +681,18 @@ markers:
 **Globs** vergleichen den ganzen Pfad ab der Scan-Wurzel: `**` überspannt Verzeichnisse, `*` und `?` bleiben
 innerhalb eines Namens, jedes andere Zeichen trifft sich selbst — auch Umlaute (`büro/**`). Trifft ein Glob mit Umlaut
 trotzdem nicht, ist der Name im Dateisystem meist zerlegt gespeichert (`u` und ein eigenes Zeichen für die Punkte, etwa
-aus macOS); a-check gleicht das nicht an. Abhilfe: `b*ro/**`. Ein Glob ordnet Dateien zu.
+aus macOS); a-check gleicht das nicht an. Abhilfe: das Verzeichnis mit zusammengesetztem Zeichen umbenennen. `b*ro/**`
+ordnet zwar die Dateien zu, taugt als Schicht aber nicht als Import-Ziel: Kanten **in** diese Schicht bleiben ungeprüft.
 
-**Grenze bei Importen mit solchen Namen:** In Go, C++ und TypeScript steht das Ziel in Anführungszeichen und wird ganz gelesen
-(in TypeScript nur, wenn die importierten Namen links von `from` ASCII sind). In Kotlin, Java, Python, C# und Rust liest a-check
-Import-Namen nur bis zum ersten Zeichen außerhalb von ASCII (`import de.büro.Akte` wird zu `de.b`) oder, bei C# und Pythons
-`from … import`, gar nicht. Die Kante in ein solches Paket bleibt dort ungeprüft.
+**Grenze: Namen in Import-Zeilen liest a-check nur in ASCII.** Was in Anführungszeichen steht (Go, C++, TypeScript), wird
+ganz gelesen. Für Namen ohne Anführungszeichen gilt:
+
+- **Kotlin, Java, Rust und Python `import …`:** Der Name endet vor dem ersten anderen Zeichen, `import firma.büro.Akte` wird zu
+  `firma.b`. a-check ordnet den gekürzten Namen zu: Meist bleibt die Kante ungeprüft, sie kann aber auch der falschen
+  Schicht zufallen und einen **falschen Befund** ergeben. Beginnt der Name mit einem solchen Zeichen, wird die Zeile nicht gelesen.
+- **C# und Python `from … import`:** Die ganze Zeile wird nicht gelesen, in C# auch bei einem solchen Alias.
+- **Go und TypeScript:** Die Zeile wird nicht gelesen, wenn links vom Ziel ein solcher Name steht (Go-Alias, importierter Name,
+  `import maß = require(…)`).
 
 **Pflichtblöcke:** `version`, `languages`, `layers`, `edges`.
 **Gültige `languages`-Schlüssel:** genau `go`, `cpp`, `rust`, `kotlin`, `java`, `python`,
@@ -1746,4 +1752,4 @@ und die [Spezifikation](../../spec/spezifikation.md); ein Überblick steht in de
 | 1.60 | 2026-12-31 | Neuer Abschnitt 3.8 **„Den Bericht maschinell auswerten (`--format`)“**: der Bericht als JSON oder JUnit XML mit Prüfmenge, Befunden und ungekürzten Hinweisen, samt CI-Beispiel; ohne den Schalter bleibt die Ausgabe unverändert. |
 | 1.61 | 2026-12-31 | §4 neuer Absatz **„Befristete Ausnahmen (`exceptions`)“**: einen Befund bis zu einem Ablaufdatum hinnehmen, sichtbar und mit Owner, Begründung und Genehmigung; enge Form zuerst, Fälle, in denen eine Ausnahme mehr deckt, Stichtag mit `--today`. §2 und §3.8 nennen gedeckte Befunde. |
 | 1.62 | 2026-12-31 | §4 `exclude`: Die Zusage zu unlesbaren Ordnern gilt für den Quelltext-Scan; `shapes` und `build_edges` suchen nur, wo ihr Glob treffen kann. §6 neuer Fall **`permission denied`**. |
-| 1.63 | 2026-12-31 | §4 neuer Absatz **Globs**: was `**`, `*`, `?` und jedes andere Zeichen trifft, auch Umlaute; Grenze bei zerlegt gespeicherten Namen. |
+| 1.63 | 2026-12-31 | §4 neuer Absatz **Globs**: was `**`, `*`, `?` und jedes andere Zeichen trifft, auch Umlaute; Grenze bei zerlegt gespeicherten Namen. Neuer Absatz zur Grenze der Import-Namen außerhalb von ASCII, je Sprache. |

@@ -10,7 +10,8 @@ wechselt nur durch `git mv` (`make slice-mv`).
 [AC-QA-02](../../../../spec/lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze);
 [ADR-0013](../../adr/0013-layerof-laengster-praefix.md), [ADR-0025](../../adr/0025-exclude-verzeichnis-prune.md).
 
-**Berührte Spec-Stellen:** [SPEC-CONF-001](../../../../spec/spezifikation.md#spec-conf-001--konfigurationsschema).
+**Berührte Spec-Stellen:** [SPEC-CONF-001](../../../../spec/spezifikation.md#spec-conf-001--konfigurationsschema),
+[SPEC-EXTRACT-001](../../../../spec/spezifikation.md#spec-extract-001--import-extraktion).
 
 **Verantwortlich:** Claude (Implementer), im Auftrag des Maintainers pt9912.
 
@@ -30,7 +31,8 @@ dann `für/a/a.go`.
 - **Unicode-Normalisierung** (`ü` als ein Zeichen gegen `u` mit Kombinationszeichen, wie es macOS teils speichert). *Bestand bleibt
   bewusst stehen:* Ein Glob vergleicht Zeichen; eine Angleichung wäre eine neue Regel. Die Spezifikation nennt die Grenze.
 - **Welche Namen die Sprach-Backends als Import lesen.** *Ein anderer Vorgang:* Das entscheiden die Import-Muster je Sprache, nicht die
-  Glob-Übersetzung. Fünf Muster lesen nur ASCII-Namen; das Handbuch nennt die Grenze.
+  Glob-Übersetzung. Sie lesen Namen nur in ASCII; Spezifikation
+  und Handbuch nennen die Grenze.
 - **`ignore_configurations`.** *Bestand bleibt bewusst stehen:* Es nutzt eine andere Glob-Funktion, die Zeichen richtig vergleicht.
 
 ## 1.1 Messung
