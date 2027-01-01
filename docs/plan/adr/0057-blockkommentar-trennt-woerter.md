@@ -12,7 +12,7 @@
 Die Vorbereitung der Quelle entfernt Blockkommentare und behält nur deren Zeilenumbrüche. Aus `import/* */java.sql.Connection` wird
 `importjava.sql.Connection`. Das Import-Muster verlangt Leerraum hinter `import` und liest nichts: kein Befund, kein Hinweis, Exit 0. Gemessen mit
 `v0.29.1` in Kotlin, Java, Go, Rust, C# und TypeScript. Bei `import static/* */…` (Java) und `using static/* */…` (C#) entsteht stattdessen ein falsches Symbol
-(`staticjava.sql…`).
+(`staticjava.sql…`), ebenso vor einem Alias in Kotlin (`import a.B/* */as C` ergibt `a.Bas`) und Rust (`use a/* */as b` ergibt `aas`).
 
 In allen sieben C-Syntax-Sprachen trennt ein Blockkommentar zwei Token. Gegengeprobt an den Sprachdefinitionen:
 
@@ -54,6 +54,7 @@ Sonst hinterlässt er nichts.
 | `a/*⏎*/b` | `a⏎b` | der Umbruch trennt |
 | `größe/* */über` | `größe über` | Wortzeichen auch außerhalb von ASCII |
 | `a$/* */from` | `a$ from` | `$` ist Wortzeichen |
+| `f()/* */b` | `f()b` | links kein Wortzeichen |
 
 ## Verglichene Alternativen
 
@@ -66,11 +67,12 @@ Sonst hinterlässt er nichts.
 
 ## Konsequenzen
 
-- **Positiv:** Die genannten Schreibweisen werden gelesen; die falschen Symbole `static…` entfallen.
+- **Positiv:** Die genannten Schreibweisen werden gelesen; die falschen Symbole (`static…`, `…as`) entfallen.
 - **Negativ:** Ein grüner Lauf kann rot werden, wenn eine solche Zeile einen Verstoß enthält — das ist die Absicht. Umgekehrt verliert ein
   `constructs`-Muster einen Treffer, der nur durch das Zusammenwachsen entstand (`foo/* */bar` traf `foobar`).
-- **Grenze:** Kompakte Formen ohne Leerraum (`import{a}`, Go `import"x"`) bleiben ungelesen; `import/* */{a}` ebenso. Verschachtelte Blockkommentare
-  (Kotlin, Rust) enden weiter am ersten `*/`.
+- **Grenze:** Ungelesen bleiben TypeScript `import` und `export` direkt vor `{` oder `*` und Go `import"x"`, ebenso Gos Punkt-Import mit einem
+  Kommentar statt Leerraum am Punkt (`import ./* */"x"`, `import/* */. "x"`): `.` ist kein Wortzeichen, weil `java.sql./* */X` zusammenwachsen muss.
+  Verschachtelte Blockkommentare (Kotlin, Rust) enden weiter am ersten `*/`.
 - **Folgepflicht:** Spezifikation, Handbuch und CHANGELOG nennen Regel und Grenze.
 
 ## Fitness Function

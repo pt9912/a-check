@@ -10,9 +10,10 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 - **Importe mit einem Blockkommentar direkt hinter dem Schlüsselwort werden gelesen** ([AC-FA-EXTRACT-001](spec/lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion),
   [ADR-0057](docs/plan/adr/0057-blockkommentar-trennt-woerter.md), slice-254, #29): `import/* */java.sql.Connection` blieb bisher ohne Befund und ohne Hinweis, ebenso die
-  entsprechenden Formen in Go, Rust, C# und TypeScript. `import static/* */…` (Java) und `using static/* */…` (C#) ergaben ein falsches Symbol. Ein Kommentar
+  entsprechenden Formen in Go, Rust, C# und TypeScript. `import static/* */…` (Java) und `using static/* */…` (C#) ergaben ein falsches Symbol, ebenso ein Kommentar vor `as` in Kotlin und Rust. Ein Kommentar
   ohne Zeilenumbruch zwischen zwei Wörtern oder zwischen Wort und `"` zählt jetzt als Leerzeichen. Nach dem Update können Befunde hinzukommen. Ein `constructs`- oder `forbidden_constructs`-Muster, das
-  nur durch das Zusammenwachsen traf (`foobar` in `foo/* */bar`), trifft dort nicht mehr.
+  nur durch das Zusammenwachsen traf (`foobar` in `foo/* */bar`), trifft dort nicht mehr. Weiter ungelesen bleiben
+  TypeScript `import/* */{a}`, Gos Punkt-Import mit Kommentar am Punkt und verschachtelte Kommentare vor dem Namen (Kotlin, Rust).
 
 ## [0.29.1] - 2026-12-31
 

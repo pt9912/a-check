@@ -1620,10 +1620,13 @@ oder ein zu breiter `exclude`-Glob nimmt die betroffenen Dateien vom Scan aus.
    |---|---|---|
    | **Mehrere Direktiven auf einer Zeile** | `import a, b` · `using A; using B;` | nur die **erste** wird gegriffen (`a` bzw. `A`) |
    | **Relative Python-Importe** | `from . import x` · `from ..pkg import y` | nicht extrahiert |
-   | Kompakte Form ohne Whitespace nach `import`/`export` | TypeScript `import{A}from'./b'`, auch `import/* */{A} from './b'` · Go `import"x"` | nicht gegriffen |
+   | TypeScript: `import`/`export` direkt vor `{` oder `*` | `import{A}from'./b'` · `import/* */{A} from './b'` | nicht gegriffen |
+   | Go: `import` ohne Leerzeichen vor dem Pfad | `import"x"` | nicht gegriffen |
+   | Go: Kommentar statt Leerzeichen am Punkt-Import | `import ./* */"x"` · `import/* */. "x"` | nicht gegriffen |
+   | Kotlin, Rust: verschachtelter Blockkommentar vor dem Namen | `import/* /* */ */a.B` | nicht gegriffen |
    | Import-ähnliche Zeilen in Strings/Docstrings | `s = "import x"` | nicht gegriffen |
 
-   Ein **Blockkommentar mitten in der Import-Zeile** stört sonst nicht: In den C-Syntax-Sprachen liest a-check `import/* */java.sql.Connection` wie
+   **Blockkommentar in der Import-Zeile:** Er zählt zwischen zwei Wörtern als Leerzeichen, neben einem Punkt fällt er weg. a-check liest `import/* */java.sql.Connection` wie
    `import java.sql.Connection` und `java.sql./* */Connection` wie `java.sql.Connection`. Enthält der Kommentar einen Zeilenumbruch, liest
    a-check nur, was auf derselben Zeile steht.
 
@@ -1762,4 +1765,4 @@ und die [Spezifikation](../../spec/spezifikation.md); ein Überblick steht in de
 | 1.61 | 2026-12-31 | §4 neuer Absatz **„Befristete Ausnahmen (`exceptions`)“**: einen Befund bis zu einem Ablaufdatum hinnehmen, sichtbar und mit Owner, Begründung und Genehmigung; enge Form zuerst, Fälle, in denen eine Ausnahme mehr deckt, Stichtag mit `--today`. §2 und §3.8 nennen gedeckte Befunde. |
 | 1.62 | 2026-12-31 | §4 `exclude`: Die Zusage zu unlesbaren Ordnern gilt für den Quelltext-Scan; `shapes` und `build_edges` suchen nur, wo ihr Glob treffen kann. §6 neuer Fall **`permission denied`**. |
 | 1.63 | 2026-12-31 | §4 neuer Absatz **Globs**: was `**`, `*`, `?` und jedes andere Zeichen trifft, auch Umlaute; Grenze bei zerlegt gespeicherten Namen. Neuer Absatz zur Grenze der Import-Namen außerhalb von ASCII, je Sprache. |
-| 1.64 | 2027-01-01 | §6 Tabelle der nicht gegriffenen Import-Formen: kompakte Form auch für Go, neuer Absatz zu **Blockkommentaren in der Import-Zeile**. §4 `constructs`: was ein entfernter Kommentar zwischen zwei Wörtern hinterlässt. |
+| 1.64 | 2027-01-01 | §6 Tabelle der nicht gegriffenen Import-Formen: neue Zeilen für Go, Kotlin und Rust, neuer Absatz zu **Blockkommentaren in der Import-Zeile**. §4 `constructs`: was ein entfernter Kommentar zwischen zwei Wörtern hinterlässt. |
