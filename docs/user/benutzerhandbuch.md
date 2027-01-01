@@ -1623,7 +1623,7 @@ oder ein zu breiter `exclude`-Glob nimmt die betroffenen Dateien vom Scan aus.
    | TypeScript: `import`/`export` direkt vor `{` oder `*`, `from` auf derselben Zeile | `import{A}from'./b'` · `import/* */{A} from './b'` | nicht gegriffen |
    | Go: kein Leerzeichen und kein Kommentar vor dem Pfad | `import"x"` · `import a"x"` | nicht gegriffen |
    | Go: Kommentar statt Leerzeichen am Punkt-Import | `import ./* */"x"` · `import/* */. "x"` | nicht gegriffen |
-   | Kotlin, Rust: `/*` in einer mehrzeiligen Roh-Zeichenkette | `"""⏎/api/*⏎"""` | gilt als Kommentaranfang; was bis zum nächsten `*/` folgt, wird nicht gelesen, und gleichen weitere `*/` in Zeichenketten die Zählung aus, auch mehr |
+   | C++, C#, Java, Kotlin, Rust: `/*` in einer Roh- oder mehrzeiligen Zeichenkette; C#, Kotlin: auch in einer Zeichenkette innerhalb einer Vorlage | `"""⏎/api/*⏎"""` · `"${f("/api/*")}"` | gilt als Kommentaranfang: Was bis zum nächsten `*/` folgt, wird nicht gelesen. In Kotlin und Rust reicht er weiter, wenn später ein überzähliges `*/` steht, auch in `// siehe **/x` |
    | Import-ähnliche Zeilen in Strings/Docstrings | `s = "import x"` | nicht gegriffen |
 
    **Blockkommentar in der Import-Zeile (C-Syntax-Sprachen):** Er zählt zwischen zwei Wörtern und zwischen Wort und `"` als Leerzeichen, neben einem Punkt
@@ -1767,4 +1767,4 @@ und die [Spezifikation](../../spec/spezifikation.md); ein Überblick steht in de
 | 1.62 | 2026-12-31 | §4 `exclude`: Die Zusage zu unlesbaren Ordnern gilt für den Quelltext-Scan; `shapes` und `build_edges` suchen nur, wo ihr Glob treffen kann. §6 neuer Fall **`permission denied`**. |
 | 1.63 | 2026-12-31 | §4 neuer Absatz **Globs**: was `**`, `*`, `?` und jedes andere Zeichen trifft, auch Umlaute; Grenze bei zerlegt gespeicherten Namen. Neuer Absatz zur Grenze der Import-Namen außerhalb von ASCII, je Sprache. |
 | 1.64 | 2027-01-01 | §6 Tabelle der nicht gegriffenen Import-Formen: neue Zeilen für Go, Kotlin und Rust, neuer Absatz zu **Blockkommentaren in der Import-Zeile**. §4 `constructs`: was ein entfernter Kommentar zwischen zwei Wörtern hinterlässt. |
-| 1.65 | 2027-01-01 | §6: Verschachtelte Blockkommentare in **Kotlin** und **Rust** werden richtig gelesen, die Grenze dazu entfällt; neue Zeile zu `/*` in Roh-Zeichenketten. |
+| 1.65 | 2027-01-01 | §6: Verschachtelte Blockkommentare in **Kotlin** und **Rust** werden richtig gelesen, die Grenze dazu entfällt; neue Zeile zu `/*` in Roh- und mehrzeiligen Zeichenketten und in Vorlagen. |

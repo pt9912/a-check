@@ -557,6 +557,10 @@ func nestedComments(lang string) bool {
 // newline leaves one space where it separates two words (ADR-0057). nested says
 // whether the language nests block comments (ADR-0058).
 func stripComments(src string, nested bool) string {
+	var ends nestedEnds
+	if nested {
+		ends = nestedEnds{}
+	}
 	var b strings.Builder
 	for i := 0; i < len(src); {
 		switch {
@@ -565,7 +569,7 @@ func stripComments(src string, nested bool) string {
 			// `//` darin keinen Phantom-Kommentar oeffnet (slice-090, ADR-0034).
 			i = copyLiteral(src, i, &b)
 		case peek2(src, i, "/*"):
-			i = skipBlock(src, i, nested, &b)
+			i = skipBlock(src, i, ends, &b)
 			if separatesWords(b.String(), src[i:]) {
 				b.WriteByte(' ')
 			}
@@ -603,8 +607,8 @@ func isIdentRune(r rune) bool {
 //
 //   - Backslash escapes the next byte, EXCEPT in backtick literals (Go raw
 //     strings and TS templates have no escapes).
-//   - A `"` or `'` literal also ends at a NEWLINE. Neither is multi-line in any
-//     supported language, so an unbalanced quote costs at most its own line —
+//   - A `"` or `'` literal also ends at a NEWLINE. Only Rust lets a `"` literal
+//     span lines; an unbalanced quote costs at most its own line —
 //     without this, a stray apostrophe would make the rest of the file opaque
 //     and stop comment stripping entirely. Backtick literals ARE multi-line and
 //     run to their closing delimiter.
@@ -642,21 +646,22 @@ func peek2(s string, i int, tok string) bool {
 }
 
 // skipBlock consumes the /* */ comment starting at i, preserving its newlines,
-// and returns the index just past it.
-func skipBlock(s string, i int, nested bool, b *strings.Builder) int {
-	end := blockEnd(s, i, nested)
+// and returns the index just past it. ends is nil where block comments do not
+// nest.
+func skipBlock(s string, i int, ends nestedEnds, b *strings.Builder) int {
+	end := blockEnd(s, i, ends)
 	b.WriteString(strings.Repeat("\n", strings.Count(s[i:end], "\n")))
 	return end
 }
 
 // blockEnd returns the index just past the /* */ comment starting at i, never
-// more than len(s). With nested set every inner /* needs its own */. A comment
-// that never closes that way ends at the first */ instead: it may be a /*
-// inside a multi-line raw string, and it must not swallow the rest of the file
-// (ADR-0058).
-func blockEnd(s string, i int, nested bool) int {
-	if nested {
-		if end, ok := nestedEnd(s, i); ok {
+// more than len(s). Where comments nest, every inner /* needs its own */. A
+// comment that never closes that way ends at the first */ instead: it may be a
+// /* inside a string this scanner does not recognise, and it must not swallow
+// the rest of the file (ADR-0058).
+func blockEnd(s string, i int, ends nestedEnds) int {
+	if ends != nil {
+		if end := ends.at(s, i); end > 0 {
 			return end
 		}
 	}
@@ -666,26 +671,37 @@ func blockEnd(s string, i int, nested bool) int {
 	return len(s)
 }
 
-// nestedEnd counts comment levels from the /* at i; ok is false when the level
-// never returns to zero.
-func nestedEnd(s string, i int) (end int, ok bool) {
-	depth := 1
+// nestedEnds maps the start of a comment to the index just past it, 0 if it
+// never closes. A scan that reaches the end of the file records every comment
+// it opened on the way; without that, a file full of unclosed comments would be
+// scanned to its end once per comment.
+type nestedEnds map[int]int
+
+func (m nestedEnds) at(s string, i int) int {
+	if end, known := m[i]; known {
+		return end
+	}
+	open := []int{i}
 	for j := i + 2; j < len(s); {
 		switch {
 		case peek2(s, j, "/*"):
-			depth++
+			open = append(open, j)
 			j += 2
 		case peek2(s, j, "*/"):
-			depth--
 			j += 2
-			if depth == 0 {
-				return j, true
+			m[open[len(open)-1]] = j
+			open = open[:len(open)-1]
+			if len(open) == 0 {
+				return j
 			}
 		default:
 			j++
 		}
 	}
-	return 0, false
+	for _, start := range open {
+		m[start] = 0
+	}
+	return 0
 }
 
 // skipLine consumes a // comment up to and including the newline.

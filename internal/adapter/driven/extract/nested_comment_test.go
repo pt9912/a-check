@@ -1,8 +1,12 @@
 package extract
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/pt9912/a-check/internal/hexagon/core"
 )
@@ -25,8 +29,10 @@ func TestNestedBlockComment(t *testing.T) {
 		{"slash of the opener does not close", "kotlin", "/*/ */x", "x"},
 		{"nor does it inside", "kotlin", "/* /*/ */ */x", "x"},
 		{"star of the closer does not open", "kotlin", "/* /* */* */x", "x"},
-		{"quote has no meaning", "kotlin", "/* \" */x", "x"},
-		{"line comment has no meaning", "kotlin", "/* // */x", "x"},
+		{"double quote has no meaning", "kotlin", "/* \" /* a */ */x", "x"},
+		{"apostrophe has no meaning", "kotlin", "/* don't /* a */ */x", "x"},
+		{"backtick has no meaning", "rust", "/* ` /* a */ */x", "x"},
+		{"line comment has no meaning", "kotlin", "/* // /* a */ */x", "x"},
 		{"doc comment", "kotlin", "/** /** a */ b */x", "x"},
 		{"never closed, one close", "kotlin", "/* /* */\nx", "\nx"},
 		{"never closed, two closes", "kotlin", "/* /* /* */ a */ b", " a */ b"},
@@ -35,6 +41,9 @@ func TestNestedBlockComment(t *testing.T) {
 		{"never closed, no close", "kotlin", "/* /* x", ""},
 		{"never closed, newline before the close", "kotlin", "/* /*\n*/\nx", "\n\nx"},
 		{"raw string opens a phantom", "kotlin", "\"\"\"\n/a/*\n\"\"\"\n/** doc */\nx", "\"\"\"\n/a\n\n\nx"},
+		{"phantom closed by a later sign", "kotlin", "\"\"\"\n/a/*\n\"\"\"\n/** doc */\nx\n// **/*.kt\ny", "\"\"\"\n/a\n\n\n\n*.kt\ny"},
+		{"unclosed comments in a row", "kotlin", "/* /* */a/* /* */b", "a b"},
+		{"closed comment behind an unclosed one", "kotlin", "/* /* */ x /* a /* b */ c */ y", " x  y"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -82,5 +91,43 @@ func TestImportsWithNestedComment(t *testing.T) {
 				t.Fatalf("got %+v, want %+v", got, want)
 			}
 		})
+	}
+}
+
+// TestNestedCommentScan — the scan of a tree and the masked source of
+// `strings: ignore` read nested comments too, not only prepSource.
+func TestNestedCommentScan(t *testing.T) {
+	root := t.TempDir()
+	src := "/* /* */\nimport evil.InComment\n*/ import evil.X\n/* /* */ java.sql.A */\nval c: java.sql.B\n"
+	if err := os.WriteFile(filepath.Join(root, "A.kt"), []byte(src), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, ignore := range []bool{false, true} {
+		m := core.Model{Languages: map[string][]string{"kotlin": {"**/*.kt"}}, Constructs: javaSQL(t, ignore)}
+		files, err := newAdapter().Extract(root, m)
+		if err != nil || len(files) != 1 {
+			t.Fatalf("Extract: %v, %+v", err, files)
+		}
+		if want := []core.Import{{Symbol: "evil.X", Line: 3}}; !reflect.DeepEqual(files[0].Imports, want) {
+			t.Fatalf("imports: got %+v, want %+v", files[0].Imports, want)
+		}
+		hits := files[0].ConstructHits
+		if len(hits) != 1 || hits[0].Line != 5 || hits[0].Form != "" {
+			t.Fatalf("constructs, strings ignored %v: got %+v, want line 5", ignore, hits)
+		}
+	}
+}
+
+// TestUnclosedCommentsStayLinear — half a megabyte of comments that never close
+// takes milliseconds with the recorded ends and over ten seconds without.
+func TestUnclosedCommentsStayLinear(t *testing.T) {
+	src := strings.Repeat("/* /* */\n", 1<<19/9)
+	start := time.Now()
+	got := stripComments(src, true)
+	if d := time.Since(start); d > 3*time.Second {
+		t.Fatalf("took %v", d)
+	}
+	if want := strings.Count(src, "\n"); len(got) != want {
+		t.Fatalf("got %d bytes, want %d newlines", len(got), want)
 	}
 }
