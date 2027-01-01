@@ -15,7 +15,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
 **Berührte Spec-Stellen:** [SPEC-EXTRACT-001](../../../../spec/spezifikation.md#spec-extract-001--import-extraktion), Schritt 4.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), im Auftrag des Maintainers pt9912.
 
 **Autor:** Claude. **Datum:** 2027-01-01.
 
