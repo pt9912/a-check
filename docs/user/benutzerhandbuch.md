@@ -1,6 +1,6 @@
 # Benutzerhandbuch: a-check
 
-**Handbuch-Version:** 1.63 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2026-12-31 ·
+**Handbuch-Version:** 1.64 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2027-01-01 ·
 **Autor:** pt9912 (Maintainer)
 
 ---
@@ -815,6 +815,8 @@ Leerzeichen ersetzt —, steht also nicht immer wörtlich so in der Quelle. Ein 
   Importen. In den C-Syntax-Sprachen (C++, Go, Rust, Kotlin, Java, C#, TypeScript) sind `//` und
   `/* */` entfernt: ein `dlopen(` im Kommentar meldet **nicht** — eine bewusste Abweichung von
   einem `grep`-Skript, das dieselbe Regel trägt (dort ist der Kommentar ein Falsch-Positiv).
+  Steht ein Blockkommentar ohne Zeilenumbruch zwischen zwei Wörtern oder zwischen Wort und `"`, bleibt dort ein Leerzeichen: `foo/* */bar` wird als `foo bar` abgeglichen,
+  `foo/* */(` als `foo(`.
   **Python** wird bewusst nicht gestrippt; dort meldet auch ein Treffer im `#`-Kommentar. Grund:
   ein `#` in einer Zeichenkette würde beim Strippen den Zeilenrest verschlucken und könnte einen
   **echten** Treffer verbergen — ein stiller Fehlbefund wiegt schwerer als ein sichtbarer
@@ -1618,8 +1620,12 @@ oder ein zu breiter `exclude`-Glob nimmt die betroffenen Dateien vom Scan aus.
    |---|---|---|
    | **Mehrere Direktiven auf einer Zeile** | `import a, b` · `using A; using B;` | nur die **erste** wird gegriffen (`a` bzw. `A`) |
    | **Relative Python-Importe** | `from . import x` · `from ..pkg import y` | nicht extrahiert |
-   | Kompaktes TypeScript ohne Whitespace | `import{A}from'./b'` | nicht gegriffen |
+   | Kompakte Form ohne Whitespace nach `import`/`export` | TypeScript `import{A}from'./b'`, auch `import/* */{A} from './b'` · Go `import"x"` | nicht gegriffen |
    | Import-ähnliche Zeilen in Strings/Docstrings | `s = "import x"` | nicht gegriffen |
+
+   Ein **Blockkommentar mitten in der Import-Zeile** stört sonst nicht: In den C-Syntax-Sprachen liest a-check `import/* */java.sql.Connection` wie
+   `import java.sql.Connection` und `java.sql./* */Connection` wie `java.sql.Connection`. Enthält der Kommentar einen Zeilenumbruch, liest
+   a-check nur, was auf derselben Zeile steht.
 
    Die Mehrfach-Form betrifft **alle Backends außer C++** — dort ist eine
    Präprozessor-Direktive ohnehin auf ihre Zeile beschränkt. In Python ist
@@ -1756,3 +1762,4 @@ und die [Spezifikation](../../spec/spezifikation.md); ein Überblick steht in de
 | 1.61 | 2026-12-31 | §4 neuer Absatz **„Befristete Ausnahmen (`exceptions`)“**: einen Befund bis zu einem Ablaufdatum hinnehmen, sichtbar und mit Owner, Begründung und Genehmigung; enge Form zuerst, Fälle, in denen eine Ausnahme mehr deckt, Stichtag mit `--today`. §2 und §3.8 nennen gedeckte Befunde. |
 | 1.62 | 2026-12-31 | §4 `exclude`: Die Zusage zu unlesbaren Ordnern gilt für den Quelltext-Scan; `shapes` und `build_edges` suchen nur, wo ihr Glob treffen kann. §6 neuer Fall **`permission denied`**. |
 | 1.63 | 2026-12-31 | §4 neuer Absatz **Globs**: was `**`, `*`, `?` und jedes andere Zeichen trifft, auch Umlaute; Grenze bei zerlegt gespeicherten Namen. Neuer Absatz zur Grenze der Import-Namen außerhalb von ASCII, je Sprache. |
+| 1.64 | 2027-01-01 | §6 Tabelle der nicht gegriffenen Import-Formen: kompakte Form auch für Go, neuer Absatz zu **Blockkommentaren in der Import-Zeile**. §4 `constructs`: was ein entfernter Kommentar zwischen zwei Wörtern hinterlässt. |

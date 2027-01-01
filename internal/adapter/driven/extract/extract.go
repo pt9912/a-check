@@ -14,6 +14,8 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/pt9912/a-check/internal/hexagon/core"
 	"github.com/pt9912/a-check/internal/hexagon/port"
@@ -546,7 +548,8 @@ func prepSource(lang, raw string) string {
 }
 
 // stripComments removes // line and /* */ block comments while preserving
-// newlines so source line numbers stay aligned.
+// newlines so source line numbers stay aligned. A block comment without a
+// newline leaves one space where it separates two words (ADR-0057).
 func stripComments(src string) string {
 	var b strings.Builder
 	for i := 0; i < len(src); {
@@ -557,6 +560,9 @@ func stripComments(src string) string {
 			i = copyLiteral(src, i, &b)
 		case peek2(src, i, "/*"):
 			i = skipBlock(src, i, &b)
+			if separatesWords(b.String(), src[i:]) {
+				b.WriteByte(' ')
+			}
 		case peek2(src, i, "//"):
 			i = skipLine(src, i, &b)
 		default:
@@ -565,6 +571,21 @@ func stripComments(src string) string {
 		}
 	}
 	return b.String()
+}
+
+// separatesWords reports whether a block comment stood between two words: left
+// is the prepared text before it, right the source after it. A `"` counts only
+// on the right, for Go's `import x/* */"path"`. In `a./* */b` and `f/* */(` no
+// space may appear, because the import and constructs patterns expect none there
+// (ADR-0057).
+func separatesWords(left, right string) bool {
+	l, _ := utf8.DecodeLastRuneInString(left)
+	r, _ := utf8.DecodeRuneInString(right)
+	return isIdentRune(l) && (isIdentRune(r) || r == '"')
+}
+
+func isIdentRune(r rune) bool {
+	return r == '_' || r == '$' || unicode.IsLetter(r) || unicode.IsDigit(r)
 }
 
 // copyLiteral copies a string/char literal verbatim, including its delimiters,
@@ -614,14 +635,15 @@ func peek2(s string, i int, tok string) bool {
 	return i+1 < len(s) && s[i] == tok[0] && s[i+1] == tok[1]
 }
 
-// skipBlock consumes a /* */ comment from i, preserving inner newlines.
+// skipBlock consumes a /* */ comment from i, preserving inner newlines. The
+// returned index never exceeds len(s), also for an unterminated comment.
 func skipBlock(s string, i int, b *strings.Builder) int {
 	for i += 2; i < len(s) && !peek2(s, i, "*/"); i++ {
 		if s[i] == '\n' {
 			b.WriteByte('\n')
 		}
 	}
-	return i + 2
+	return min(i+2, len(s))
 }
 
 // skipLine consumes a // comment up to and including the newline.
