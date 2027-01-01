@@ -52,6 +52,9 @@ Veröffentlichtes Image `v0.29.3`, Konfiguration aus dem Issue (`qualified_names
 | `val c: H? = null` | `H` | unverändert |
 | `package core␍␍import H␍` | still | `H`, Zeile 3 |
 
+**Laufzeit** (Review zu slice-256, F-9): `ktItems` in `kotlin_names.go` hängt einen Bezeichner Zeichen für Zeichen an; 200 000 Zeichen kosten mit `qualified_names` 9,3 s. Der Slice ändert diese Funktion für den Kommentar am Punkt
+und macht sie dabei linear.
+
 ## 3. Definition of Done
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
