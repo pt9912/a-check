@@ -52,11 +52,22 @@ Veröffentlichtes Image `v0.29.3`, Konfiguration aus dem Issue (`qualified_names
 | `val c: java.net./* */http.HttpClient? = null` | still | `H` |
 | `val c: H? = null` | `H` | unverändert |
 | `package core␍␍import H␍` | still | `H`, Zeile 3 |
-| `@file:Suppress("x") import H` | still | `H` |
+| `@file:Suppress("x") import H` | ohne `qualified_names` still, sonst `H` als ausgeschriebener Name | `H` |
 | `<BOM>import H` | still | `H` |
 | `package core; val c: H? = null` | still | `H` |
 
-Die letzten drei Zeilen kamen beim Umsetzen dazu: Sie fallen mit derselben Regel weg. Ebenso zählt eine Import-Zeile in einer mehrzeiligen Zeichenkette in lesbaren Dateien nicht mehr.
+Aus dem Review (F-1, F-2), ohne `qualified_names` gemessen; die erste und die dritte waren mit `v0.29.3` ein Hinweis, die zweite ergab `H` mit `qualified_names`:
+
+| Quelle | Soll |
+|---|---|
+| `package core⏎;import H` | `H` |
+| ``import `in`.com.X`` | `in.com.X` |
+| `import java.util.⏎* ; import H` | `H` |
+| `import java.util.UUID⏎ as U import H` | `H` |
+| `@file :A import H` · `@file:⏎A import H` | `H` |
+| jedes andere `import` mit Namen | Hinweis |
+
+Die letzten drei Zeilen der ersten Tabelle kamen beim Umsetzen dazu: Sie fallen mit derselben Regel weg. Ebenso zählt eine Import-Zeile in einer mehrzeiligen Zeichenkette in lesbaren Dateien nicht mehr.
 
 **Laufzeit** (Review zu slice-256, F-9): `ktItems` in `kotlin_names.go` hängt einen Bezeichner Zeichen für Zeichen an; 200 000 Zeichen kosten mit `qualified_names` 9,3 s. Der Slice ändert diese Funktion für den Kommentar am Punkt
 und macht sie dabei linear.
