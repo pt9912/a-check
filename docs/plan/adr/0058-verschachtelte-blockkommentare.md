@@ -1,6 +1,6 @@
 # ADR-0058 — In Kotlin und Rust zählt der Kommentar-Strip die Verschachtelung mit
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Datum:** 2027-01-01
 - **Autor:** Claude im Auftrag von pt9912 (Maintainer-Wort 2027-01-01: GitHub-Issue #30 umsetzen)
 - **Bezug:** [AC-FA-EXTRACT-001](../../../spec/lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion), [AC-FA-RULE-011](../../../spec/lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak), [AC-QA-02](../../../spec/lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze), [ADR-0002](0002-text-heuristische-extraktion.md), [ADR-0034](0034-stripcomments-string-literale.md)
@@ -86,3 +86,4 @@ Ein Konsument verliert hinter einer nicht erkannten Zeichenkette mit `/*` einen 
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2027-01-01 | Proposed | slice-255 |
+| 2027-01-01 | Accepted — unabhängiger Review geschlossen, kein HIGH oder MEDIUM offen | slice-255 |

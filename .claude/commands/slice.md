@@ -64,6 +64,8 @@ Ausgabe, die ohne sie anders wäre; sonst ist er grün, ohne den Fall zu enthalt
 dem sie wirkt, nicht nur die abgelehnten (`seit slice-245`).
 Hält ein Test zwei Wege gegeneinander (Abkürzung gegen vollen Durchlauf), enthalten seine Eingaben die Zeichen, an denen sich die
 Bausteine beider Seiten unterscheiden — `.*` trifft keinen Zeilenumbruch, `[^/]*` schon (`seit slice-252`).
+Ruft der Test eine Hilfsfunktion direkt auf, bekommt jede **Aufrufstelle** im Produkt eine eigene Mutation (Argument vertauscht, Aufruf umgangen); sonst ist die
+Regel belegt und ihr Anschluss nicht. Hat die Regel einen Rückfall, liefert er in der Testzeile ein **anderes** Ergebnis als die Regel (`seit slice-255`).
 Nennt die Doku eine Grenze je Sprache oder je Form, läuft vor dem Commit je genannter Form ein kleiner Baum, einmal für die Auslösung und
 einmal für die Folge; „bleibt ungeprüft“ ist eine Aussage über den Lauf, nicht über das Muster (`seit slice-253`).
 Gilt ein Satz über Eingabe-Formen für **mehrere** Sprachen („die C-Syntax-Sprachen“, „kompakte Formen“), entsteht er aus einer gemessenen Tabelle
