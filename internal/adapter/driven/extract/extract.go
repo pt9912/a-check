@@ -229,15 +229,14 @@ func (a Adapter) fileImports(p, rel string, m core.Model) (core.FileImports, boo
 	raw := string(data)
 	var kt kotlinText
 	if lang == "kotlin" {
-		raw = loneCR(raw)
+		raw = loneCR(strings.TrimPrefix(raw, "\uFEFF"))
 		kt = readKotlinText(raw, m)
 	}
 	src := prepSource(lang, raw)
 	var imports []core.Import
 	var limits []core.Limit
 	if kt.lexed {
-		// every directive is read, so there is no second one to report (ADR-0060)
-		imports = kt.imports
+		imports, limits = kt.imports, kt.limits
 		// imports first: dedupeSort keeps the first occurrence, so an imported
 		// symbol written out again stays the import (ADR-0050 point 2)
 		if len(kt.names) > 0 {

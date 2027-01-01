@@ -23,6 +23,12 @@ type ktDirective struct {
 	to    int
 }
 
+// Forms of the import notice for a readable Kotlin file (SPEC-CLI-001).
+const (
+	formUnreadImport = "import hinter anderem Code — nicht extrahiert"
+	formUnreadName   = "Import-Name beginnt nicht mit einem ASCII-Buchstaben oder _ — nicht extrahiert"
+)
+
 // symbolHead is what the line pattern of the import extraction captures; the
 // symbol ends before the first other character (SPEC-EXTRACT-001 step 3).
 var symbolHead = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.]*`)
@@ -30,14 +36,14 @@ var symbolHead = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.]*`)
 // symbol is the import symbol; empty when the name starts with another
 // character.
 func (d ktDirective) symbol() string {
-	s := strings.Join(d.segs, ".")
+	s := d.path()
 	if d.dot {
 		s += "."
 	}
 	return symbolHead.FindString(s)
 }
 
-// path is the name without its backticks, for the resolution of supertypes.
+// path is the name without its backticks, which are no part of it.
 func (d ktDirective) path() string { return strings.ReplaceAll(strings.Join(d.segs, "."), "`", "") }
 
 // kotlinDirectives reads the directives of a file: at the start of a line,
@@ -50,8 +56,8 @@ func kotlinDirectives(items []ktItem) []ktDirective {
 			continue
 		}
 		j := i
-		if !open && isFileAnnotation(items, i) {
-			j, open = skipFileAnnotations(items, i)
+		if name, ok := fileAnnotation(items, i); ok && !open {
+			j, open = skipFileAnnotations(items, i, name)
 		}
 		for {
 			d, ok := readDirective(items, j)
@@ -86,16 +92,26 @@ func itemIs(items []ktItem, i int, kind ktItemKind, text string) bool {
 	return i < len(items) && items[i].kind == kind && items[i].text == text
 }
 
-func isFileAnnotation(items []ktItem, i int) bool {
-	return itemIs(items, i, ikPunct, "@") && itemIs(items, i+1, ikIdent, "file") && itemIs(items, i+2, ikPunct, ":")
+// fileAnnotation returns the index behind `@file:` at items[i], where the
+// annotation or the list of them starts.
+func fileAnnotation(items []ktItem, i int) (int, bool) {
+	if !itemIs(items, i, ikPunct, "@") || !itemIs(items, i+1, ikIdent, "file") {
+		return i, false
+	}
+	colon := nextCode(items, i+2)
+	return nextCode(items, colon+1), itemIs(items, colon, ikPunct, ":")
 }
 
 // skipFileAnnotations returns the index of the directive behind the annotations
-// that start at items[i], or of the end of their line, outside brackets. open
-// is true when the file ends inside a bracket; then it returns i.
-func skipFileAnnotations(items []ktItem, i int) (next int, open bool) {
+// that start at items[i], the first one named at items[name], or of the end of
+// their line, outside brackets. open is true when the file ends inside a
+// bracket; then it returns i.
+func skipFileAnnotations(items []ktItem, i, name int) (next int, open bool) {
 	depth := 0
-	for j := i + 3; j < len(items); j++ {
+	if name < len(items) && items[name].kind == ikIdent {
+		name++
+	}
+	for j := name; j < len(items); j++ {
 		it := items[j]
 		switch {
 		case it.kind == ikPunct && strings.Contains("([", it.text):
@@ -111,7 +127,10 @@ func skipFileAnnotations(items []ktItem, i int) (next int, open bool) {
 			}
 		}
 	}
-	return i, depth > 0
+	if depth > 0 {
+		return i, true
+	}
+	return len(items), false
 }
 
 // segment returns the text of an identifier, also one in backticks.
@@ -141,22 +160,22 @@ func readDirective(items []ktItem, i int) (ktDirective, bool) {
 			break
 		}
 		d.dot, j = true, dot+1
-		k := nextOnLine(items, j)
-		if itemIs(items, k, ikPunct, "*") {
+		if k := nextCode(items, j); itemIs(items, k, ikPunct, "*") {
 			d.star, j = true, k+1
 			break
 		}
+		k := nextOnLine(items, j)
 		if seg, ok = segment(items, k); !ok {
 			break
 		}
 		d.segs, d.dot, j = append(d.segs, seg), false, k+1
 	}
-	if as := nextOnLine(items, j); itemIs(items, as, ikIdent, "as") {
+	if as := nextCode(items, j); itemIs(items, as, ikIdent, "as") {
 		if name, ok := segment(items, nextOnLine(items, as+1)); ok {
 			d.alias, j = name, nextOnLine(items, as+1)+1
 		}
 	}
-	for k := nextOnLine(items, j); itemIs(items, k, ikPunct, ";"); k = nextOnLine(items, j) {
+	for k := nextCode(items, j); itemIs(items, k, ikPunct, ";"); k = nextCode(items, j) {
 		j = k + 1
 	}
 	d.to = j
@@ -183,6 +202,33 @@ func directiveImports(ds []ktDirective) []core.Import {
 		}
 	}
 	return dedupeSort(out)
+}
+
+// followsValue reports whether word can stand behind a value: `import` before
+// it is a plain name.
+func followsValue(word string) bool {
+	return word == "as" || word == "in" || word == "is" || word == "else"
+}
+
+// directiveLimits are the lines with an import the scan does not read: an
+// `import` followed by a name that is no directive, and a directive without a
+// symbol. Nothing that looks like an import stays silent (AC-QA-02).
+func directiveLimits(items []ktItem, ds []ktDirective, header []bool) []core.Limit {
+	var out []core.Limit
+	for _, d := range ds {
+		if !d.pkg && d.symbol() == "" {
+			out = append(out, core.Limit{Line: d.line, Form: formUnreadName})
+		}
+	}
+	for i := range items {
+		if header[i] || !itemIs(items, i, ikIdent, "import") {
+			continue
+		}
+		if name, ok := segment(items, nextOnLine(items, i+1)); ok && !followsValue(name) {
+			out = append(out, core.Limit{Line: items[i].line, Form: formUnreadImport})
+		}
+	}
+	return out
 }
 
 // directiveScope is the package and the imports `implements` resolves with.

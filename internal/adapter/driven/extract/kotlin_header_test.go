@@ -47,20 +47,25 @@ func TestKotlinDirectives(t *testing.T) {
 		{"alias", "import a.B as C import H", map[string]int{"a.B": 1, h: 1}},
 		{"alias in backticks", "import a.B as `C` import H", map[string]int{"a.B": 1, h: 1}},
 		{"star", "import a.* import H", map[string]int{"a.": 1, h: 1}},
-		{"backtick segment", "import a.`in`.B import H", map[string]int{"a.": 1, h: 1}},
-		{"backtick first", "import `a`.B import H", map[string]int{h: 1}},
+		{"backtick segment", "import a.`in`.B import H", map[string]int{"a.in.B": 1, h: 1}},
+		{"backtick first", "import `in`.B import H", map[string]int{"in.B": 1, h: 1}},
 		{"other letters", "import firma.b\u00fcro.Akte import H", map[string]int{"firma.b": 1, h: 1}},
 		{"file annotation", "@file:Suppress(\"x\", f(1)) import H", map[string]int{h: 1}},
 		{"file annotations in brackets", "@file:[A B(\")\")] package core import H", map[string]int{h: 1}},
 		{"file annotation over lines", "@file:A(\n\"x\"\n) import H", map[string]int{h: 3}},
-		{"inside an annotation", "@file:A(\nimport H\n)\nimport a.B", map[string]int{"a.B": 4}},
-		{"inside an annotation, one line", "@file:A(import H)", nil},
-		{"annotation ends at its line", "@file:A\nval x import H", nil},
+		{"annotation ends at its line", "@file:A\nval x = 1\nimport H", map[string]int{h: 3}},
+		{"file, space, colon", "@file :A import H", map[string]int{h: 1}},
+		{"file annotation behind a line end", "@file:\nA import H", map[string]int{h: 2}},
+		{"file annotation, comment with a line end", "@file:A/*\n*/(1) import H", map[string]int{h: 2}},
+		{"semicolon behind a space", "import a.B ; import H", map[string]int{"a.B": 1, h: 1}},
+		{"semicolon behind a line end", "package core\n;import H", map[string]int{h: 2}},
+		{"alias behind a line end", "import a.B\nas U import H", map[string]int{"a.B": 1, h: 2}},
+		{"star behind a space", "import a. * import H", map[string]int{"a.": 1, h: 1}},
+		{"star behind a line end", "import a.\n* import H", map[string]int{"a.": 1, h: 2}},
+		{"twice", "import H import H", map[string]int{h: 1}},
+		{"import as a name", "val a = import as X\nval b = import in c || import is D\nval e = if (f) import else g", nil},
 		{"open annotation", "@file:A(\nimport H\n", map[string]int{h: 2}},
-		{"other annotation", "@A import H", nil},
-		{"other annotation target", "@get:A import H", nil},
 		{"file annotation list over lines", "@file:[A\nB] import H", map[string]int{h: 2}},
-		{"no name", "import \"x\" import H", nil},
 		{"line end, then a comment", "import\n/* c */H", nil},
 		{"spaces at the dot", "import a . B", map[string]int{"a.B": 1}},
 		{"line end before the dot", "import a\n.B", map[string]int{"a.B": 1}},
@@ -72,7 +77,8 @@ func TestKotlinDirectives(t *testing.T) {
 		{"byte order mark", "\uFEFFimport H", map[string]int{h: 1}},
 		{"raw string", "val s = \"\"\"\nimport H\n\"\"\"\n", nil},
 		{"call", "import(a)\nimport\nH\nimport 1", nil},
-		{"behind code", "x import H\nval import = H", nil},
+		{"variable", "val import = H", nil},
+		{"unreadable, byte order mark", "\uFEFFimport H\nval s = \"open\n", map[string]int{h: 1}},
 		{"lone CR", "package core\r\rimport H\r", map[string]int{h: 3}},
 		{"CRLF", "package core\r\n\r\nimport H\r\n", map[string]int{h: 3}},
 		{"unreadable: line pattern", "import a.B; import H\nval s = \"open\n", map[string]int{"a.B": 1}},
@@ -85,11 +91,45 @@ func TestKotlinDirectives(t *testing.T) {
 			for _, imp := range f.Imports {
 				got[imp.Symbol] = imp.Line
 			}
-			if len(got) != len(c.want) || len(c.want) > 0 && !reflect.DeepEqual(got, c.want) {
+			if len(f.Imports) != len(c.want) || len(c.want) > 0 && !reflect.DeepEqual(got, c.want) {
 				t.Errorf("imports %v, want %v", got, c.want)
 			}
-			if unread := c.name == "unreadable: line pattern"; (len(f.Limits) == 1) != unread || f.TextNotes != nil {
+			limits := 0
+			if c.name == "unreadable: line pattern" {
+				limits = 1
+			}
+			if len(f.Limits) != limits || f.TextNotes != nil {
 				t.Errorf("limits %+v, notes %+v", f.Limits, f.TextNotes)
+			}
+		})
+	}
+}
+
+// TestKotlinUnreadImports — an import the scan does not read is a notice.
+func TestKotlinUnreadImports(t *testing.T) {
+	cases := []struct {
+		name, src string
+		want      []core.Limit
+	}{
+		{"behind code", "x import a.B", []core.Limit{{Line: 1, Form: formUnreadImport}}},
+		{"behind a semicolon", "\n;import a.B", []core.Limit{{Line: 2, Form: formUnreadImport}}},
+		{"no name before it", "import \"x\" import a.B", []core.Limit{{Line: 1, Form: formUnreadImport}}},
+		{"other annotation", "@A import `a`.B", []core.Limit{{Line: 1, Form: formUnreadImport}}},
+		{"other annotation target", "@get:A import a.B", []core.Limit{{Line: 1, Form: formUnreadImport}}},
+		{"file without colon", "@file A B import a.B", []core.Limit{{Line: 1, Form: formUnreadImport}}},
+		{"inside an annotation", "@file:A(\nx import a.B\n)", []core.Limit{{Line: 2, Form: formUnreadImport}}},
+		{"line in an annotation", "@file:A(\nimport a.B\n)", []core.Limit{{Line: 2, Form: formUnreadImport}}},
+		{"in an annotation list", "@file:[import a.B]", []core.Limit{{Line: 1, Form: formUnreadImport}}},
+		{"behind the line of an annotation", "@file:A\nx import a.B", []core.Limit{{Line: 2, Form: formUnreadImport}}},
+		{"annotation named import", "@file:import class K", []core.Limit{{Line: 1, Form: formUnreadImport}}},
+		{"other letters first", "import \u00fc.B", []core.Limit{{Line: 1, Form: formUnreadName}}},
+		{"package with other letters", "package \u00fc", nil},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			f := scanKotlin(t, c.src, core.Model{})
+			if !reflect.DeepEqual(f.Limits, c.want) || f.Imports != nil {
+				t.Errorf("limits %+v, want %+v; imports %+v", f.Limits, c.want, f.Imports)
 			}
 		})
 	}
@@ -129,6 +169,14 @@ func TestKotlinDirectiveItems(t *testing.T) {
 				t.Errorf("line %d, want %d: %+v", line, c.line, f.Imports)
 			}
 		})
+	}
+	for _, src := range []string{
+		"val c: java.net.\nhttp.HttpClient? = null", "val c: java.net/* */.\nhttp.HttpClient? = null", "val c: java.net\n./* */http.HttpClient? = null",
+	} {
+		f := scanKotlin(t, src, core.Model{QualifiedNames: true, Techs: []core.Tech{javaNetTech(t)}})
+		if want := []core.Limit{{Line: 1, Form: formNameLineBreak}}; !reflect.DeepEqual(f.TextNotes, want) || f.Imports != nil {
+			t.Errorf("%q: notes %+v, imports %+v", src, f.TextNotes, f.Imports)
+		}
 	}
 	f := scanKotlin(t, "val x = java.net.\nimport a.B\n", core.Model{QualifiedNames: true, Techs: []core.Tech{javaNetTech(t)}})
 	if f.TextNotes != nil || len(f.Imports) != 2 {

@@ -129,11 +129,13 @@ func isBreak(it ktItem) bool { return it.kind == ikSpace && it.nl }
 // ending at j across a line break bordered by `.` — `a.` / `b` or `a` / `.b` —
 // or -1.
 func continuation(items []ktItem, j int) int {
-	if j+2 < len(items) && isDot(items[j]) && isBreak(items[j+1]) && items[j+2].kind == ikIdent {
-		return j + 2
+	if dot := afterComments(items, j); dot+2 < len(items) && isDot(items[dot]) && isBreak(items[dot+1]) && items[dot+2].kind == ikIdent {
+		return dot + 2
 	}
-	if j+2 < len(items) && isBreak(items[j]) && isDot(items[j+1]) && items[j+2].kind == ikIdent {
-		return j + 2
+	if j+2 < len(items) && isBreak(items[j]) && isDot(items[j+1]) {
+		if k := afterComments(items, j+2); k < len(items) && items[k].kind == ikIdent {
+			return k
+		}
 	}
 	return -1
 }
@@ -189,10 +191,11 @@ func (r nameReader) qualifiedNames(src string) ([]core.Import, []core.Limit) {
 type kotlinText struct {
 	lexed   bool
 	imports []core.Import
-	names []core.Import
-	notes []core.Limit
-	types []core.TypeDecl
-	scope core.KotlinScope
+	limits  []core.Limit
+	names   []core.Import
+	notes   []core.Limit
+	types   []core.TypeDecl
+	scope   core.KotlinScope
 }
 
 // readKotlinText lexes src once: it reads the imports and runs the readers the
@@ -210,10 +213,11 @@ func readKotlinText(src string, m core.Model) kotlinText {
 	}
 	items := ktItems(toks)
 	ds := kotlinDirectives(items)
-	t := kotlinText{lexed: true, imports: directiveImports(ds)}
+	header := headerItems(items, ds)
+	t := kotlinText{lexed: true, imports: directiveImports(ds), limits: directiveLimits(items, ds, header)}
 	if m.QualifiedNames {
 		r := nameReader{pkgBase: m.Resolution["kotlin"].PackageBase, m: m}
-		t.names, t.notes = r.names(items, headerItems(items, ds))
+		t.names, t.notes = r.names(items, header)
 	}
 	if len(m.Implements) > 0 {
 		t.types, t.scope = kotlinTypes(items, ds)

@@ -1618,7 +1618,7 @@ oder ein zu breiter `exclude`-Glob nimmt die betroffenen Dateien vom Scan aus.
 
    | Form | Beispiel | Verhalten |
    |---|---|---|
-   | **Mehrere Direktiven auf einer Zeile** | `import a, b` · `using A; using B;` | nur die **erste** wird gegriffen (`a` bzw. `A`). **Kotlin:** jede wird gegriffen, außer a-check kann die Datei nicht zerlegen |
+   | **Mehrere Direktiven auf einer Zeile** | `import a, b` · `using A; using B;` | nur die **erste** wird gegriffen (`a` bzw. `A`). **Kotlin:** jede wird gegriffen, außer a-check kann die Datei nicht zerlegen; ein `import`, das a-check dort nicht liest, steht im Hinweis |
    | **Relative Python-Importe** | `from . import x` · `from ..pkg import y` | nicht extrahiert |
    | TypeScript: `import`/`export` direkt vor `{` oder `*`, `from` auf derselben Zeile | `import{A}from'./b'` · `import/* */{A} from './b'` | nicht gegriffen |
    | Go: kein Leerzeichen und kein Kommentar vor dem Pfad | `import"x"` · `import a"x"` | nicht gegriffen |
