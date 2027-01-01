@@ -34,7 +34,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 - **Fälle 1 und 2 aus Issue #31** (Zeichenketten vor den Importen). *Ein anderer Vorgang:* slice-256.
 - **Mehrere Direktiven je Zeile in den übrigen Sprachen.** *Bestand bleibt bewusst stehen:* Dort bleibt der Hinweis „zweite Direktive auf derselben Zeile“; die Muster sind je Sprache andere.
-- **Zeilenenden allein aus CR in den übrigen Sprachen.** *Ein anderer Vorgang:* Welche Sprache sie erlaubt, ist je Sprache zu belegen.
+- **Zeilenenden allein aus CR in den übrigen Sprachen.** *Ein anderer Vorgang:* slice-258; welche Sprache sie erlaubt, ist je Sprache zu belegen.
+- **Byte-Order-Mark in den übrigen Sprachen.** *Ein anderer Vorgang:* Gemessen geht dort der Import der ersten Zeile verloren (C++, C#, Java, Python, Rust, TypeScript); das übernimmt slice-258.
 - **Leerraum neben dem Punkt** (`java.net . http`). *Bestand bleibt bewusst stehen:* Die Regel aus [ADR-0050](../../adr/0050-kotlin-namen-und-supertypen.md) bleibt; es geht nur um Kommentare.
 
 ## 2. Messung
@@ -51,6 +52,11 @@ Veröffentlichtes Image `v0.29.3`, Konfiguration aus dem Issue (`qualified_names
 | `val c: java.net./* */http.HttpClient? = null` | still | `H` |
 | `val c: H? = null` | `H` | unverändert |
 | `package core␍␍import H␍` | still | `H`, Zeile 3 |
+| `@file:Suppress("x") import H` | still | `H` |
+| `<BOM>import H` | still | `H` |
+| `package core; val c: H? = null` | still | `H` |
+
+Die letzten drei Zeilen kamen beim Umsetzen dazu: Sie fallen mit derselben Regel weg. Ebenso zählt eine Import-Zeile in einer mehrzeiligen Zeichenkette in lesbaren Dateien nicht mehr.
 
 **Laufzeit** (Review zu slice-256, F-9): `ktItems` in `kotlin_names.go` hängt einen Bezeichner Zeichen für Zeichen an; 200 000 Zeichen kosten mit `qualified_names` 9,3 s. Der Slice ändert diese Funktion für den Kommentar am Punkt
 und macht sie dabei linear.
