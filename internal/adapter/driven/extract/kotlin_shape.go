@@ -431,7 +431,7 @@ func (l *ktLexer) templateExpr() error {
 }
 
 // lexChar scans a char literal; a backslash escapes the next byte, so '{' and
-// '\” are literals, not code.
+// an escaped quote are literals, not code.
 func (l *ktLexer) lexChar() error {
 	start, startLine := l.i, l.line
 	for l.i++; l.i < len(l.src); l.i++ {

@@ -59,6 +59,8 @@ func TestKotlinDirectives(t *testing.T) {
 		{"file annotation, comment with a line end", "@file:A/*\n*/(1) import H", map[string]int{h: 2}},
 		{"semicolon behind a space", "import a.B ; import H", map[string]int{"a.B": 1, h: 1}},
 		{"semicolon behind a line end", "package core\n;import H", map[string]int{h: 2}},
+		{"second semicolon behind a line end", "import a.B;\n;import H", map[string]int{"a.B": 1, h: 2}},
+		{"nothing behind file annotation", "@file:", nil},
 		{"alias behind a line end", "import a.B\nas U import H", map[string]int{"a.B": 1, h: 2}},
 		{"star behind a space", "import a. * import H", map[string]int{"a.": 1, h: 1}},
 		{"star behind a line end", "import a.\n* import H", map[string]int{"a.": 1, h: 2}},
@@ -177,6 +179,9 @@ func TestKotlinDirectiveItems(t *testing.T) {
 		if want := []core.Limit{{Line: 1, Form: formNameLineBreak}}; !reflect.DeepEqual(f.TextNotes, want) || f.Imports != nil {
 			t.Errorf("%q: notes %+v, imports %+v", src, f.TextNotes, f.Imports)
 		}
+	}
+	if f := scanKotlin(t, "val x = a\n./* */", core.Model{QualifiedNames: true}); f.Imports != nil || f.TextNotes != nil {
+		t.Errorf("a dot at the end of the file: %+v, %+v", f.Imports, f.TextNotes)
 	}
 	f := scanKotlin(t, "val x = java.net.\nimport a.B\n", core.Model{QualifiedNames: true, Techs: []core.Tech{javaNetTech(t)}})
 	if f.TextNotes != nil || len(f.Imports) != 2 {

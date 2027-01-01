@@ -163,7 +163,8 @@ Auch das ist **kein Befund** — der Exit-Code bleibt unberührt. Der Hinweis er
 auch bei null Befunden**, denn dort ist er am wichtigsten: er trennt „sauber" von „nicht
 angesehen". Gemeldet werden nur Zeilen, deren **Schreibweise allein** schon verrät, dass sie zu
 keiner Kante führen — entweder weil das Backend sie nicht extrahiert (relativer Python-Import,
-zweite Direktive auf derselben Zeile) oder weil ein `./`/`../`-Pfad unter Ihrem
+zweite Direktive auf derselben Zeile, in Kotlin ein `import` hinter anderem Code oder mit einem Namen, der nicht mit
+einem ASCII-Buchstaben oder `_` beginnt) oder weil ein `./`/`../`-Pfad unter Ihrem
 `resolution`-Modus kein Ziel treffen kann. Steht der Modus dieser Sprache auf `relative`, ist ein
 relativer Pfad der Normalfall und wird **nicht** gemeldet. Ein Baum ohne solche Zeilen erzeugt
 **keine** Ausgabe; ab zehn Zeilen wird gekürzt und die Restzahl genannt. Welche Formen dahinter

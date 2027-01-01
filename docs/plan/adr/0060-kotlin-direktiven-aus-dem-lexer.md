@@ -8,7 +8,7 @@
   [SPEC-CLI-001](../../../spec/spezifikation.md#spec-cli-001--aufruf-scan-wurzel-und-exit-codes) — wann Kotlin eine zweite Direktive meldet.
 - **Supersedes:** [ADR-0050](0050-kotlin-namen-und-supertypen.md) — in Punkt 2, dass ein Kommentar eine Folge unterbricht und dass die ganze `package`- oder `import`-Zeile ausgenommen ist;
   [ADR-0059](0059-kotlin-kommentare-aus-dem-lexer.md) — die Aussage, eine Zeile `import a.B` zwischen `/*` und `*/` in einer Zeichenkette zähle als Import, gilt nicht mehr für lesbare Dateien. Alles Übrige gilt weiter.
-- **Ergänzt:** [ADR-0031](0031-heuristik-grenzen-diagnose.md) um zwei Formen des Hinweises für Kotlin.
+- **Ergänzt:** [ADR-0035](0035-grenz-diagnose-gegen-globs.md) um zwei Formen des Hinweises für Kotlin.
 
 ## Kontext
 
@@ -75,6 +75,8 @@ Für Kommentare liest a-check jede Kotlin-Datei bereits mit dem Lexer ([ADR-0059
 - **Positiv:** Die Schreibweisen aus Issue #31 und `@file:… import H` ergeben denselben Befund wie die übliche.
 - **Weniger falsche Befunde:** Ein `import` in einer mehrzeiligen Zeichenkette zählt in Kotlin nicht mehr. Deklarationen liest a-check weiter zeilenweise; dort bleibt diese Grenze.
 - **Negativ:** Ein grüner Lauf kann rot werden, wenn dort ein Verstoß steht. Das ist die Absicht.
+- **Grenze:** `import` ist in Kotlin auch als gewöhnlicher Name erlaubt. Heißt eine Annotation oder Variable so, kann a-check sie für eine Direktive halten (`@file:A @file:import import H` liefert `import` statt `H`) oder einen
+  Hinweis ohne Grund geben (`mapOf(import to 1)`). Im Bestand kommt beides nicht vor.
 - **Laufzeit:** linear in der Dateigröße; die Zahlen stehen in der Closure-Notiz des Slice.
 - **Folgepflicht:** Lastenheft, Spezifikation, Handbuch und CHANGELOG nennen die Regel; die Grenze „nur die erste Direktive“ gilt für Kotlin nur noch bei nicht lesbaren Dateien.
 
@@ -87,7 +89,7 @@ Für Kommentare liest a-check jede Kotlin-Datei bereits mit dem Lexer ([ADR-0059
 
 ## Re-Evaluierungs-Trigger
 
-Ein gültiger Import in einer lesbaren Kotlin-Datei liefert weder ein Symbol noch einen Hinweis.
+Ein gültiger Import in einer lesbaren Kotlin-Datei liefert weder ein Symbol noch einen Hinweis, außer neben einem Bezeichner, der selbst `import` heißt.
 
 ## Geschichte
 
