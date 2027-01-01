@@ -557,9 +557,9 @@ func nestedComments(lang string) bool {
 // newline leaves one space where it separates two words (ADR-0057). nested says
 // whether the language nests block comments (ADR-0058).
 func stripComments(src string, nested bool) string {
-	var ends nestedEnds
+	var ends []int
 	if nested {
-		ends = nestedEnds{}
+		ends = nestedEnds(src)
 	}
 	var b strings.Builder
 	for i := 0; i < len(src); {
@@ -648,7 +648,7 @@ func peek2(s string, i int, tok string) bool {
 // skipBlock consumes the /* */ comment starting at i, preserving its newlines,
 // and returns the index just past it. ends is nil where block comments do not
 // nest.
-func skipBlock(s string, i int, ends nestedEnds, b *strings.Builder) int {
+func skipBlock(s string, i int, ends []int, b *strings.Builder) int {
 	end := blockEnd(s, i, ends)
 	b.WriteString(strings.Repeat("\n", strings.Count(s[i:end], "\n")))
 	return end
@@ -659,11 +659,9 @@ func skipBlock(s string, i int, ends nestedEnds, b *strings.Builder) int {
 // comment that never closes that way ends at the first */ instead: it may be a
 // /* inside a string this scanner does not recognise, and it must not swallow
 // the rest of the file (ADR-0058).
-func blockEnd(s string, i int, ends nestedEnds) int {
-	if ends != nil {
-		if end := ends.at(s, i); end > 0 {
-			return end
-		}
+func blockEnd(s string, i int, ends []int) int {
+	if ends != nil && ends[i+2] > 0 {
+		return ends[i+2]
 	}
 	if n := strings.Index(s[i+2:], "*/"); n >= 0 {
 		return i + 2 + n + 2
@@ -671,37 +669,25 @@ func blockEnd(s string, i int, ends nestedEnds) int {
 	return len(s)
 }
 
-// nestedEnds maps the start of a comment to the index just past it, 0 if it
-// never closes. A scan that reaches the end of the file records every comment
-// it opened on the way; without that, a file full of unclosed comments would be
-// scanned to its end once per comment.
-type nestedEnds map[int]int
-
-func (m nestedEnds) at(s string, i int) int {
-	if end, known := m[i]; known {
-		return end
-	}
-	open := []int{i}
-	for j := i + 2; j < len(s); {
+// nestedEnds returns, for every index p, where a comment whose text goes on at
+// p ends: the index just past its */, or 0 if it never closes. One pass from
+// the back keeps the cost linear for any input: at an inner /* the outer
+// comment goes on where the inner one ends, which is already known.
+func nestedEnds(s string) []int {
+	ends := make([]int, len(s)+1)
+	for p := len(s) - 1; p >= 0; p-- {
 		switch {
-		case peek2(s, j, "/*"):
-			open = append(open, j)
-			j += 2
-		case peek2(s, j, "*/"):
-			j += 2
-			m[open[len(open)-1]] = j
-			open = open[:len(open)-1]
-			if len(open) == 0 {
-				return j
+		case peek2(s, p, "*/"):
+			ends[p] = p + 2
+		case peek2(s, p, "/*"):
+			if inner := ends[p+2]; inner > 0 {
+				ends[p] = ends[inner]
 			}
 		default:
-			j++
+			ends[p] = ends[p+1]
 		}
 	}
-	for _, start := range open {
-		m[start] = 0
-	}
-	return 0
+	return ends
 }
 
 // skipLine consumes a // comment up to and including the newline.

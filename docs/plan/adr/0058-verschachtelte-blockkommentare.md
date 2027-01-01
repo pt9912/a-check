@@ -46,6 +46,7 @@ Java, Go, C#, C++ und ECMAScript (TypeScript) verschachteln nicht.
 | Kotlin | `/* /* */⏎x` | `⏎x` | Rückfall: nie geschlossen |
 | Kotlin | `/* /*/ x` | ` x` | Rückfall auf das erste `*/`, auch wenn es sich mit `/*` ein Zeichen teilt |
 | Kotlin | `/*/ /* */x` | `x` | Rückfall: der Schrägstrich des Anfangs schließt auch hier nicht |
+| Kotlin | `/* /* a */ /*/ x` | ein Leerzeichen | Rückfall: der offene innere Kommentar hält den äußeren offen |
 | Kotlin | `/* /* x` | leer | kein `*/` in der Datei |
 
 ## Verglichene Alternativen
@@ -61,12 +62,12 @@ Java, Go, C#, C++ und ECMAScript (TypeScript) verschachteln nicht.
 
 - **Positiv:** Importe hinter einem verschachtelten Kommentar werden gelesen, auskommentierte nicht mehr gemeldet.
 - **Negativ:** Ein grüner Lauf kann rot werden, wenn hinter einem solchen Kommentar ein Verstoß steht — das ist die Absicht.
-- **Grenze:** Ein `/*` in einer Zeichenkette, die der Scanner nicht erkennt, öffnet weiter einen Phantom-Kommentar. In Kotlin und Rust sind das Roh-Zeichenketten über mehrere Zeilen oder mit `"`
-  darin, in Rust auch gewöhnliche mehrzeilige Zeichenketten, in Kotlin auch Zeichenketten in einer Vorlage (`"${f("/api/*")}"`). Er endet wie bisher am ersten `*/` — **außer** weiter unten steht ein
+- **Grenze:** Ein `/*` in einer Zeichenkette, die der Scanner nicht erkennt, öffnet weiter einen Phantom-Kommentar. In Kotlin und Rust sind das etwa Roh-Zeichenketten über mehrere Zeilen oder mit `"`
+  darin, in Rust auch gewöhnliche mehrzeilige Zeichenketten und die Zeichenkette hinter `r"a\"`, in Kotlin auch Zeichenketten in einer Vorlage (`"${f("/api/*")}"`). Er endet wie bisher am ersten `*/` — **außer** weiter unten steht ein
   überzähliges `*/`, etwa `// siehe **/x` oder `"**/*.kt"`, und gleicht die Zählung aus: Dann endet er erst dort, und a-check liest **weniger** als `v0.29.2`, ohne Hinweis. Die Leitplanke aus
   [ADR-0034](0034-stripcomments-string-literale.md) („nie mehr verschlucken als zuvor“) gilt für Kotlin und Rust damit nur noch ohne ein solches `*/`. Hingenommen, weil die alte Fassung häufigere, gültige
   Dateien falsch las: Im Bestand vom 2027-01-01 (28 338 Kotlin- und Rust-Dateien) ändert sich der vorbereitete Text in neun, überall fiel nur Kommentartext weg.
-- **Laufzeit:** Die Suche merkt sich die Enden, die sie bis zum Dateiende gefunden hat; viele nicht geschlossene Kommentare kosten darum nicht je Kommentar einen Durchgang.
+- **Laufzeit:** Die Enden aller Kommentare einer Datei entstehen in einem Durchlauf von hinten; der Aufwand ist linear in der Dateigröße, auch wenn sich kein Kommentar schließt.
 - **Folgepflicht:** Spezifikation, Handbuch und CHANGELOG nennen Regel und Grenze.
 
 ## Fitness Function

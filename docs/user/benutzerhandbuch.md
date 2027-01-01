@@ -1623,7 +1623,7 @@ oder ein zu breiter `exclude`-Glob nimmt die betroffenen Dateien vom Scan aus.
    | TypeScript: `import`/`export` direkt vor `{` oder `*`, `from` auf derselben Zeile | `import{A}from'./b'` · `import/* */{A} from './b'` | nicht gegriffen |
    | Go: kein Leerzeichen und kein Kommentar vor dem Pfad | `import"x"` · `import a"x"` | nicht gegriffen |
    | Go: Kommentar statt Leerzeichen am Punkt-Import | `import ./* */"x"` · `import/* */. "x"` | nicht gegriffen |
-   | C++, C#, Java, Kotlin, Rust: `/*` in einer Roh- oder mehrzeiligen Zeichenkette; C#, Kotlin: auch in einer Zeichenkette innerhalb einer Vorlage | `"""⏎/api/*⏎"""` · `"${f("/api/*")}"` | gilt als Kommentaranfang: Was bis zum nächsten `*/` folgt, wird nicht gelesen. In Kotlin und Rust reicht er weiter, wenn später ein überzähliges `*/` steht, auch in `// siehe **/x` |
+   | `/*` in einer Zeichenkette, deren Ende a-check nicht erkennt, etwa in C++, C#, Kotlin und Rust eine Roh-Zeichenkette über mehrere Zeilen oder mit `"` darin, in Java ein Textblock, in Rust jede mehrzeilige, in C#, Kotlin und Rust die Zeichenkette hinter einer Roh-Zeichenkette mit `\` am Ende, in C#, Kotlin und TypeScript eine Zeichenkette innerhalb einer Vorlage | `"""⏎/api/*⏎"""` · `"${f("/api/*")}"` | gilt als Kommentaranfang: Was bis zum nächsten `*/` folgt, wird nicht gelesen. In Kotlin und Rust reicht er weiter, wenn später ein überzähliges `*/` steht, auch in `// siehe **/x` |
    | Import-ähnliche Zeilen in Strings/Docstrings | `s = "import x"` | nicht gegriffen |
 
    **Blockkommentar in der Import-Zeile (C-Syntax-Sprachen):** Er zählt zwischen zwei Wörtern und zwischen Wort und `"` als Leerzeichen, neben einem Punkt

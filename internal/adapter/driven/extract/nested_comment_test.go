@@ -38,6 +38,7 @@ func TestNestedBlockComment(t *testing.T) {
 		{"never closed, two closes", "kotlin", "/* /* /* */ a */ b", " a */ b"},
 		{"never closed, close shares a sign", "kotlin", "/* /*/ x", " x"},
 		{"never closed, opener slash is no close", "kotlin", "/*/ /* */x", "x"},
+		{"never closed, inner opener overlaps a close", "kotlin", "/* /* a */ /*/ x", " "},
 		{"never closed, no close", "kotlin", "/* /* x", ""},
 		{"never closed, newline before the close", "kotlin", "/* /*\n*/\nx", "\n\nx"},
 		{"raw string opens a phantom", "kotlin", "\"\"\"\n/a/*\n\"\"\"\n/** doc */\nx", "\"\"\"\n/a\n\n\nx"},
@@ -118,16 +119,19 @@ func TestNestedCommentScan(t *testing.T) {
 	}
 }
 
-// TestUnclosedCommentsStayLinear — half a megabyte of comments that never close
-// takes milliseconds with the recorded ends and over ten seconds without.
+// TestUnclosedCommentsStayLinear — half a megabyte that never closes, in step
+// with the scan and shifted by one sign, takes milliseconds; one search per
+// comment would take over ten seconds.
 func TestUnclosedCommentsStayLinear(t *testing.T) {
-	src := strings.Repeat("/* /* */\n", 1<<19/9)
-	start := time.Now()
-	got := stripComments(src, true)
-	if d := time.Since(start); d > 3*time.Second {
-		t.Fatalf("took %v", d)
-	}
-	if want := strings.Count(src, "\n"); len(got) != want {
-		t.Fatalf("got %d bytes, want %d newlines", len(got), want)
+	for _, part := range []string{"/* /* */\n", "*/* /* /* /* */ \n", "/*/", "*/* /* "} {
+		src := strings.Repeat(part, 1<<19/len(part))
+		start := time.Now()
+		got := stripComments(src, true)
+		if d := time.Since(start); d > 3*time.Second {
+			t.Fatalf("%q took %v", part, d)
+		}
+		if want := strings.Count(src, "\n"); strings.Count(got, "\n") != want {
+			t.Fatalf("%q: newlines lost", part)
+		}
 	}
 }

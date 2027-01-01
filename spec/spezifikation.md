@@ -256,8 +256,8 @@ gewählte Backend die Menge der importierten Symbole/Module:
    Zeile** stehen — für die zeilen-verankerten Import-Muster folgenlos, wirksam nur
    für `constructs`/`forbidden_constructs` in derselben Zeile; und Raw-String-Formen
    mit eigener Syntax (C++ `R"(…)"`, Rust `r#"…"#`, Text-Blöcke in Java/Kotlin/C#, C# `@"…"`),
-   mehrzeilige `"`-Literale in Rust und Zeichenketten innerhalb einer Vorlage (Kotlin `"${f("…")}"`, C# `$"{f("…")}"`)
-   werden **nicht** erkannt. Ein `/*` darin gilt als Kommentaranfang; was bis zum nächsten `*/` folgt, wird nicht gelesen. **In Kotlin und Rust gilt die Leitplanke dann nicht
+   mehrzeilige `"`-Literale in Rust und Zeichenketten innerhalb einer Vorlage (Kotlin `"${f("…")}"`, C# `$"{f("…")}"`, TypeScript `` `${f(`…`)}` ``)
+   werden **nicht** erkannt; endet eine solche Form auf `\` (Rust `r"a\"`, C# `@"a\"`), gilt das auch für die nächste Zeichenkette der Zeile. Ein `/*` darin gilt als Kommentaranfang; was bis zum nächsten `*/` folgt, wird nicht gelesen. **In Kotlin und Rust gilt die Leitplanke dann nicht
    uneingeschränkt:** Steht weiter unten ein überzähliges `*/`, auch in einem Zeilenkommentar oder einer Zeichenkette, und gleicht es die Zählung aus, endet der Kommentar erst dort.
 
    Import-ähnliche Zeilen in **String-Literalen** bleiben eine **ausgewiesene
