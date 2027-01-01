@@ -3,6 +3,7 @@ package extract
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strings"
 	"testing"
@@ -699,5 +700,35 @@ func TestUnbalancedQuoteEndsAtNewline(t *testing.T) {
 	src := "var s = \"offen\nimport _ \"pkg/danach\"\n"
 	if got := stripComments(src, false); !strings.Contains(got, "pkg/danach") {
 		t.Fatalf("unbalanciertes Anfuehrungszeichen frass ueber die Zeile hinaus:\n%q", got)
+	}
+}
+
+// TestDeclarations_Backticks — a declaration in backticks has the name without
+// them, and one in the receiver or an annotation hides none (ADR-0061).
+func TestDeclarations_Backticks(t *testing.T) {
+	cases := []struct {
+		src  string
+		want []string
+	}{
+		{"class `Repo`", []string{"Repo"}},
+		{"data class `Repo`(val x: Int)", []string{"Repo"}},
+		{"object `My Repo` : B", []string{"My Repo"}},
+		{"typealias `Alias` = X", []string{"Alias"}},
+		{"val `max`: Int = 1", []string{"max"}},
+		{"fun `helper`() = 1", []string{"helper"}},
+		{"fun `helper`() = 1\nfun helper(x: Int) = 1", []string{"helper"}},
+		{"fun <T> Pool.`asJdbc`() = 1", []string{"asJdbc"}},
+		{"fun `Pool`.asJdbc() = 1", []string{"asJdbc"}},
+		{"fun a.`b`.Pool.asJdbc() = 1", []string{"asJdbc"}},
+		{"val Pool.`size`: Int get() = 1", []string{"size"}},
+		{"@`x`.`Inject`(1) class Repo", []string{"Repo"}},
+		{"@x.Inject class Repo", []string{"Repo"}},
+		{"    class `Member`", nil},
+		{"\"class `Text`\"", nil},
+	}
+	for _, c := range cases {
+		if got := newAdapter().declarations(c.src + "\n"); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s: got %q, want %q", c.src, got, c.want)
+		}
 	}
 }

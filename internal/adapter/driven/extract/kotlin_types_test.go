@@ -126,11 +126,11 @@ func TestKotlinTypes_Table(t *testing.T) {
 // TestKotlinTypes_Scope — package, explicit imports by local name (alias),
 // star imports; a call import( ) is no import.
 func TestKotlinTypes_Scope(t *testing.T) {
-	src := "package dev.example.persistence\n\nimport dev.example.app.Clock\nimport java.time.Clock as JClock\nimport dev.example.domain.*\n\nfun f() = import(x)\n"
+	src := "package dev.example.persistence\n\nimport dev.example.app.Clock\nimport java.time.Clock as JClock\nimport dev.example.domain.*\nimport dev.`example`.`port`.*\n\nfun f() = import(x)\n"
 	_, sc := typesOf(t, src)
 	want := core.KotlinScope{Package: "dev.example.persistence",
 		Explicit: map[string]string{"Clock": "dev.example.app.Clock", "JClock": "java.time.Clock"},
-		Stars:    []string{"dev.example.domain"}}
+		Stars:    []string{"dev.example.domain", "dev.example.port"}}
 	if !reflect.DeepEqual(sc, want) {
 		t.Fatalf("got %+v\nwant %+v", sc, want)
 	}

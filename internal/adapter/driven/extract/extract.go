@@ -336,9 +336,13 @@ func (a Adapter) declarations(src string) []string {
 	var out []string
 	for _, ln := range strings.Split(src, "\n") {
 		for _, re := range a.ktDecls {
-			if mm := re.FindStringSubmatch(ln); mm != nil && mm[1] != "" && !seen[mm[1]] {
-				seen[mm[1]] = true
-				out = append(out, mm[1])
+			mm := re.FindStringSubmatch(ln)
+			if mm == nil {
+				continue
+			}
+			if name := strings.Trim(mm[1], "`"); !seen[name] {
+				seen[name] = true
+				out = append(out, name)
 			}
 		}
 	}
@@ -351,19 +355,21 @@ func (a Adapter) declarations(src string) []string {
 // leading whitespace so indented members never match (top-level declarations sit
 // at column 0 by convention). The building blocks: mods = an optional
 // modifier/annotation prefix; gen = an optional generic parameter list; recv = an
-// optional extension receiver (fun R.name captures name); nm = the declared name.
+// optional extension receiver (fun R.name captures name); nm = the declared name;
+// id = one identifier, also in backticks (ADR-0061), which the caller strips.
 // Text-heuristic, not a parser (ADR-0002): exotic formatting is a documented
 // boundary (AC-QA-02).
 func kotlinDeclPatterns() []*regexp.Regexp {
-	mods := `(?:@[\w.]+(?:\([^)]*\))?\s+|(?:public|private|internal|protected|open|final|abstract|sealed|data|enum|annotation|value|inner|companion|const|lateinit|inline|noinline|crossinline|external|expect|actual|suspend|operator|infix|tailrec)\s+)*`
+	id := "(?:`[^`]+`|[A-Za-z_][A-Za-z0-9_]*)"
+	mods := "(?:@(?:[\\w.]|`[^`]+`)+" + `(?:\([^)]*\))?\s+|(?:public|private|internal|protected|open|final|abstract|sealed|data|enum|annotation|value|inner|companion|const|lateinit|inline|noinline|crossinline|external|expect|actual|suspend|operator|infix|tailrec)\s+)*`
 	gen := `(?:<[^>]*>\s*)?`
-	recv := `(?:[A-Za-z_][\w.]*\.)?`
-	nm := `([A-Za-z_][A-Za-z0-9_]*)`
+	recv := `(?:` + id + `\.)*`
+	nm := `(` + id + `)`
 	return []*regexp.Regexp{
 		regexp.MustCompile(`^` + mods + `fun\s+` + gen + recv + nm + `\s*[(<]`),
-		regexp.MustCompile(`^` + mods + `(?:val|var)\s+` + gen + recv + nm + `\b`),
-		regexp.MustCompile(`^` + mods + `(?:class|interface|object)\s+` + nm + `\b`),
-		regexp.MustCompile(`^` + mods + `typealias\s+` + nm + `\b`),
+		regexp.MustCompile(`^` + mods + `(?:val|var)\s+` + gen + recv + nm),
+		regexp.MustCompile(`^` + mods + `(?:class|interface|object)\s+` + nm),
+		regexp.MustCompile(`^` + mods + `typealias\s+` + nm),
 	}
 }
 
