@@ -1,6 +1,6 @@
 # Benutzerhandbuch: a-check
 
-**Handbuch-Version:** 1.67 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2027-01-01 ·
+**Handbuch-Version:** 1.68 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2027-01-01 ·
 **Autor:** pt9912 (Maintainer)
 
 ---
@@ -1039,7 +1039,7 @@ qualified_names: [kotlin]
 Ein Name zählt, wenn er mit dem `package_base` aus `resolution.kotlin` beginnt oder ein
 `tech`-Muster trifft (`java.sql.ResultSet`); `order.items.size` bleibt außen vor. Gelesen wird nur
 Code — nie Kommentare, KDoc-Referenzen `[dev.example.…]` oder Zeichenketten, auch nicht die
-`package`- und `import`-Direktiven. Ein Kommentar am Punkt (`java.sql/* */.ResultSet`) stört nicht, Leerraum schon. Die Kante reicht bis zum Typ (`dev.example.a.Repo.Companion.of()`
+`package`- und `import`-Direktiven. Ein Kommentar am Punkt (`java.sql/* */.ResultSet`) stört nicht, Leerraum schon. Backticks ändern nichts: ``java.net.`http`.HttpClient`` ist derselbe Name wie ohne. Die Kante reicht bis zum Typ (`dev.example.a.Repo.Companion.of()`
 → `dev.example.a.Repo`), steht je Datei einmal an der ersten Zeile, und ist der Typ importiert,
 zählt nur der Import. Ohne `package_base` greift der Schalter nur über `tech`; scannt `languages`
 kein Kotlin, ist er ein Konfigurationsfehler (Exit-Code 2). Java ist ausgenommen.
@@ -1075,7 +1075,7 @@ implements:
 Ein Wert nennt eine Schicht über ihren Namen, sonst jede Schicht dieser Rolle. Gelesen werden in
 Kotlin-Dateien die Supertypen jeder Klasse, jedes `object` (auch `companion object` und anonym) und
 jeder `enum class` — mehrzeilig, mit Konstruktor-Argumenten, `by`-Delegation und Typargumenten; ein
-Typargument ist kein Supertyp. Ein Supertyp wird wie in Kotlin aufgelöst: umschließende
+Typargument ist kein Supertyp, und Backticks gehören nicht zum Namen. Ein Supertyp wird wie in Kotlin aufgelöst: umschließende
 Deklarationen, ein Import (auch mit `as`), dasselbe Paket, ein Stern-Import, zuletzt der
 ausgeschriebene Name. Ein Supertyp, der nicht auf eine gescannte Schnittstelle führt (`Exception`,
 eine Klasse), wird nicht beurteilt:
@@ -1772,3 +1772,4 @@ und die [Spezifikation](../../spec/spezifikation.md); ein Überblick steht in de
 | 1.65 | 2027-01-01 | §6: Verschachtelte Blockkommentare in **Kotlin** und **Rust** werden richtig gelesen, die Grenze dazu entfällt; neue Zeile zu `/*` in Roh- und mehrzeiligen Zeichenketten und in Vorlagen. |
 | 1.66 | 2027-01-01 | §6: In **Kotlin** versteckt ein `/*` oder ein Backtick in einer Zeichenkette keinen Import mehr; die Grenze nennt Kotlin nur noch für Dateien, die a-check nicht zerlegen kann. |
 | 1.67 | 2027-01-01 | §4 `qualified_names`: Ein Kommentar am Punkt stört nicht, und nur die Direktive ist ausgenommen, nicht ihre Zeile. §6: In **Kotlin** zählt jede Direktive einer Zeile, und eine Import-Zeile in einer mehrzeiligen Zeichenkette zählt nicht mehr. |
+| 1.68 | 2027-01-01 | §4 `qualified_names` und `implements`: In **Kotlin** zählt ein Bezeichner in Backticks wie derselbe ohne. |

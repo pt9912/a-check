@@ -1,6 +1,6 @@
 # Spezifikation — a-check
 
-**Version:** 0.55.0
+**Version:** 0.56.0
 
 **Status:** Draft
 
@@ -431,8 +431,8 @@ nie Code. Lässt sich die Datei nicht lexen, entfallen für sie Namen und Supert
 
 1. **Namen** (nur mit `qualified_names: [kotlin]`). Ein Name ist eine maximale Folge
    Bezeichner (`.` Bezeichner)+ aus Code-Token ohne Leerraum dazwischen; Kommentare dazwischen zählen nicht
-   (Bezeichner: Wortzeichen, nicht mit einer Ziffer beginnend; ein Backtick-Bezeichner unterbricht die
-   Folge). Nicht gelesen werden die Token einer **Direktive** (Schritt 3, **Kotlin**; ein Aufruf
+   (Bezeichner: Wortzeichen, nicht mit einer Ziffer beginnend, oder ein Backtick-Bezeichner; die Backticks
+   gehören nicht zum Namen). Nicht gelesen werden die Token einer **Direktive** (Schritt 3, **Kotlin**; ein Aufruf
    `import(…)` ist keine); was auf ihrer Zeile sonst steht, zählt. Ein Name zählt, wenn er mit `<package_base>.` aus `resolution.kotlin`
    beginnt oder ein `tech`-Muster trifft. Sein **Symbol** reicht bis einschließlich des ersten Segments,
    das mit einem Großbuchstaben beginnt, sonst ist es der ganze Name. **Umbruch:** Folgen
@@ -446,7 +446,8 @@ nie Code. Lässt sich die Datei nicht lexen, entfallen für sie Namen und Supert
    und nicht, wenn die Import-Extraktion dasselbe Symbol in dieser Datei liefert. Die Symbole stehen bei
    den Importen der Datei und durchlaufen Auflösung, Regeln, `allowed_imports` und
    `markers.ignore_symbols` wie diese.
-2. **Supertypen und Art** (nur mit `implements`). Eine Deklaration ist ein Code-Token `class`, `object`
+2. **Supertypen und Art** (nur mit `implements`). Bezeichner sind dieselben wie in Punkt 1; ein
+   Backtick-Bezeichner ist nie eines der unten genannten Schlüsselwörter (`` `where` `` ist ein Name). Eine Deklaration ist ein Code-Token `class`, `object`
    oder `interface`, dem nicht `::` vorausgeht, mit folgendem Bezeichner (der Name); ein `object`, auf
    das kein Bezeichner folgt, ist nach `companion` das `Companion`, sonst anonym. **Kopf:** nach dem
    Namen werden übergangen — Typparameter `<…>` (balanciert über `<`/`>`; ein `>` direkt nach `-`
@@ -1241,6 +1242,7 @@ Spec-Straten — welche ADR eine Festlegung schärft, deklariert die ADR aufwär
 | 0.17.0 | 2026-07-05 | `SPEC-CONF-001`: **datei-mengen-bewusste Mehr-Wurzel-Auflösung** (Stufe 2) — `fixed-root` mit ≥ 2 `roots` löst den FQN gegen die real gescannten Dateien auf (endungs-agnostisch, package==directory); Schicht am realen Kandidaten-Pfad, Phantom bleibt extern; der Ladezeit-Guard aus 0.16.0 entfällt. Gleicher FQN real in ≥ 2 Roots + **verschiedene** Schichten → Exit 2 **nach dem Scan** (distinct-layer; `expect`/`actual` same-layer löst sauber). Folgt [`AC-FA-CONF-001`](lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml) 0.17.0. |
 | 0.18.0 | 2026-07-06 | `SPEC-CONF-001`/`SPEC-EXTRACT-001`: **deklarations-bewusste Mehr-Wurzel-Auflösung** (Stufe 3) — bei `fixed-root` mit ≥ 2 `roots` gewinnt für ein deklarations-bewusstes Backend (Kotlin) die **reale Top-Level-Deklaration** über den bloßen Datei-Namens-Match (Evidenz-Rangfolge deklariert > Paketverzeichnis > keine); genau ein deklarierender Root ⇒ eindeutig, ≥ 2 deklarierende Roots verschiedener Schichten ⇒ Exit 2, kein Treffer ⇒ extern (fail-open). `SPEC-EXTRACT-001`: **Kotlin** liefert zusätzlich Top-Level-Deklarationen (`fun`/Extension/`val`/`class`/`object`/`interface`/`typealias`), übrige Backends no-op (leeres Set). Folgt [`AC-FA-CONF-001`](lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml)/[`AC-FA-EXTRACT-001`](lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion) 0.18.0. |
 | 0.19.0 | 2026-07-09 | Neu `SPEC-CLI-002` (Graph-Renderer-Vertrag: Config-Modell→Mermaid **pur**; stabile interne IDs + escaptes Label je nutzergesteuertem Text; Kante je `edges`, abgesetzte `allow`-Kante; Dangling-/Composition-Root-/Adapter-Sink-Sonderknoten; `classDef` je effektiver Rolle via geteiltem Resolver; `direction`-Subgraphs; implizite Regeln als Legende; Escaping-Vertrag; Determinismus-Ordnung; `tech` v1 deferred). `SPEC-CLI-001` um den no-scan-`--print-graph`-Modus präzisiert (load-time/config-validation-Parität inkl. unbekannter Sprache; Restargument nach dem Pfad → Exit 2; **keine** scanzeitige Fehler-Parität). Folgt [`AC-FA-CLI-002`](lastenheft.md#ac-fa-cli-002--architektur-graph-ausgabe) 0.19.0. |
+| 0.56.0 | 2027-01-01 | `SPEC-EXTRACT-001`, **Kotlin**-Textmodell: Ein Backtick-Bezeichner zählt in Namen, Deklarationen und Supertypen wie derselbe ohne Backticks; bisher unterbrach er die Folge. |
 | 0.55.0 | 2027-01-01 | `SPEC-EXTRACT-001`: **Kotlin**-Direktiven kommen aus der Lexik des Dialekts `kotlin` — jede Direktive einer Zeile, auch hinter `package` und `@file:…`, keine aus einer Zeichenkette; CR allein beendet eine Zeile; nicht lexbare Dateien wie bisher. Voll qualifizierte Namen: Ein Kommentar unterbricht sie nicht, und nur die Direktive ist ausgenommen, nicht ihre Zeile; dasselbe gilt für die Deklarationen von `implements`. `SPEC-CLI-001`: Die zweite Direktive wird in Kotlin nur noch für nicht lexbare Dateien gemeldet; neu sind zwei Formen für ein `import`, das kein Symbol liefert. Backticks gehören in Kotlin nicht zum Symbol. Folgt [`AC-FA-EXTRACT-001`](lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion)/[`AC-FA-EXTRACT-003`](lastenheft.md#ac-fa-extract-003) 0.43.0. |
 | 0.54.6 | 2027-01-01 | `SPEC-EXTRACT-001` Schritt 4: In **Kotlin** bestimmt die Lexik des Dialekts `kotlin`, was Kommentar ist; nur für eine nicht lesbare Datei gilt die bisherige Regel. Die Grenze zu Roh-Zeichenketten und Vorlagen entfällt für lesbare Kotlin-Dateien. Dialekt `kotlin`: höchstens 200 Vorlagen ineinander, darüber ein Fehler; `$` vor einem Backtick ohne Gegenstück auf der Zeile ist Inhalt, kein Fehler. |
 | 0.54.5 | 2027-01-01 | `SPEC-EXTRACT-001` Schritt 4: In Kotlin und Rust endet ein Blockkommentar erst, wenn jedes innere `/*` geschlossen ist; schließt er sich bis zum Dateiende nicht, am ersten `*/`. Die Grenze für Kotlin und Rust entfällt; neu genannt ist, welche Zeichenketten der Scanner nicht erkennt und wie weit ein `/*` darin reicht. |

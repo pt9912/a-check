@@ -1,6 +1,6 @@
 # Lastenheft — a-check
 
-**Version:** 0.43.0
+**Version:** 0.44.0
 
 **Status:** Draft
 
@@ -611,7 +611,7 @@ Schichten nennt. Ohne den Block gibt es die Regel nicht.
   UseCase<Command, Port> where T : Any {`, über mehrere Zeilen verteilt, when `a-check` läuft, then
   sind `Base`, `Clock` und `UseCase` die Supertypen — ein Typargument ist keiner; given
   `class A : dev.example.app.Clock` ohne Import, then wird er über den ausgeschriebenen Namen
-  aufgelöst.
+  aufgelöst; given ``class `A` : dev.example.`app`.Clock``, then dasselbe Ergebnis wie ohne Backticks.
 - **Boundary (ohne Block):** Given eine Konfiguration ohne `implements`, when `a-check` läuft, then
   ist die Ausgabe byte-gleich.
 - **Negative:** Given ein Eintrag ohne `iface_layer` oder `impl_layer`, mit einem Wert, der weder
@@ -838,7 +838,7 @@ ein Verstoß, der den Namen ausschreibt, bleibt heute unsichtbar, auch für `tec
 
 **Beschreibung:** Mit `qualified_names: [kotlin]` liest a-check in Kotlin-Dateien zusätzlich jeden
 **voll qualifizierten Namen** — eine Folge `a.b.C` aus Bezeichnern und Punkten ohne Leerraum
-dazwischen (ein Kommentar am Punkt unterbricht sie nicht), außerhalb von Kommentaren und
+dazwischen (ein Kommentar am Punkt unterbricht sie nicht; ein Bezeichner in Backticks zählt wie derselbe ohne), außerhalb von Kommentaren und
 Zeichenketten, außerhalb der `package`- und `import`-Direktiven. Ein Name zählt als Kante wie ein Import, wenn er mit dem `package_base` der
 Kotlin-Auflösung beginnt (`resolution.kotlin`) oder ein `tech`-Muster trifft; jeder andere
 (`order.items.size`) ist keine Kante. Das Symbol endet beim ersten Segment, das mit einem
@@ -871,6 +871,9 @@ einem eigenen Hinweis; das Textmodell kennt in Zeichenketten-Vorlagen
   nächsten Zeile, then kein Befund — auch nicht für einen Teil —, aber eine Zeile im Hinweis des
   Kotlin-Textmodells; given `dev.example.Config` am Zeilenende und `.builder()` in der nächsten, then
   zählt `dev.example.Config` wie jeder andere Name.
+- **Boundary (Backticks):** Given ``val c: java.net.`http`.HttpClient? = null`` und ein `tech`-Muster
+  `java.net.http`, when `a-check` läuft, then derselbe Befund wie für
+  `java.net.http.HttpClient` ohne Backticks.
 - **Boundary (ohne Schalter):** Given eine Konfiguration ohne `qualified_names`, when `a-check`
   läuft, then ist die Ausgabe byte-gleich zu einer Version ohne diese Anforderung.
 - **Negative:** Given `qualified_names` mit einer anderen Sprache als `kotlin`, einer leeren Liste,
@@ -883,7 +886,7 @@ einem eigenen Hinweis; das Textmodell kennt in Zeichenketten-Vorlagen
 **Out-of-Scope:** Java — Java-Kommentare sind nicht verschachtelt und Java kennt Textblöcke mit
 eigener Maskierung; der Kotlin-Lexer würde dort Code verschlucken, und ein eigener Java-Lexer kommt
 mit einem Java-Konsumenten; Typauflösung (inferierte Typen, implizit importierte `kotlin.*`/`java.lang.*`,
-Aufrufe ohne Typnamen); Bezeichner in Backticks innerhalb eines Namens; Namen über einen
+Aufrufe ohne Typnamen); Namen über einen
 Zeilenumbruch, deren erster Teil keinen Typ trägt (sie zählen nicht; im Hinweis des
 Kotlin-Textmodells stehen sie, wenn sie zusammengesetzt `package_base` oder ein `tech`-Muster träfen); Code in Zeichenketten-Vorlagen
 (`"${a.b.C}"`); Typ-Aliase (`typealias X = a.b.C` zählt mit seinem
@@ -1509,3 +1512,4 @@ eine Zeile hier (Baseline-Regelwerk `grundlagen-source-precedence.md` §Spec-Str
 | 0.41.0 | 2026-12-31 | **CR „Befund als Datensatz“** (GitHub-Issues #18, #17) — neu **`AC-FA-CONF-003`**: jeder Befund trägt Quell- und Zielschicht (leer, wo die Regel sie nicht bestimmt); `rule_ids` ordnet Befunden eigene Kennungen zu (erster passender Eintrag, Schichtname vor Rolle), ein `id` an `tech`/`constructs`/`shapes` geht vor; mit mindestens einer Kennung trägt jede Befundzeile ein Anhängsel, ohne bleibt die Ausgabe byte-gleich. Neu **`AC-FA-CLI-005`**: `--format text\|json\|junit` — ein Dokument auf stdout mit Befund-Feldern, Prüfmenge und ungekürzten Hinweisen, stderr leer, Exit-Code unverändert; `--format` neben `--version`/`--print-*` oder hinter dem Pfad ist Exit 2. `AC-FA-CLI-001`, `AC-FA-CONF-001` und `AC-FA-RULE-011` verweisen darauf. |
 | 0.42.0 | 2026-12-31 | **CR „Befristete Ausnahmen“** (GitHub-Issue #13) — neu **`AC-FA-CONF-004`**: `exceptions` nimmt Befunde bis zu einem Ablaufdatum hin, mit Kennung, Owner, Begründung und Genehmigung als Pflichtfeldern; ein gedeckter Befund bleibt sichtbar und zählt nicht für den Exit-Code, eine abgelaufene und eine ungenutzte Ausnahme sind Befunde (`exception-expired`, `exception-unused`), eine unvollständige ist Exit 2; `--today` legt den Stichtag fest. **`AC-QA-01`**: mit `exceptions` gehört der Stichtag zur Eingabe. `AC-FA-CLI-001`, `AC-FA-CLI-005` und `AC-FA-CONF-001` verweisen darauf. Ohne den Block unverändert. |
 | 0.43.0 | 2027-01-01 | **CR „Kompakte Kotlin-Schreibweisen“** (GitHub-Issue #31) — **`AC-FA-EXTRACT-001`**: In Kotlin zählt jede Direktive einer Zeile, auch hinter `package` und `@file:…`; CR allein beendet eine Zeile; eine Import-Zeile in einer mehrzeiligen Zeichenkette zählt nicht. Das Out-of-Scope „mehrere Importe je Zeile“ gilt für die übrigen Sprachen. **`AC-FA-EXTRACT-003`**: Ein Kommentar am Punkt unterbricht einen Namen nicht, und nur die Direktive ist ausgenommen, nicht ihre ganze Zeile. |
+| 0.44.0 | 2027-01-01 | **CR „Kotlin-Bezeichner in Backticks“** (GitHub-Issue #32) — **`AC-FA-EXTRACT-003`** und **`AC-FA-RULE-015`**: Ein Bezeichner in Backticks zählt wie derselbe ohne, in ausgeschriebenen Namen, Deklarationen und Supertypen; der Fall steht nicht mehr unter Out-of-Scope. |
