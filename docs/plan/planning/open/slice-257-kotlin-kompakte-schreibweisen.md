@@ -116,7 +116,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Das Beobachtungs-Register · `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-*(beim Abschluss ausfüllen — nicht vorab)*
+*(beim Abschluss ausfüllen — wird vor dem `git mv` nach `done/` gefüllt)*
 
 ## 9. Sub-Area-Prüfungen und Modus-Begründung
 
