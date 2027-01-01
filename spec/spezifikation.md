@@ -265,8 +265,9 @@ gewählte Backend die Menge der importierten Symbole/Module:
    uneingeschränkt:** Steht weiter unten ein überzähliges `*/`, auch in einem Zeilenkommentar oder einer Zeichenkette, und gleicht es die Zählung aus, endet der Kommentar erst dort.
 
    Import-ähnliche Zeilen in **String-Literalen** bleiben eine **ausgewiesene
-   Heuristik-Grenze**: sie werden nicht gewertet, weil das Literal übersprungen wird —
-   ein Muster darin greift nicht. Wo die Heuristik an
+   Heuristik-Grenze**: steht das Literal auf einer Zeile, greift kein Muster darin. In einer mehrzeiligen
+   Zeichenkette ist ihr Inhalt Text wie jeder andere: In **Kotlin** zählt eine Zeile `import a.B` in `"""…"""` als Import, auch zwischen `/*` und `*/`,
+   und eine Deklarations-Zeile an Spalte 0 als Deklaration. Wo die Heuristik an
    ihre Grenze stößt (z. B. ein framework-fremdes `Queue.h` unter einem
    `Q[A-Za-z]`-Muster oder ein Treffer in einem String), wird die Grenze
    ausgewiesen, nicht verschwiegen; `markers.ignore_symbols` erlaubt eine
@@ -371,8 +372,8 @@ Klammer in einer Zeichenkette sonst die Zerlegung verschöbe. Dialekt **`kotlin`
    in der Zeichenkette erst, wenn vor `{` eine Folge von **mindestens** `n` Zeichen `$` steht — die
    letzten `n` gehören zur Vorlage, davor stehende sind Inhalt; eine kürzere Folge ist Inhalt, ebenso
    `$` vor einem gewöhnlichen Bezeichner. Steht nach einer Folge von **mindestens** `n` Zeichen `$` ein
-   **Backtick**, beginnt eine Vorlage mit Backtick-Bezeichner: sie reicht bis zum nächsten Backtick,
-   ein `"` darin beendet die Zeichenkette **nicht**, und ein Zeilenende davor ist ein Fehler. Gezählt wird **vorwärts** beim Lexen, nicht rückwärts vom `{`: ein
+   **Backtick** und auf derselben Zeile nach mindestens einem Zeichen ein weiterer, ist das eine Vorlage mit Backtick-Bezeichner:
+   sie reicht bis zu diesem Backtick, und ein `"` darin beendet die Zeichenkette **nicht**. Sonst sind `$` und Backtick Inhalt. Gezählt wird **vorwärts** beim Lexen, nicht rückwärts vom `{`: ein
    Backslash in `"…"` maskiert das **nächste** Zeichen, und ein maskiertes `\$` ist Inhalt und
    **beendet** eine laufende `$`-Folge. Beispiele, Zeichen für Zeichen gezählt: `"\${x}"` —
    `\$` maskiert, vor `{` keine Folge, **Text**; `$$"\$${x}"` (Zeichen `\ $ $ {`) — das erste `$`
@@ -1236,7 +1237,7 @@ Spec-Straten — welche ADR eine Festlegung schärft, deklariert die ADR aufwär
 | 0.17.0 | 2026-07-05 | `SPEC-CONF-001`: **datei-mengen-bewusste Mehr-Wurzel-Auflösung** (Stufe 2) — `fixed-root` mit ≥ 2 `roots` löst den FQN gegen die real gescannten Dateien auf (endungs-agnostisch, package==directory); Schicht am realen Kandidaten-Pfad, Phantom bleibt extern; der Ladezeit-Guard aus 0.16.0 entfällt. Gleicher FQN real in ≥ 2 Roots + **verschiedene** Schichten → Exit 2 **nach dem Scan** (distinct-layer; `expect`/`actual` same-layer löst sauber). Folgt [`AC-FA-CONF-001`](lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml) 0.17.0. |
 | 0.18.0 | 2026-07-06 | `SPEC-CONF-001`/`SPEC-EXTRACT-001`: **deklarations-bewusste Mehr-Wurzel-Auflösung** (Stufe 3) — bei `fixed-root` mit ≥ 2 `roots` gewinnt für ein deklarations-bewusstes Backend (Kotlin) die **reale Top-Level-Deklaration** über den bloßen Datei-Namens-Match (Evidenz-Rangfolge deklariert > Paketverzeichnis > keine); genau ein deklarierender Root ⇒ eindeutig, ≥ 2 deklarierende Roots verschiedener Schichten ⇒ Exit 2, kein Treffer ⇒ extern (fail-open). `SPEC-EXTRACT-001`: **Kotlin** liefert zusätzlich Top-Level-Deklarationen (`fun`/Extension/`val`/`class`/`object`/`interface`/`typealias`), übrige Backends no-op (leeres Set). Folgt [`AC-FA-CONF-001`](lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml)/[`AC-FA-EXTRACT-001`](lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion) 0.18.0. |
 | 0.19.0 | 2026-07-09 | Neu `SPEC-CLI-002` (Graph-Renderer-Vertrag: Config-Modell→Mermaid **pur**; stabile interne IDs + escaptes Label je nutzergesteuertem Text; Kante je `edges`, abgesetzte `allow`-Kante; Dangling-/Composition-Root-/Adapter-Sink-Sonderknoten; `classDef` je effektiver Rolle via geteiltem Resolver; `direction`-Subgraphs; implizite Regeln als Legende; Escaping-Vertrag; Determinismus-Ordnung; `tech` v1 deferred). `SPEC-CLI-001` um den no-scan-`--print-graph`-Modus präzisiert (load-time/config-validation-Parität inkl. unbekannter Sprache; Restargument nach dem Pfad → Exit 2; **keine** scanzeitige Fehler-Parität). Folgt [`AC-FA-CLI-002`](lastenheft.md#ac-fa-cli-002--architektur-graph-ausgabe) 0.19.0. |
-| 0.54.6 | 2027-01-01 | `SPEC-EXTRACT-001` Schritt 4: In **Kotlin** bestimmt die Lexik des Dialekts `kotlin`, was Kommentar ist; nur für eine nicht lesbare Datei gilt die bisherige Regel. Die Grenze zu Roh-Zeichenketten und Vorlagen entfällt für lesbare Kotlin-Dateien. Dialekt `kotlin`: höchstens 200 Vorlagen ineinander, darüber ein Fehler. |
+| 0.54.6 | 2027-01-01 | `SPEC-EXTRACT-001` Schritt 4: In **Kotlin** bestimmt die Lexik des Dialekts `kotlin`, was Kommentar ist; nur für eine nicht lesbare Datei gilt die bisherige Regel. Die Grenze zu Roh-Zeichenketten und Vorlagen entfällt für lesbare Kotlin-Dateien. Dialekt `kotlin`: höchstens 200 Vorlagen ineinander, darüber ein Fehler; `$` vor einem Backtick ohne Gegenstück auf der Zeile ist Inhalt, kein Fehler. |
 | 0.54.5 | 2027-01-01 | `SPEC-EXTRACT-001` Schritt 4: In Kotlin und Rust endet ein Blockkommentar erst, wenn jedes innere `/*` geschlossen ist; schließt er sich bis zum Dateiende nicht, am ersten `*/`. Die Grenze für Kotlin und Rust entfällt; neu genannt ist, welche Zeichenketten der Scanner nicht erkennt und wie weit ein `/*` darin reicht. |
 | 0.54.4 | 2027-01-01 | `SPEC-EXTRACT-001` Schritt 4: Ein entfernter Blockkommentar ohne Zeilenumbruch hinterlässt ein Leerzeichen, wenn er zwei Wörter oder Wort und `"` trennt; genannt sind auch die Grenzen in TypeScript, Go, Kotlin und Rust. |
 | 0.54.3 | 2026-12-31 | `SPEC-CONF-001` neuer Punkt *Globs*: was `**`, `*`, `?` und jedes andere Zeichen trifft, auch außerhalb von ASCII, ohne Unicode-Normalisierung. `SPEC-EXTRACT-001` Punkt 3 nennt die ASCII-Grenze der Import-Bezeichner. |

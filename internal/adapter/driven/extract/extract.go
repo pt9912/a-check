@@ -572,6 +572,9 @@ func stripKotlin(src string) (string, bool) {
 			b.WriteByte(' ')
 		}
 		from = c.to
+		if peek2(body, c.from, "//") && peek2(body, c.to, "\r\n") {
+			from++ // as skipLine: behind a line comment the line ends in LF alone
+		}
 	}
 	b.WriteString(body[from:])
 	return b.String(), true

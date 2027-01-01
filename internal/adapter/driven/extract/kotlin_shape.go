@@ -87,7 +87,8 @@ func (l *ktLexer) run(emit bool) error {
 
 // step consumes one element at l.i. With emit=false it only advances — the mode
 // a template expression is scanned in, because its text is already part of the
-// enclosing literal, and the mode maskKotlin scans a whole file in.
+// enclosing literal, and the mode maskKotlin and stripKotlin scan a whole file
+// in.
 func (l *ktLexer) step(emit bool) error {
 	c := l.src[l.i]
 	switch {
@@ -329,7 +330,7 @@ func (l *ktLexer) dollarRun(n int) error {
 			return nil
 		}
 	}
-	if run >= n && l.i < len(l.src) && l.src[l.i] == '`' {
+	if run >= n && l.backtickName() {
 		// $`name` is a template too: a `"` inside the backtick identifier does
 		// not end the string (Review slice-210 F-2, SPEC-EXTRACT-001)
 		return l.lexBacktick()
@@ -338,6 +339,17 @@ func (l *ktLexer) dollarRun(n int) error {
 		return nil
 	}
 	return l.templateExpr()
+}
+
+// backtickName reports whether a backtick identifier starts at l.i: at least one
+// character and a closing backtick on the same line. Otherwise the backtick in a
+// string is text, as in the Kotlin grammar.
+func (l *ktLexer) backtickName() bool {
+	if l.i >= len(l.src) || l.src[l.i] != '`' {
+		return false
+	}
+	n := strings.IndexAny(l.src[l.i+1:], "`\r\n")
+	return n > 0 && l.src[l.i+1+n] == '`'
 }
 
 // templateExpr scans a ${…} expression from its opening brace to the matching

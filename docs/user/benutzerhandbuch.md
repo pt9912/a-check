@@ -1624,7 +1624,8 @@ oder ein zu breiter `exclude`-Glob nimmt die betroffenen Dateien vom Scan aus.
    | Go: kein Leerzeichen und kein Kommentar vor dem Pfad | `import"x"` · `import a"x"` | nicht gegriffen |
    | Go: Kommentar statt Leerzeichen am Punkt-Import | `import ./* */"x"` · `import/* */. "x"` | nicht gegriffen |
    | `/*` in einer Zeichenkette, deren Ende a-check nicht erkennt, etwa in C++, C# und Rust eine Roh-Zeichenkette über mehrere Zeilen oder mit `"` darin, in Java ein Textblock, in Rust jede mehrzeilige, in C# und Rust die Zeichenkette hinter einer Roh-Zeichenkette mit `\` am Ende, in C# eine Zeichenkette innerhalb einer Vorlage, in TypeScript eine Vorlage innerhalb einer Vorlage | Rust `r#"⏎/api/*⏎"#` · C# `$"{f("/api/*")}"` | gilt als Kommentaranfang: Was bis zum nächsten `*/` folgt, wird nicht gelesen. In Rust reicht er weiter, wenn später ein überzähliges `*/` steht, auch in `// siehe **/x`. **Kotlin** ist nur betroffen, wenn a-check die Datei nicht zerlegen kann, etwa wegen einer offenen Zeichenkette |
-   | Import-ähnliche Zeilen in Strings/Docstrings | `s = "import x"` | nicht gegriffen |
+   | Import-ähnliche Zeilen in einzeiligen Strings | `s = "import x"` | nicht gegriffen |
+   | Kotlin: Import-Zeile in einer mehrzeiligen Zeichenkette | `"""⏎import a.B⏎"""` | zählt als Import, auch zwischen `/*` und `*/` |
 
    **Blockkommentar in der Import-Zeile (C-Syntax-Sprachen):** Er zählt zwischen zwei Wörtern und zwischen Wort und `"` als Leerzeichen, neben einem Punkt
    fällt er weg. a-check liest `import/* */java.sql.Connection` wie `import java.sql.Connection` und `java.sql./* */Connection` wie
@@ -1767,5 +1768,5 @@ und die [Spezifikation](../../spec/spezifikation.md); ein Überblick steht in de
 | 1.62 | 2026-12-31 | §4 `exclude`: Die Zusage zu unlesbaren Ordnern gilt für den Quelltext-Scan; `shapes` und `build_edges` suchen nur, wo ihr Glob treffen kann. §6 neuer Fall **`permission denied`**. |
 | 1.63 | 2026-12-31 | §4 neuer Absatz **Globs**: was `**`, `*`, `?` und jedes andere Zeichen trifft, auch Umlaute; Grenze bei zerlegt gespeicherten Namen. Neuer Absatz zur Grenze der Import-Namen außerhalb von ASCII, je Sprache. |
 | 1.64 | 2027-01-01 | §6 Tabelle der nicht gegriffenen Import-Formen: neue Zeilen für Go, Kotlin und Rust, neuer Absatz zu **Blockkommentaren in der Import-Zeile**. §4 `constructs`: was ein entfernter Kommentar zwischen zwei Wörtern hinterlässt. |
-| 1.66 | 2027-01-01 | §6: In **Kotlin** versteckt ein `/*` oder ein Backtick in einer Zeichenkette keinen Import mehr; die Grenze nennt Kotlin nur noch für Dateien, die a-check nicht zerlegen kann. |
 | 1.65 | 2027-01-01 | §6: Verschachtelte Blockkommentare in **Kotlin** und **Rust** werden richtig gelesen, die Grenze dazu entfällt; neue Zeile zu `/*` in Roh- und mehrzeiligen Zeichenketten und in Vorlagen. |
+| 1.66 | 2027-01-01 | §6: In **Kotlin** versteckt ein `/*` oder ein Backtick in einer Zeichenkette keinen Import mehr; die Grenze nennt Kotlin nur noch für Dateien, die a-check nicht zerlegen kann. |

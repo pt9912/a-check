@@ -28,7 +28,12 @@ func TestKotlinStrip(t *testing.T) {
 		{"comments in a row count as one", "a/* *//* */b", "a b"},
 		{"comment next to a dot", "a./* */b", "a.b"},
 		{"newlines stay", "a/* \n\n */b", "a\n\nb"},
-		{"line comment at a CRLF", "a// c\r\nb", "a\r\nb"},
+		{"line comment at a CRLF", "a// c\r\nb", "a\nb"},
+		{"block comment at a CRLF", "a/* c */\r\nb", "a\r\nb"},
+		{"line comment in a template", "\"${a// \"\n}\"/* c */x", "\"${a\n}\"x"},
+		{"dollar before a lone backtick", "\"$`\" \"\"\"\n/*\n\"\"\"/* c */x", "\"$`\" \"\"\"\n/*\n\"\"\"x"},
+		{"dollar before two backticks", "\"$``\"/* c */x", "\"$``\"x"},
+		{"dollar before a backtick name", "\"$`\"/*`\"/* c */x", "\"$`\"/*`\"x"},
 		{"line comment at the end", "a// c", "a"},
 		{"byte order mark stays", "\uFEFFa/* */b", "\uFEFFa b"},
 		{"shebang is no comment", "#!/bin/x /* \na/* */b", "#!/bin/x /* \na b"},
@@ -116,12 +121,24 @@ func TestKotlinLexerBounds(t *testing.T) {
 	if d := time.Since(start); d > 3*time.Second {
 		t.Errorf("run of $ took %v", d)
 	}
+	if maxTemplateDepth != 200 {
+		t.Errorf("SPEC-EXTRACT-001 names 200 levels, the lexer allows %d", maxTemplateDepth)
+	}
 	nest := func(n int) string { return strings.Repeat(`"${`, n) + "1" + strings.Repeat(`}"`, n) }
 	if _, ok := stripKotlin(nest(maxTemplateDepth)); !ok {
 		t.Error("the limit itself is readable")
 	}
 	if _, ok := stripKotlin(nest(maxTemplateDepth + 1)); ok {
 		t.Error("one level deeper is not")
+	}
+	if got, _ := maskKotlin("\"$``\"x"); got != "     x" {
+		t.Errorf("two backticks are string text, got %q", got)
+	}
+	if _, ok := maskKotlin(nest(maxTemplateDepth + 1)); ok {
+		t.Error("the limit holds for strings: ignore too")
+	}
+	if _, err := lexKotlin(nest(maxTemplateDepth + 1)); err == nil {
+		t.Error("the limit holds for the token readers too")
 	}
 	if _, ok := stripKotlin(strings.Repeat(`"${1}"`, maxTemplateDepth+1)); !ok {
 		t.Error("templates side by side do not add up")
