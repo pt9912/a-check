@@ -35,7 +35,7 @@ dahinter wird gelesen, ein Import darin nicht.
 
 - **Java, Go, C#, C++, TypeScript.** *Bestand bleibt bewusst stehen:* Dort endet ein Blockkommentar am ersten `*/`; Mitzählen wäre falsch.
 - **Roh-Zeichenketten** (Kotlin `"""…"""`, Rust `r#"…"#`). *Ein anderer Vorgang:* Ein `/*` darin öffnet schon heute einen Phantom-Kommentar, das ist die in
-  ADR-0034 benannte Grenze. Dieser Slice sorgt nur dafür, dass ein solcher Kommentar nicht den Rest der Datei verschluckt.
+  [ADR-0034](../../adr/0034-stripcomments-string-literale.md) benannte Grenze. Dieser Slice sorgt nur dafür, dass ein solcher Kommentar nicht den Rest der Datei verschluckt.
 - **Eine Meldung „unbeurteilt“** für solche Dateien (Mindestlösung im Issue). *Ein anderer Vorgang:* Sie wird gegenstandslos, wenn die Zeilen gelesen werden.
 - **Weitere ungelesene Importformen** (Rust `pub use`, Go `import ("…")` auf einer Zeile). *Ein anderer Vorgang:* Dort geht es um die Import-Muster, nicht um Kommentare.
 - **`shapes`, `build_edges`, `qualified_names`.** *Schicht-Abgrenzung:* Sie lesen Kotlin mit eigener Lexik, die Verschachtelung schon kennt.

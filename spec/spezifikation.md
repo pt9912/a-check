@@ -1,6 +1,6 @@
 # Spezifikation — a-check
 
-**Version:** 0.54.4
+**Version:** 0.54.5
 
 **Status:** Draft
 
@@ -231,6 +231,11 @@ gewählte Backend die Menge der importierten Symbole/Module:
    gewertet, und eine `/*`-artige Bytefolge in einem Python-String-Literal
    (z. B. das Glob `"**/*.py"`) darf keine echten Imports verschlucken.
 
+   **Wo ein Blockkommentar endet:** am ersten `*/`. In **Kotlin** und **Rust** braucht jedes `/*` darin ein eigenes `*/`, von links nach rechts gezählt; `/* /* */ */ import a.B` liefert
+   `a.B`, und ein Import zwischen innerem und äußerem Ende zählt nicht. Schließt sich der Kommentar so bis zum Dateiende nicht, endet er auch dort am ersten `*/`, ohne ein solches am
+   Dateiende. Grenze ([AC-QA-02](lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)): Öffnet ein `/*` in einer mehrzeiligen Roh-Zeichenkette einen Kommentar, den es nicht gibt, und gleichen
+   weitere `*/` in Zeichenketten die Zählung aus, endet er erst dort; was dazwischen steht, wird nicht gelesen.
+
    **Was ein Blockkommentar hinterlässt:** seine Zeilenumbrüche. Hat er keinen, bleibt genau **ein Leerzeichen**, wenn links von ihm ein
    Wortzeichen (Unicode-Buchstabe, Unicode-Ziffer, `_`, `$`) steht und rechts ein Wortzeichen oder `"`; sonst bleibt nichts. Kommentare direkt
    hintereinander zählen wie einer. `import/* */java.sql.X` wird so zu `import java.sql.X`, `java.sql./* */X` zu `java.sql.X`. Grenzen
@@ -238,7 +243,6 @@ gewählte Backend die Menge der importierten Symbole/Module:
    - **TypeScript**, ohne Import: `import` oder `export` direkt vor `{` oder `*`, wenn `from` auf derselben Zeile steht, mit oder ohne Kommentar dazwischen (`import{a} from …`, `import/* */{a} from …`).
    - **Go**, ohne Import: kein Leerraum und kein Kommentar vor dem Pfad (`import"…"`, `import x"…"`); der Punkt-Import, wenn ein Kommentar statt Leerraum direkt vor oder hinter dem Punkt steht
      (`import/* */. "…"`, `import ./* */"…"`).
-   - **Kotlin, Rust:** Ein Blockkommentar endet am ersten `*/`, auch wenn die Sprache ihn verschachtelt. Steht der Rest vor oder in dem Namen, entsteht kein, ein gekürztes oder ein fremdes Symbol (`import/* /* */ x */a.B` ergibt `x`).
 
    **Zeichenketten-Literale werden dabei übersprungen**, damit ein `/*` oder `//`
    **darin** keinen Kommentar öffnet: der Scanner kennt die Begrenzer `"`, `'` und
@@ -1227,6 +1231,7 @@ Spec-Straten — welche ADR eine Festlegung schärft, deklariert die ADR aufwär
 | 0.17.0 | 2026-07-05 | `SPEC-CONF-001`: **datei-mengen-bewusste Mehr-Wurzel-Auflösung** (Stufe 2) — `fixed-root` mit ≥ 2 `roots` löst den FQN gegen die real gescannten Dateien auf (endungs-agnostisch, package==directory); Schicht am realen Kandidaten-Pfad, Phantom bleibt extern; der Ladezeit-Guard aus 0.16.0 entfällt. Gleicher FQN real in ≥ 2 Roots + **verschiedene** Schichten → Exit 2 **nach dem Scan** (distinct-layer; `expect`/`actual` same-layer löst sauber). Folgt [`AC-FA-CONF-001`](lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml) 0.17.0. |
 | 0.18.0 | 2026-07-06 | `SPEC-CONF-001`/`SPEC-EXTRACT-001`: **deklarations-bewusste Mehr-Wurzel-Auflösung** (Stufe 3) — bei `fixed-root` mit ≥ 2 `roots` gewinnt für ein deklarations-bewusstes Backend (Kotlin) die **reale Top-Level-Deklaration** über den bloßen Datei-Namens-Match (Evidenz-Rangfolge deklariert > Paketverzeichnis > keine); genau ein deklarierender Root ⇒ eindeutig, ≥ 2 deklarierende Roots verschiedener Schichten ⇒ Exit 2, kein Treffer ⇒ extern (fail-open). `SPEC-EXTRACT-001`: **Kotlin** liefert zusätzlich Top-Level-Deklarationen (`fun`/Extension/`val`/`class`/`object`/`interface`/`typealias`), übrige Backends no-op (leeres Set). Folgt [`AC-FA-CONF-001`](lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml)/[`AC-FA-EXTRACT-001`](lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion) 0.18.0. |
 | 0.19.0 | 2026-07-09 | Neu `SPEC-CLI-002` (Graph-Renderer-Vertrag: Config-Modell→Mermaid **pur**; stabile interne IDs + escaptes Label je nutzergesteuertem Text; Kante je `edges`, abgesetzte `allow`-Kante; Dangling-/Composition-Root-/Adapter-Sink-Sonderknoten; `classDef` je effektiver Rolle via geteiltem Resolver; `direction`-Subgraphs; implizite Regeln als Legende; Escaping-Vertrag; Determinismus-Ordnung; `tech` v1 deferred). `SPEC-CLI-001` um den no-scan-`--print-graph`-Modus präzisiert (load-time/config-validation-Parität inkl. unbekannter Sprache; Restargument nach dem Pfad → Exit 2; **keine** scanzeitige Fehler-Parität). Folgt [`AC-FA-CLI-002`](lastenheft.md#ac-fa-cli-002--architektur-graph-ausgabe) 0.19.0. |
+| 0.54.5 | 2027-01-01 | `SPEC-EXTRACT-001` Schritt 4: In Kotlin und Rust endet ein Blockkommentar erst, wenn jedes innere `/*` geschlossen ist; schließt er sich bis zum Dateiende nicht, am ersten `*/`. Die Grenze für Kotlin und Rust entfällt. |
 | 0.54.4 | 2027-01-01 | `SPEC-EXTRACT-001` Schritt 4: Ein entfernter Blockkommentar ohne Zeilenumbruch hinterlässt ein Leerzeichen, wenn er zwei Wörter oder Wort und `"` trennt; genannt sind auch die Grenzen in TypeScript, Go, Kotlin und Rust. |
 | 0.54.3 | 2026-12-31 | `SPEC-CONF-001` neuer Punkt *Globs*: was `**`, `*`, `?` und jedes andere Zeichen trifft, auch außerhalb von ASCII, ohne Unicode-Normalisierung. `SPEC-EXTRACT-001` Punkt 3 nennt die ASCII-Grenze der Import-Bezeichner. |
 | 0.54.2 | 2026-12-31 | `SPEC-EXTRACT-001` Punkt 1, `SPEC-CONF-001` `exclude`: Die Dateisuche von `shapes` und `build_edges` betritt nur Verzeichnisse, unter denen der `files`-Glob treffen kann; die Beschneidung nach `exclude` gilt nur für den Quelltext-Scan. |
