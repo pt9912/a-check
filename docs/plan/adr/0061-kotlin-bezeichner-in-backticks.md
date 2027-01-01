@@ -1,6 +1,6 @@
 # ADR-0061 — Kotlin-Bezeichner in Backticks zählen wie ohne
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Datum:** 2027-01-01
 - **Autor:** Claude im Auftrag von pt9912 (Maintainer-Wort 2027-01-01: GitHub-Issue #32 umsetzen)
 - **Bezug:** [AC-FA-EXTRACT-001](../../../spec/lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion), [AC-FA-EXTRACT-003](../../../spec/lastenheft.md#ac-fa-extract-003), [AC-FA-RULE-015](../../../spec/lastenheft.md#ac-fa-rule-015), [AC-QA-02](../../../spec/lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)
@@ -77,3 +77,4 @@ Ein Name oder Supertyp mit Backticks ergibt ein anderes Ergebnis als derselbe oh
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2027-01-01 | Proposed | slice-259 |
+| 2027-01-01 | Accepted — unabhängiger Review geschlossen, kein HIGH oder MEDIUM offen | slice-259 |
