@@ -1,6 +1,6 @@
 # Spezifikation — a-check
 
-**Version:** 0.54.6
+**Version:** 0.55.0
 
 **Status:** Draft
 
@@ -187,7 +187,11 @@ gewählte Backend die Menge der importierten Symbole/Module:
    - **C++:** `#include "…"` / `#include <…>`
    - **Go:** `import "…"` sowie Block-Form `import ( … )`
    - **Rust:** `use …;` und `extern crate …;` inkl. Alias-Form (`use x as y;` → `x`)
-   - **Kotlin:** `import …`
+   - **Kotlin:** `import …`, gelesen aus der Lexik des Dialekts `kotlin` (Absatz *Sollform-Anweisungen* unten). Eine **Direktive** beginnt mit dem Bezeichner `package` oder `import`, dem auf derselben Zeile ein
+     Bezeichner folgt (auch in Backticks), und steht am Anfang einer Zeile, hinter einer anderen Direktive derselben Zeile oder hinter `@file:` am Zeilenanfang, dort außerhalb von `(…)` und `[…]` bis zum Zeilenende. Zu ihr gehören der Name
+     (Bezeichner und Punkte; Leerraum am Punkt ist erlaubt, ein Umbruch nur vor ihm), `.*`, `as` mit Alias und folgende `;`. Ein Kommentar ist kein Umbruch, auch wenn er einen enthält. Jede `import`-Direktive
+     liefert ein Symbol an der Zeile von `import`; eine Zeile in einer Zeichenkette ist keine. Lässt sich die Datei nicht lexen, gilt das Muster `import …` am Zeilenanfang der kommentarfreien Quelle, mit
+     höchstens einem Symbol je Zeile. In Kotlin beendet auch ein CR ohne folgendes LF eine Zeile, für alles, was aus der Datei gelesen wird
    - **Java:** `import …;` inkl. `import static …;` (das `static` wird übersprungen, das `;` ignoriert)
    - **Python:** `import a.b.c` (inkl. Alias-Form `import a.b as x` → `a.b`) sowie
      `from a.b import c` → Modulpfad `a.b` (die importierten Namen werden nicht
@@ -266,8 +270,8 @@ gewählte Backend die Menge der importierten Symbole/Module:
 
    Import-ähnliche Zeilen in **String-Literalen** bleiben eine **ausgewiesene
    Heuristik-Grenze**: steht das Literal auf einer Zeile, greift kein Muster darin. In einer mehrzeiligen
-   Zeichenkette ist ihr Inhalt Text wie jeder andere: Eine Import-Zeile darin zählt in jeder Sprache als Import, in **Kotlin**, **Python**, **Go** und **TypeScript** auch zwischen `/*` und `*/`;
-   in Kotlin zählt ebenso eine Deklarations-Zeile an Spalte 0 als Deklaration. Wo die Heuristik an
+   Zeichenkette ist ihr Inhalt Text wie jeder andere: Eine Import-Zeile darin zählt als Import, in **Python**, **Go** und **TypeScript** auch zwischen `/*` und `*/`. In **Kotlin** zählt sie nur, wenn sich die Datei nicht lexen lässt;
+   eine Deklarations-Zeile an Spalte 0 zählt dort immer als Deklaration. Wo die Heuristik an
    ihre Grenze stößt (z. B. ein framework-fremdes `Queue.h` unter einem
    `Q[A-Za-z]`-Muster oder ein Treffer in einem String), wird die Grenze
    ausgewiesen, nicht verschwiegen; `markers.ignore_symbols` erlaubt eine
@@ -426,11 +430,10 @@ nie Code. Lässt sich die Datei nicht lexen, entfallen für sie Namen und Supert
 `Datei für Namen und Supertypen nicht lesbar`, Zeile 1); ihre Importe bleiben.
 
 1. **Namen** (nur mit `qualified_names: [kotlin]`). Ein Name ist eine maximale Folge
-   Bezeichner (`.` Bezeichner)+ aus Code-Token ohne Leerraum- oder Kommentar-Token dazwischen
+   Bezeichner (`.` Bezeichner)+ aus Code-Token ohne Leerraum dazwischen; Kommentare dazwischen zählen nicht
    (Bezeichner: Wortzeichen, nicht mit einer Ziffer beginnend; ein Backtick-Bezeichner unterbricht die
-   Folge). Nicht gelesen werden die Token einer **Zeile**, deren erstes Code-Token der Bezeichner
-   `package` oder `import` ist, gefolgt von einem Bezeichner (ein Aufruf `import(…)` ist keine solche
-   Zeile). Ein Name zählt, wenn er mit `<package_base>.` aus `resolution.kotlin`
+   Folge). Nicht gelesen werden die Token einer **Direktive** (Schritt 3, **Kotlin**; ein Aufruf
+   `import(…)` ist keine); was auf ihrer Zeile sonst steht, zählt. Ein Name zählt, wenn er mit `<package_base>.` aus `resolution.kotlin`
    beginnt oder ein `tech`-Muster trifft. Sein **Symbol** reicht bis einschließlich des ersten Segments,
    das mit einem Großbuchstaben beginnt, sonst ist es der ganze Name. **Umbruch:** Folgen
    Bezeichner (`.` Bezeichner)* — auch aus einem einzigen Segment —, die nur durch Zeilenumbrüche
@@ -967,7 +970,7 @@ Präzisiert [AC-FA-CLI-001](lastenheft.md#ac-fa-cli-001--aufruf-scan-wurzel-und-
   Schreibweise und der Konfiguration, nie aus dem Index:
   1. **Nicht extrahiert** — die Zeile greift kein Backend-Muster: ein **relativer Python-Import**
      (führender Punkt) und eine **zweite Direktive auf derselben Zeile** (`import a, b`,
-     `using A; using B;`); beides benannte Grenzen aus
+     `using A; using B;`; in Kotlin nur in einer nicht lexbaren Datei); beides benannte Grenzen aus
      [SPEC-EXTRACT-001](#spec-extract-001--import-extraktion).
   2. **Extrahiert, aber durch die Konfiguration unauflösbar** — ein Symbol mit `./`- oder
      `../`-Präfix unter einem Auflösungs-Modus, der **nicht** `relative` ist
@@ -1237,6 +1240,7 @@ Spec-Straten — welche ADR eine Festlegung schärft, deklariert die ADR aufwär
 | 0.17.0 | 2026-07-05 | `SPEC-CONF-001`: **datei-mengen-bewusste Mehr-Wurzel-Auflösung** (Stufe 2) — `fixed-root` mit ≥ 2 `roots` löst den FQN gegen die real gescannten Dateien auf (endungs-agnostisch, package==directory); Schicht am realen Kandidaten-Pfad, Phantom bleibt extern; der Ladezeit-Guard aus 0.16.0 entfällt. Gleicher FQN real in ≥ 2 Roots + **verschiedene** Schichten → Exit 2 **nach dem Scan** (distinct-layer; `expect`/`actual` same-layer löst sauber). Folgt [`AC-FA-CONF-001`](lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml) 0.17.0. |
 | 0.18.0 | 2026-07-06 | `SPEC-CONF-001`/`SPEC-EXTRACT-001`: **deklarations-bewusste Mehr-Wurzel-Auflösung** (Stufe 3) — bei `fixed-root` mit ≥ 2 `roots` gewinnt für ein deklarations-bewusstes Backend (Kotlin) die **reale Top-Level-Deklaration** über den bloßen Datei-Namens-Match (Evidenz-Rangfolge deklariert > Paketverzeichnis > keine); genau ein deklarierender Root ⇒ eindeutig, ≥ 2 deklarierende Roots verschiedener Schichten ⇒ Exit 2, kein Treffer ⇒ extern (fail-open). `SPEC-EXTRACT-001`: **Kotlin** liefert zusätzlich Top-Level-Deklarationen (`fun`/Extension/`val`/`class`/`object`/`interface`/`typealias`), übrige Backends no-op (leeres Set). Folgt [`AC-FA-CONF-001`](lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml)/[`AC-FA-EXTRACT-001`](lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion) 0.18.0. |
 | 0.19.0 | 2026-07-09 | Neu `SPEC-CLI-002` (Graph-Renderer-Vertrag: Config-Modell→Mermaid **pur**; stabile interne IDs + escaptes Label je nutzergesteuertem Text; Kante je `edges`, abgesetzte `allow`-Kante; Dangling-/Composition-Root-/Adapter-Sink-Sonderknoten; `classDef` je effektiver Rolle via geteiltem Resolver; `direction`-Subgraphs; implizite Regeln als Legende; Escaping-Vertrag; Determinismus-Ordnung; `tech` v1 deferred). `SPEC-CLI-001` um den no-scan-`--print-graph`-Modus präzisiert (load-time/config-validation-Parität inkl. unbekannter Sprache; Restargument nach dem Pfad → Exit 2; **keine** scanzeitige Fehler-Parität). Folgt [`AC-FA-CLI-002`](lastenheft.md#ac-fa-cli-002--architektur-graph-ausgabe) 0.19.0. |
+| 0.55.0 | 2027-01-01 | `SPEC-EXTRACT-001`: **Kotlin**-Direktiven kommen aus der Lexik des Dialekts `kotlin` — jede Direktive einer Zeile, auch hinter `package` und `@file:…`, keine aus einer Zeichenkette; CR allein beendet eine Zeile; nicht lexbare Dateien wie bisher. Voll qualifizierte Namen: Ein Kommentar unterbricht sie nicht, und nur die Direktive ist ausgenommen, nicht ihre Zeile; dasselbe gilt für die Deklarationen von `implements`. `SPEC-CLI-001`: Die zweite Direktive wird in Kotlin nur noch für nicht lexbare Dateien gemeldet. Folgt [`AC-FA-EXTRACT-001`](lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion)/[`AC-FA-EXTRACT-003`](lastenheft.md#ac-fa-extract-003) 0.43.0. |
 | 0.54.6 | 2027-01-01 | `SPEC-EXTRACT-001` Schritt 4: In **Kotlin** bestimmt die Lexik des Dialekts `kotlin`, was Kommentar ist; nur für eine nicht lesbare Datei gilt die bisherige Regel. Die Grenze zu Roh-Zeichenketten und Vorlagen entfällt für lesbare Kotlin-Dateien. Dialekt `kotlin`: höchstens 200 Vorlagen ineinander, darüber ein Fehler; `$` vor einem Backtick ohne Gegenstück auf der Zeile ist Inhalt, kein Fehler. |
 | 0.54.5 | 2027-01-01 | `SPEC-EXTRACT-001` Schritt 4: In Kotlin und Rust endet ein Blockkommentar erst, wenn jedes innere `/*` geschlossen ist; schließt er sich bis zum Dateiende nicht, am ersten `*/`. Die Grenze für Kotlin und Rust entfällt; neu genannt ist, welche Zeichenketten der Scanner nicht erkennt und wie weit ein `/*` darin reicht. |
 | 0.54.4 | 2027-01-01 | `SPEC-EXTRACT-001` Schritt 4: Ein entfernter Blockkommentar ohne Zeilenumbruch hinterlässt ein Leerzeichen, wenn er zwei Wörter oder Wort und `"` trennt; genannt sind auch die Grenzen in TypeScript, Go, Kotlin und Rust. |
