@@ -19,7 +19,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
 **Autor:** Claude. **Datum:** 2027-01-01.
 
-**Lerneintrag — Form:** wird bei Closure benannt.
+**Lerneintrag — Form:** geschärfte Regel.
 
 ---
 
@@ -69,15 +69,15 @@ weiterer Inhalt gilt als Code.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Ziel-Form: Slice — höchstens drei Liefer-Punkte; die Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] [AC-FA-EXTRACT-001](../../../../spec/lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion): Jede Zeile der Tabelle aus §2
+- [x] [AC-FA-EXTRACT-001](../../../../spec/lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion): Jede Zeile der Tabelle aus §2
       ergibt ihr Soll; die Tabelle ist Teil der Testtabelle, und je Bedingung der Regel war eine Mutation rot. Zeilennummern bleiben gleich.
       Der Lexer ist für jede Eingabe linear und steigt nur bis zu einer festen Tiefe ab; darüber gilt die Datei als nicht lesbar, und der Lauf bricht nicht ab.
-- [ ] Spezifikation, neue ADR samt Index, Benutzerhandbuch und CHANGELOG `[Unreleased]` nennen die Regel; die alte Grenze für Kotlin ist überall gestrichen.
-- [ ] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben (oder „keine Beobachtung" notiert).
-- [ ] Jedes Risiko aus §7 trägt einen Ausgang.
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen.
+- [x] Spezifikation, neue ADR samt Index, Benutzerhandbuch und CHANGELOG `[Unreleased]` nennen die Regel; die alte Grenze für Kotlin ist überall gestrichen.
+- [x] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben (oder „keine Beobachtung" notiert).
+- [x] Jedes Risiko aus §7 trägt einen Ausgang.
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen.
 
 `make gates` und `make verify` grün — Ausgabe in eine Datei, Exit-Code getrennt geprüft.
 
@@ -123,15 +123,54 @@ Die Testtabelle ist grün, `make gates` und `make verify` enden mit Exit 0, der 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Offene Risiken werden bei Closure aufgelöst.
 
-- **Der Lexer hält gültiges Kotlin für unlesbar:** Dann gilt still die alte Regel mit ihrer Grenze. — **Ausgang:** wird bei Closure gesetzt.
-- **Der Scan wird langsamer,** weil der Lexer jede Kotlin-Datei liest. — **Ausgang:** wird bei Closure gesetzt.
+- **Der Lexer hält gültiges Kotlin für unlesbar:** Dann gilt still die alte Regel mit ihrer Grenze. — **Ausgang:** *entfallen*, gestrichen mit Begründung: Der Review verglich ihn mit dem Lexer des Kotlin-Compilers;
+  die eine gültige Form, die er ablehnte, liest er jetzt. Tritt eine weitere auf, greift der Re-Evaluierungs-Trigger der ADR.
+- **Der Scan wird langsamer,** weil der Lexer jede Kotlin-Datei liest. — **Ausgang:** *entfallen*, gestrichen mit Begründung: Gemessen über den Bestand braucht er rund 3,0 s statt 2,7 s für
+  27 360 Dateien, und der Aufwand ist linear.
 
 ## 8. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Das Beobachtungs-Register · `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-*(beim Abschluss ausfüllen — wird vor dem `git mv` nach `done/` gefüllt)*
+**Lerneintrag — Form: geschärfte Regel.** Der Vergleich über den Bestand glich die Zeilenenden vorher an und konnte den schwersten Fehler dieses Slice darum nicht zeigen: ein `\r`, das in CRLF-Dateien hinter einem
+Zeilenkommentar stehen blieb.
+
+**Geliefert:** In Kotlin bestimmt der Lexer, was Kommentar ist; für nicht lesbare Dateien bleibt die alte Regel. [ADR-0059](../../adr/0059-kotlin-kommentare-aus-dem-lexer.md), Spezifikation 0.54.6, Handbuch 1.66, CHANGELOG.
+Der Lexer liest eine Folge von `$` nur einmal, steigt höchstens 200 Vorlagen ab und nimmt `$` vor einem einzelnen Backtick als Text.
+
+**Belege:** `make ci`, `make gates` und `make verify` mit Exit 0. Jede Zeile aus §2 ergibt ihr Soll (Tests und `a-check:dev`). 26 lokale Konfigurationen melden wie `v0.29.3`. In gut 27 300 lokalen Kotlin-Dateien sind
+Importe und Deklarationen gleich; der Text ändert sich in 73. Gegen den Lexer des Kotlin-Compilers 2.4.20 (Review): 24 638 Dateien und 300 000 zufällige gültige Texte ohne Abweichung und ohne Ablehnung.
+
+**Mutationen** (35, alle rot). In `TestKotlinStrip`, `TestNestedBlockComment` oder `TestImportsWithNestedComment`: Lexer für Java · BOM verloren · BOM nicht abgetrennt · kein Leerzeichen · immer Leerzeichen · Shebang als
+Kommentar · CR bleibt · CR auch nach Block · nur CR · Backtick zeilenweit · Umbruch LF erlaubt · Umbruch CR erlaubt · zu wenige Dollar · ohne Dateiende · Zeilenkommentar in Vorlage. In `TestKotlinStripInScan` oder
+`TestNestedCommentScan`: ohne Lexer · Umbrüche verloren · Maske ohne Lexer-Strip · Scan ohne Lexer-Strip. In `TestKotlinLexerBounds`: Dollar-Folge nicht gemerkt · keine Tiefengrenze · Grenze eins zu früh · Tiefe nicht
+abgebaut · Grenze 5000 · Grenze nur ohne Maske · Backtick ohne Gegenstück · leerer Backtickname. In `TestDollarRuns`: Dollar-Folge zu weit gemerkt · auch Präfix gemerkt. In den Tests zu `strings: ignore` und `constructs`: ohne
+Rückfall · Rest verloren · Blockkommentar nicht vermerkt · Zeilenkommentar nicht vermerkt · Shebang nicht übersprungen · Backtick nie Name.
+
+**Review:** [Report](../../../reviews/2027-01-01-slice-256-kotlin-kommentare-aus-dem-lexer.md) — 1 HIGH, 3 MEDIUM, 4 LOW, 1 INFO. F-1 bis F-8 behoben, F-9 übernimmt slice-257. Die erste Nachprüfung fand F-10 (MEDIUM, vier
+Bedingungen ohne rote Mutation) und F-11 bis F-13 (LOW), behoben. Die zweite fand F-14 (LOW), behoben und danach nicht erneut geprüft.
+
+**Was hat funktioniert:** der Abgleich mit dem Lexer des Kotlin-Compilers im Review. Er fand eine gültige Form, die im Bestand nicht vorkommt.
+
+**Was ging anders als geplant:** Der Lexer brauchte doch eine kleine Korrektur an seiner Grammatik (`$` vor einem Backtick). Sie blieb in einer Funktion; eine Rückführung war nicht nötig.
+
+**Steering-Loop-Eintrag:** geschärfte Regel — liegt in `.claude/commands/slice.md` §Vor der ersten Änderung (`seit slice-256`).
+Auslöser: Review F-1.
+
+**Beobachtungs-Register (`../observations/`):** `evidence/slice-256.md` ergänzt in `BEO-ADAPT/phantom-kommentar-reicht-weiter`, `BEO-ADAPT/laufzeit-unguenstiger-eingaben-ungeprueft`,
+`BEO-ADAPT/rekursiver-pruefer-ohne-tiefengrenze`, `BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung` und `BEO-USER/sprachgebundene-aussage-verallgemeinert`. Keine neue Beobachtung.
+
+**Folge-Slices:** slice-257 (Fälle 3 bis 5 aus Issue #31, dazu F-9), liegt in `open/`.
+
+**Risiken aus §7:** beide gestrichen mit Begründung.
+
+**Drei Paarungen:** Anker — der Zielort trägt `seit slice-256` · Folge-Slice — slice-257 liegt als Datei in `open/` · Register — alle fünf Pfade
+existieren mit nicht leerem `evidence/` (`make verify-observations`).
+
+**Trigger-Audit, vier Klassen:** Carveout 0 offen · bootstrap-aware Gate 0 · ADR 1 fällig und bedient (der Trigger aus [ADR-0058](../../adr/0058-verschachtelte-blockkommentare.md), durch [ADR-0059](../../adr/0059-kotlin-kommentare-aus-dem-lexer.md)) · Hard Rule 0.
+
+**Trigger-Audit der aktiven MR:** [`MR-016`](../../../../harness/conventions.md#mr-016) [`MR-019`](../../../../harness/conventions.md#mr-019) [`MR-025`](../../../../harness/conventions.md#mr-025) [`MR-027`](../../../../harness/conventions.md#mr-027) [`MR-028`](../../../../harness/conventions.md#mr-028) [`MR-029`](../../../../harness/conventions.md#mr-029) [`MR-030`](../../../../harness/conventions.md#mr-030) — 0 offen (geprüft 2027-01-01).
 
 ## 9. Sub-Area-Prüfungen und Modus-Begründung
 
