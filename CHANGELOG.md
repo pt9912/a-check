@@ -6,6 +6,8 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.29.3] - 2027-01-01
+
 ### Fixed
 
 - **Verschachtelte Blockkommentare in Kotlin und Rust werden richtig gelesen** ([AC-FA-EXTRACT-001](spec/lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion),
