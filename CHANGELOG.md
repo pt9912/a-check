@@ -6,6 +6,8 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.29.5] - 2027-01-01
+
 ### Fixed
 
 - **Kotlin-Namen mit Backticks zählen wie ohne** ([AC-FA-EXTRACT-001](spec/lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion), [AC-FA-EXTRACT-003](spec/lastenheft.md#ac-fa-extract-003), [AC-FA-RULE-015](spec/lastenheft.md#ac-fa-rule-015),

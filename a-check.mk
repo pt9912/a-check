@@ -15,7 +15,7 @@
 #   - `docker image inspect --format '{{index .RepoDigests 0}}' <image>:<tag>`
 #     auf dem Host, der das Image gezogen hat.
 # Die Pin-Hebung ist ein bewusster Commit (AC-QA-03).
-A_CHECK_IMAGE ?= ghcr.io/pt9912/a-check@sha256:71f05684c42cd7ebabb2fa02d4a33751fd782fd31e1f5f785c5c3a75ca85c60a
+A_CHECK_IMAGE ?= ghcr.io/pt9912/a-check@sha256:fef59a24d76c09ec63e8f868f961f21d91c91c73d5abf4c3a0c44da355791d4f
 
 # Container-Runtime ueber eine Indirektion, damit ein Repo mit podman/nerdctl
 # oder einem docker-Wrapper nicht die Haelfte seiner Targets anders faehrt als
