@@ -24,7 +24,7 @@ des lokalen Bestands vom 2027-01-01 ohne Fehler.
 2. **Rückfall:** Kann der Lexer die Datei nicht lesen, gilt die Regel aus [ADR-0058](0058-verschachtelte-blockkommentare.md).
 3. Der Lexer steigt höchstens **200** Vorlagen ineinander ab. Tiefer gilt die Datei als nicht lesbar.
 4. Steht in einer Zeichenkette nach genügend `$` ein Backtick, ist das nur dann eine Vorlage, wenn auf derselben Zeile nach mindestens einem Zeichen ein zweiter folgt. Sonst ist beides Text, wie in der Kotlin-Grammatik;
-   bisher war die Datei dann nicht lesbar.
+   bisher war die Datei bei einem einzelnen Backtick nicht lesbar.
 5. Hinter einem entfernten Zeilenkommentar endet die Zeile auch in einer CRLF-Datei nur mit `LF`, wie bisher.
 
 **Beispieltabelle** — der umsetzende Slice macht sie zur Testtabelle; `⏎` steht für einen Zeilenumbruch (LF), `␍` für CR:

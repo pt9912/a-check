@@ -13,6 +13,7 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
   ohne Hinweis verschwinden lassen. a-check bestimmt Kotlin-Kommentare jetzt mit demselben Lexer wie `shapes` und `qualified_names`. Nach dem Update können Befunde hinzukommen und wegfallen, auch bei
   `constructs` und `forbidden_constructs`: `// …` und `/* … */` in einer mehrzeiligen Zeichenkette zählen jetzt als Text, ein Kommentar in einer Vorlage nicht mehr. Eine Zeile `import a.B` zwischen `/*` und `*/` in einer solchen Zeichenkette zählt damit als Import. Kann a-check eine Datei nicht zerlegen, gilt die alte Regel.
 - **Lange Folgen von `$` bremsen den Scan nicht mehr**, und Kotlin-Vorlagen, die tiefer als 200 Ebenen verschachtelt sind, machen die Datei unlesbar, statt das Programm abbrechen zu können (slice-256).
+- **Ein `$` vor einem einzelnen Backtick in einer Kotlin-Zeichenkette** macht die Datei nicht mehr unlesbar. Das gilt auch für `shapes`, `qualified_names`, `implements`, `build_edges` und `strings: ignore` (slice-256).
 
 ## [0.29.3] - 2027-01-01
 
