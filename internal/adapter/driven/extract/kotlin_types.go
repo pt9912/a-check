@@ -32,7 +32,9 @@ func (c ktCursor) is(i int, text string) bool {
 	return i < len(c.items) && c.items[i].kind == ikPunct && c.items[i].text == text
 }
 
-func (c ktCursor) ident(i int) bool { return i < len(c.items) && c.items[i].kind == ikIdent }
+// ident reports an identifier; a keyword comparison on its text never matches one
+// in backticks.
+func (c ktCursor) ident(i int) bool { return isIdent(c.items, i) }
 
 // prevCode returns the index of the code item before i, or -1.
 func (c ktCursor) prevCode(i int) int {
@@ -259,7 +261,7 @@ func (c ktCursor) declAt(i int) (core.TypeDecl, int, bool) {
 	n := c.next(i + 1)
 	switch {
 	case c.ident(n):
-		d.Display = c.items[n].text
+		d.Display = identText(c.items[n])
 		n++
 	case kw != "object":
 		return core.TypeDecl{}, -1, false

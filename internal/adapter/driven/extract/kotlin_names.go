@@ -39,8 +39,9 @@ type ktItem struct {
 	ws   wsKind
 }
 
-// ktItems joins the lexer's code runes to words. A backtick identifier stays a
-// literal: it breaks a name (SPEC-EXTRACT-001).
+// ktItems joins the lexer's code runes to words. A backtick identifier keeps its
+// backticks, so it never equals a keyword; isIdent and identText read it as a
+// name (ADR-0061).
 func ktItems(toks []token) []ktItem {
 	out := make([]ktItem, 0, len(toks))
 	for i := 0; i < len(toks); i++ {
@@ -81,6 +82,15 @@ func nextCode(items []ktItem, i int) int {
 	return i
 }
 
+// isIdent reports whether items[i] is an identifier, also one in backticks.
+func isIdent(items []ktItem, i int) bool {
+	_, ok := segment(items, i)
+	return ok
+}
+
+// identText is the name of an identifier; its backticks are no part of it.
+func identText(it ktItem) string { return strings.Trim(it.text, "`") }
+
 // namePart is one run Bezeichner (`.` Bezeichner)* without whitespace inside.
 type namePart struct {
 	segs []string
@@ -108,15 +118,15 @@ func afterComments(items []ktItem, i int) int {
 // readPart reads the run starting at the identifier items[i]; it returns the
 // part and the index after it.
 func readPart(items []ktItem, i int) (namePart, int) {
-	p := namePart{segs: []string{items[i].text}, line: items[i].line}
+	p := namePart{segs: []string{identText(items[i])}, line: items[i].line}
 	j := i + 1
 	for {
 		dot := afterComments(items, j)
 		k := afterComments(items, dot+1)
-		if k >= len(items) || !isDot(items[dot]) || items[k].kind != ikIdent {
+		if !isIdent(items, k) || !isDot(items[dot]) {
 			return p, j
 		}
-		p.segs = append(p.segs, items[k].text)
+		p.segs = append(p.segs, identText(items[k]))
 		j = k + 1
 	}
 }
@@ -129,11 +139,11 @@ func isBreak(it ktItem) bool { return it.kind == ikSpace && it.nl }
 // ending at j across a line break bordered by `.` — `a.` / `b` or `a` / `.b` —
 // or -1.
 func continuation(items []ktItem, j int) int {
-	if dot := afterComments(items, j); dot+2 < len(items) && isDot(items[dot]) && isBreak(items[dot+1]) && items[dot+2].kind == ikIdent {
+	if dot := afterComments(items, j); isIdent(items, dot+2) && isDot(items[dot]) && isBreak(items[dot+1]) {
 		return dot + 2
 	}
 	if j+2 < len(items) && isBreak(items[j]) && isDot(items[j+1]) {
-		if k := afterComments(items, j+2); k < len(items) && items[k].kind == ikIdent {
+		if k := afterComments(items, j+2); isIdent(items, k) {
 			return k
 		}
 	}
@@ -231,7 +241,7 @@ func (r nameReader) names(items []ktItem, header []bool) ([]core.Import, []core.
 	var notes []core.Limit
 	seen := map[string]bool{}
 	for i := 0; i < len(items); {
-		if items[i].kind != ikIdent || header[i] {
+		if !isIdent(items, i) || header[i] {
 			i++
 			continue
 		}

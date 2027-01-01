@@ -96,6 +96,20 @@ func TestKotlinTypes_Table(t *testing.T) {
 		{"unbalanced closing bracket ends the list", "val o = foo(object : Clock)(x, Other)\nclass B", []declView{
 			{Display: "object", Supers: []string{"Clock"}}, cls("B")}},
 		{"qualified supertype", "class A : dev.example.app.Clock", []declView{cls("A", "dev.example.app.Clock")}},
+		{"backticks in a qualified supertype (issue #32)", "class A : d.`port`.Clock", []declView{cls("A", "d.port.Clock")}},
+		{"backticks around the first segment", "class A : `d`.port.Clock, B", []declView{cls("A", "d.port.Clock", "B")}},
+		{"backticks around a declaration", "class `A` : B {\n    interface `My Port`\n}", []declView{
+			cls("A", "B"), {Display: "My Port", Full: "p.A.My Port", Iface: true, Enclosing: []string{"p.A"}}}},
+		{"object in backticks", "object `O` : B", []declView{cls("O", "B")}},
+		{"keywords in backticks are names", "class `where` : `where`, B, `class`", []declView{cls("where", "where", "B", "class")}},
+		{"modifier in backticks is no head", "class A `private` : B", []declView{cls("A")}},
+		{"companion in backticks is no companion", "val x = `companion` object : B {\n}", []declView{{Display: "object", Supers: []string{"B"}}}},
+		{"where in backticks does not end the list", "class A : B by x `where` y, C", []declView{cls("A", "B", "C")}},
+		{"where in backticks opens no clause", "class A\n`where` T {\n    interface I\n}", []declView{
+			cls("A"), {Display: "I", Full: "p.I", Iface: true}}},
+		{"class in backticks declares nothing", "val x = a `class` B", nil},
+		{"annotation in backticks", "class A @`x`.`Inject` constructor() : B", []declView{cls("A", "B")}},
+		{"annotation target with backticks", "class A @param:`Named` constructor() : B", []declView{cls("A", "B")}},
 		{"leading comma on the next line", "class A :\n    B\n    , C {\n}", []declView{cls("A", "B", "C")}},
 		{"trailing comma", "class A :\n    B,\n    C,\n{\n}", []declView{cls("A", "B", "C")}},
 	}

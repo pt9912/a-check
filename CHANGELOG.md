@@ -6,6 +6,12 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Kotlin-Namen mit Backticks zählen wie ohne** ([AC-FA-EXTRACT-003](spec/lastenheft.md#ac-fa-extract-003), [AC-FA-RULE-015](spec/lastenheft.md#ac-fa-rule-015),
+  [ADR-0061](docs/plan/adr/0061-kotlin-bezeichner-in-backticks.md), slice-259, #32): ``java.net.`http`.HttpClient`` blieb mit `qualified_names` ohne Befund und ohne Hinweis, ebenso mit `implements` ein Supertyp oder eine Klasse in Backticks.
+  Nach dem Update können Befunde hinzukommen. Endete ein Name bisher vor einem Backtick, nennt der Befund jetzt das vollständige Symbol. Wegfallen kann ein Befund, dessen Name hinter einem Backtick-Bezeichner begann (`` `x`.dev.example.a.Repo``).
+
 ## [0.29.4] - 2027-01-01
 
 ### Fixed
