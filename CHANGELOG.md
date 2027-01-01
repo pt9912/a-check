@@ -6,6 +6,13 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Verschachtelte Blockkommentare in Kotlin und Rust werden richtig gelesen** ([AC-FA-EXTRACT-001](spec/lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion),
+  [ADR-0058](docs/plan/adr/0058-verschachtelte-blockkommentare.md), slice-255, #30): Ein Blockkommentar endete am ersten `*/`. `/* /* */ */ import a.B` blieb dadurch ohne Befund und ohne Hinweis,
+  und ein auskommentierter Import hinter dem inneren `*/` wurde gemeldet. Jetzt braucht jedes innere `/*` sein eigenes `*/`. Nach dem Update können Befunde hinzukommen und
+  wegfallen, auch bei `constructs` und `forbidden_constructs`. Grenze: Ein `/*` in einer mehrzeiligen Roh-Zeichenkette gilt weiter als Kommentaranfang.
+
 ## [0.29.2] - 2027-01-01
 
 ### Fixed

@@ -544,13 +544,19 @@ func prepSource(lang, raw string) string {
 	if lang == "python" {
 		return raw
 	}
-	return stripComments(raw)
+	return stripComments(raw, nestedComments(lang))
+}
+
+// nestedComments reports whether the language nests block comments (ADR-0058).
+func nestedComments(lang string) bool {
+	return lang == "kotlin" || lang == "rust"
 }
 
 // stripComments removes // line and /* */ block comments while preserving
 // newlines so source line numbers stay aligned. A block comment without a
-// newline leaves one space where it separates two words (ADR-0057).
-func stripComments(src string) string {
+// newline leaves one space where it separates two words (ADR-0057). nested says
+// whether the language nests block comments (ADR-0058).
+func stripComments(src string, nested bool) string {
 	var b strings.Builder
 	for i := 0; i < len(src); {
 		switch {
@@ -559,7 +565,7 @@ func stripComments(src string) string {
 			// `//` darin keinen Phantom-Kommentar oeffnet (slice-090, ADR-0034).
 			i = copyLiteral(src, i, &b)
 		case peek2(src, i, "/*"):
-			i = skipBlock(src, i, &b)
+			i = skipBlock(src, i, nested, &b)
 			if separatesWords(b.String(), src[i:]) {
 				b.WriteByte(' ')
 			}
@@ -635,15 +641,51 @@ func peek2(s string, i int, tok string) bool {
 	return i+1 < len(s) && s[i] == tok[0] && s[i+1] == tok[1]
 }
 
-// skipBlock consumes a /* */ comment from i, preserving inner newlines. The
-// returned index never exceeds len(s), also for an unterminated comment.
-func skipBlock(s string, i int, b *strings.Builder) int {
-	for i += 2; i < len(s) && !peek2(s, i, "*/"); i++ {
-		if s[i] == '\n' {
-			b.WriteByte('\n')
+// skipBlock consumes the /* */ comment starting at i, preserving its newlines,
+// and returns the index just past it.
+func skipBlock(s string, i int, nested bool, b *strings.Builder) int {
+	end := blockEnd(s, i, nested)
+	b.WriteString(strings.Repeat("\n", strings.Count(s[i:end], "\n")))
+	return end
+}
+
+// blockEnd returns the index just past the /* */ comment starting at i, never
+// more than len(s). With nested set every inner /* needs its own */. A comment
+// that never closes that way ends at the first */ instead: it may be a /*
+// inside a multi-line raw string, and it must not swallow the rest of the file
+// (ADR-0058).
+func blockEnd(s string, i int, nested bool) int {
+	if nested {
+		if end, ok := nestedEnd(s, i); ok {
+			return end
 		}
 	}
-	return min(i+2, len(s))
+	if n := strings.Index(s[i+2:], "*/"); n >= 0 {
+		return i + 2 + n + 2
+	}
+	return len(s)
+}
+
+// nestedEnd counts comment levels from the /* at i; ok is false when the level
+// never returns to zero.
+func nestedEnd(s string, i int) (end int, ok bool) {
+	depth := 1
+	for j := i + 2; j < len(s); {
+		switch {
+		case peek2(s, j, "/*"):
+			depth++
+			j += 2
+		case peek2(s, j, "*/"):
+			depth--
+			j += 2
+			if depth == 0 {
+				return j, true
+			}
+		default:
+			j++
+		}
+	}
+	return 0, false
 }
 
 // skipLine consumes a // comment up to and including the newline.

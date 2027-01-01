@@ -1,0 +1,86 @@
+package extract
+
+import (
+	"reflect"
+	"testing"
+
+	"github.com/pt9912/a-check/internal/hexagon/core"
+)
+
+// TestNestedBlockComment — ADR-0058, example table: where a block comment ends.
+// Each case changes its result when the condition it names is read differently.
+func TestNestedBlockComment(t *testing.T) {
+	cases := []struct{ name, lang, src, want string }{
+		{"depth counts, then ADR-0057", "kotlin", "import/* /* */ */a.B", "import a.B"},
+		{"import inside the comment", "kotlin", "/* /* */\nimport a.B\n*/", "\n\n"},
+		{"rust nests", "rust", "/* /* */ */ use a::b;", " use a::b;"},
+		{"java does not nest", "java", "/* /* */ x */", " x */"},
+		{"go does not nest", "go", "/* /* */ x */", " x */"},
+		{"csharp does not nest", "csharp", "/* /* */ x */", " x */"},
+		{"cpp does not nest", "cpp", "/* /* */ x */", " x */"},
+		{"typescript does not nest", "typescript", "/* /* */ x */", " x */"},
+		{"three levels", "kotlin", "/* /* /* */ */ */x", "x"},
+		{"two comments on one level", "kotlin", "/* /* */ /* */ */x", "x"},
+		{"no gap between the marks", "kotlin", "/*/* a */*/x", "x"},
+		{"slash of the opener does not close", "kotlin", "/*/ */x", "x"},
+		{"nor does it inside", "kotlin", "/* /*/ */ */x", "x"},
+		{"star of the closer does not open", "kotlin", "/* /* */* */x", "x"},
+		{"quote has no meaning", "kotlin", "/* \" */x", "x"},
+		{"line comment has no meaning", "kotlin", "/* // */x", "x"},
+		{"doc comment", "kotlin", "/** /** a */ b */x", "x"},
+		{"never closed, one close", "kotlin", "/* /* */\nx", "\nx"},
+		{"never closed, two closes", "kotlin", "/* /* /* */ a */ b", " a */ b"},
+		{"never closed, close shares a sign", "kotlin", "/* /*/ x", " x"},
+		{"never closed, opener slash is no close", "kotlin", "/*/ /* */x", "x"},
+		{"never closed, no close", "kotlin", "/* /* x", ""},
+		{"never closed, newline before the close", "kotlin", "/* /*\n*/\nx", "\n\nx"},
+		{"raw string opens a phantom", "kotlin", "\"\"\"\n/a/*\n\"\"\"\n/** doc */\nx", "\"\"\"\n/a\n\n\nx"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := prepSource(c.lang, c.src); got != c.want {
+				t.Fatalf("prepSource(%q) = %q, want %q", c.src, got, c.want)
+			}
+		})
+	}
+}
+
+// TestImportsWithNestedComment — AC-FA-EXTRACT-001 (happy, boundary, negative):
+// symbol and line behind, inside and next to a nested comment.
+func TestImportsWithNestedComment(t *testing.T) {
+	cases := []struct {
+		lang, src, want string
+		line            int // 0: no import
+	}{
+		{"kotlin", "import/* /* */ */java.net.http.HttpClient", "java.net.http.HttpClient", 1},
+		{"kotlin", "/* /* */ */ import java.net.http.HttpClient", "java.net.http.HttpClient", 1},
+		{"kotlin", "/* a /* b */ c\n*/ import java.net.http.HttpClient", "java.net.http.HttpClient", 2},
+		{"kotlin", "import java.net./* /* */ */http.HttpClient", "java.net.http.HttpClient", 1},
+		{"kotlin", "/*/* a */*/import evil.Tight", "evil.Tight", 1},
+		{"kotlin", "/* /* */\nimport evil.InComment\n*/", "", 0},
+		{"kotlin", "/*/ */import evil.Slash", "evil.Slash", 1},
+		{"kotlin", "/* /* */\nimport java.net.http.HttpClient", "java.net.http.HttpClient", 2},
+		{"kotlin", "val g = \"\"\"\n/api/*\n\"\"\"\n/** doc */\nimport evil.AfterRaw", "evil.AfterRaw", 5},
+		{"rust", "use/* /* */ */evil::x;", "evil", 1},
+		{"rust", "/* /* */ */ use evil::x;", "evil", 1},
+		{"rust", "/* /* */\nuse evil::x;\n*/", "", 0},
+		{"rust", "const G: &str = r#\"\n/api/*\n\"#;\n/** doc */\nuse evil::x;", "evil", 5},
+		{"java", "/* /* */ import evil.X;", "evil.X", 1},
+		{"go", `/* /* */ import "evil"`, "evil", 1},
+		{"csharp", "/* /* */ using evil;", "evil", 1},
+		{"cpp", "/* /* */\n#include \"evil.h\"", "evil.h", 2},
+		{"typescript", `/* /* */ import {a} from "evil"`, "evil", 1},
+	}
+	for _, c := range cases {
+		t.Run(c.lang+" "+c.src, func(t *testing.T) {
+			var want []core.Import
+			if c.line > 0 {
+				want = []core.Import{{Symbol: c.want, Line: c.line}}
+			}
+			got := newAdapter().importsFromSource(c.lang, prepSource(c.lang, c.src))
+			if len(got) != len(want) || len(want) > 0 && !reflect.DeepEqual(got, want) {
+				t.Fatalf("got %+v, want %+v", got, want)
+			}
+		})
+	}
+}

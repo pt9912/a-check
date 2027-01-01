@@ -44,7 +44,7 @@ func TestBlockCommentGap(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if got := stripComments(c.src); got != c.want {
+			if got := stripComments(c.src, false); got != c.want {
 				t.Fatalf("stripComments(%q) = %q, want %q", c.src, got, c.want)
 			}
 		})
@@ -89,9 +89,7 @@ func TestImportsWithBlockComment(t *testing.T) {
 		{"typescript", `import/* */{a} from "evil"`, nil},
 		{"typescript", `export/* */* from "evil"`, nil},
 		{"kotlin", "import a.B/* */as C", []string{"a.B"}},
-		{"kotlin", "import/* /* */ */a.B", nil},
 		{"rust", "use evil/* */as e;", []string{"evil"}},
-		{"rust", "use/* /* */ */evil::x;", nil},
 		{"go", `import . "evil"`, []string{"evil"}},
 		{"go", `import ./* */"evil"`, nil},
 		{"go", `import/* */. "evil"`, nil},

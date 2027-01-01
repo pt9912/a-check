@@ -29,7 +29,7 @@ func has(ss []string, want string) bool {
 
 func TestGoImports(t *testing.T) { // AC-FA-EXTRACT-001 happy + block + alias/underscore
 	src := "package x\nimport \"fmt\"\nimport (\n\t\"os\"\n\t_ \"embed\"\n)\n"
-	got := syms(newAdapter().importsFromSource("go", stripComments(src)))
+	got := syms(newAdapter().importsFromSource("go", prepSource("go", src)))
 	for _, want := range []string{"fmt", "os", "embed"} {
 		if !has(got, want) {
 			t.Fatalf("missing %q in %v", want, got)
@@ -38,7 +38,7 @@ func TestGoImports(t *testing.T) { // AC-FA-EXTRACT-001 happy + block + alias/un
 }
 
 func TestRustAliasAndCrate(t *testing.T) { // AC-FA-EXTRACT-001 boundary: use x as y
-	got := syms(newAdapter().importsFromSource("rust", stripComments("use tauri as t;\nextern crate serde;\n")))
+	got := syms(newAdapter().importsFromSource("rust", prepSource("rust", "use tauri as t;\nextern crate serde;\n")))
 	if !has(got, "tauri") || !has(got, "serde") {
 		t.Fatalf("rust alias/crate not extracted: %v", got)
 	}
@@ -46,7 +46,7 @@ func TestRustAliasAndCrate(t *testing.T) { // AC-FA-EXTRACT-001 boundary: use x 
 
 func TestCommentsNotCounted(t *testing.T) { // AC-FA-EXTRACT-001 negative
 	src := "// #include \"evil.h\"\n#include \"real.h\"\n/* #include \"blk.h\" */\n"
-	got := syms(newAdapter().importsFromSource("cpp", stripComments(src)))
+	got := syms(newAdapter().importsFromSource("cpp", prepSource("cpp", src)))
 	if has(got, "evil.h") || has(got, "blk.h") {
 		t.Fatalf("imports inside comments must be ignored: %v", got)
 	}
@@ -56,21 +56,21 @@ func TestCommentsNotCounted(t *testing.T) { // AC-FA-EXTRACT-001 negative
 }
 
 func TestKotlinImport(t *testing.T) {
-	got := syms(newAdapter().importsFromSource("kotlin", stripComments("import a.b.C\n")))
+	got := syms(newAdapter().importsFromSource("kotlin", prepSource("kotlin", "import a.b.C\n")))
 	if !has(got, "a.b.C") {
 		t.Fatalf("kotlin import missing: %v", got)
 	}
 }
 
 func TestJavaImport(t *testing.T) { // AC-FA-EXTRACT-001 happy (Java): dotted import, `;` toleriert
-	got := syms(newAdapter().importsFromSource("java", stripComments("package x;\nimport com.foo.Bar;\n")))
+	got := syms(newAdapter().importsFromSource("java", prepSource("java", "package x;\nimport com.foo.Bar;\n")))
 	if !has(got, "com.foo.Bar") {
 		t.Fatalf("java import missing: %v", got)
 	}
 }
 
 func TestJavaStaticImport(t *testing.T) { // AC-FA-EXTRACT-001 boundary (Java): import static -> static übersprungen
-	got := syms(newAdapter().importsFromSource("java", stripComments("import static com.foo.Bar.baz;\n")))
+	got := syms(newAdapter().importsFromSource("java", prepSource("java", "import static com.foo.Bar.baz;\n")))
 	if !has(got, "com.foo.Bar.baz") {
 		t.Fatalf("java static import nicht als Pfad extrahiert: %v", got)
 	}
@@ -80,7 +80,7 @@ func TestJavaStaticImport(t *testing.T) { // AC-FA-EXTRACT-001 boundary (Java): 
 }
 
 func TestJavaCommentNotCounted(t *testing.T) { // AC-FA-EXTRACT-001 negative (sprach-agnostisch, Java)
-	got := syms(newAdapter().importsFromSource("java", stripComments("// import com.evil.X;\nimport com.real.Y;\n")))
+	got := syms(newAdapter().importsFromSource("java", prepSource("java", "// import com.evil.X;\nimport com.real.Y;\n")))
 	if has(got, "com.evil.X") {
 		t.Fatalf("java import im Kommentar muss ignoriert werden: %v", got)
 	}
@@ -90,7 +90,7 @@ func TestJavaCommentNotCounted(t *testing.T) { // AC-FA-EXTRACT-001 negative (sp
 }
 
 func TestJavaStaticInPath(t *testing.T) { // AC-FA-EXTRACT-001: `static` nur direkt nach `import ` übersprungen, nicht im Pfad
-	got := syms(newAdapter().importsFromSource("java", stripComments("import com.static.Foo;\n")))
+	got := syms(newAdapter().importsFromSource("java", prepSource("java", "import com.static.Foo;\n")))
 	if !has(got, "com.static.Foo") {
 		t.Fatalf("'static' als Pfad-Segment muss erhalten bleiben: %v", got)
 	}
@@ -100,14 +100,14 @@ func TestJavaStaticInPath(t *testing.T) { // AC-FA-EXTRACT-001: `static` nur dir
 }
 
 func TestJavaStaticMultiWhitespace(t *testing.T) { // AC-FA-EXTRACT-001: `import static` mit Mehrfach-Whitespace
-	got := syms(newAdapter().importsFromSource("java", stripComments("import   static   com.x;\n")))
+	got := syms(newAdapter().importsFromSource("java", prepSource("java", "import   static   com.x;\n")))
 	if !has(got, "com.x") || has(got, "static") {
 		t.Fatalf("import static mit Mehrfach-Whitespace: erwarte com.x ohne 'static', got %v", got)
 	}
 }
 
 func TestJavaWildcard(t *testing.T) { // AC-FA-EXTRACT-001 Out-of-Scope: Wildcard heuristisch gegriffen (Trailing-Dot-Symbol)
-	got := syms(newAdapter().importsFromSource("java", stripComments("import com.foo.*;\n")))
+	got := syms(newAdapter().importsFromSource("java", prepSource("java", "import com.foo.*;\n")))
 	if !has(got, "com.foo.") {
 		t.Fatalf("Wildcard heuristisch: erwarte Symbol 'com.foo.' (Trailing-Dot, nicht expandiert), got %v", got)
 	}
@@ -605,7 +605,7 @@ func TestTypescriptJsSpecifier(t *testing.T) { // Happy: NodeNext-.js-Specifier 
 }
 
 func TestKotlinDeclarations(t *testing.T) { // slice-031/ADR-0023: Top-Level-Deklarationen erkannt, unabhängig vom Dateinamen
-	src := stripComments("package com.ex.conn\n" +
+	src := prepSource("kotlin", "package com.ex.conn\n" +
 		"fun Pool.asJdbc(): Connection = TODO()\n" +
 		"class HikariPool\n" +
 		"interface Marker\n" +
@@ -628,7 +628,7 @@ func TestKotlinDeclarationsCommentNotCounted(t *testing.T) { // slice-031: Dekla
 }
 
 func TestKotlinDeclarationsIndentedMemberNotCounted(t *testing.T) { // slice-031: eingerückte Member zählen nicht (nur Spalte-0-Top-Level)
-	src := stripComments("class Outer {\n    fun member() {}\n    val field = 1\n}\n")
+	src := prepSource("kotlin", "class Outer {\n    fun member() {}\n    val field = 1\n}\n")
 	if got := newAdapter().declarations(src); len(got) != 1 || got[0] != "Outer" {
 		t.Fatalf("nur die Top-Level-Klasse 'Outer' erwartet (Member eingerückt), got %v", got)
 	}
@@ -646,7 +646,7 @@ func TestNonKotlinNoDeclarations(t *testing.T) { // slice-031/ADR-0023: nicht de
 // Phantom-Blockkommentar, der alles danach verschluckte.
 func TestGlobStringDoesNotSwallowImports(t *testing.T) {
 	src := "package core\n\nvar globs = []string{\"/**\"}\n\nimport _ \"fix/internal/adapters\"\n"
-	if got := stripComments(src); !strings.Contains(got, "fix/internal/adapters") {
+	if got := stripComments(src, false); !strings.Contains(got, "fix/internal/adapters") {
 		t.Fatalf("Import nach einem /**-String verschluckt:\n%q", got)
 	}
 }
@@ -654,7 +654,7 @@ func TestGlobStringDoesNotSwallowImports(t *testing.T) {
 // Die //-Variante: eine URL im Import-Specifier.
 func TestURLInStringDoesNotStartLineComment(t *testing.T) {
 	src := "import { serve } from \"https://deno.land/std/http/server.ts\";\n"
-	if got := stripComments(src); !strings.Contains(got, "deno.land/std/http/server.ts") {
+	if got := stripComments(src, false); !strings.Contains(got, "deno.land/std/http/server.ts") {
 		t.Fatalf("URL-Import an // abgeschnitten:\n%q", got)
 	}
 }
@@ -662,7 +662,7 @@ func TestURLInStringDoesNotStartLineComment(t *testing.T) {
 // Backtick-Literale sind mehrzeilig und escapefrei (Go-Raw-Strings, TS-Templates).
 func TestBacktickLiteralIsOpaqueAndMultiline(t *testing.T) {
 	src := "var p = `a /* b\nc */ d`\nimport _ \"pkg/x\"\n"
-	got := stripComments(src)
+	got := stripComments(src, false)
 	for _, want := range []string{"a /* b", "c */ d", "pkg/x"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("Backtick-Literal nicht verbatim uebernommen (%q fehlt):\n%q", want, got)
@@ -674,7 +674,7 @@ func TestBacktickLiteralIsOpaqueAndMultiline(t *testing.T) {
 // von einem korrekten nicht zu unterscheiden.
 func TestRealCommentsAreStillStripped(t *testing.T) {
 	src := "package core\n/*\nimport _ \"blockkommentar/x\"\n*/\n// import _ \"zeilenkommentar/y\"\nimport _ \"echt/z\"\n"
-	got := stripComments(src)
+	got := stripComments(src, false)
 	for _, gone := range []string{"blockkommentar/x", "zeilenkommentar/y"} {
 		if strings.Contains(got, gone) {
 			t.Fatalf("echter Kommentar nicht entfernt (%q noch da):\n%q", gone, got)
@@ -688,7 +688,7 @@ func TestRealCommentsAreStillStripped(t *testing.T) {
 // Zeilennummern muessen stabil bleiben — Befunde tragen sie.
 func TestStripPreservesLineCount(t *testing.T) {
 	src := "a\nvar s = \"/*\"\n/* weg\nauch weg */\nb\n"
-	if got, want := strings.Count(stripComments(src), "\n"), strings.Count(src, "\n"); got != want {
+	if got, want := strings.Count(stripComments(src, false), "\n"), strings.Count(src, "\n"); got != want {
 		t.Fatalf("Zeilenzahl veraendert: %d statt %d", got, want)
 	}
 }
@@ -697,7 +697,7 @@ func TestStripPreservesLineCount(t *testing.T) {
 // nicht den Rest der Datei (ADR-0034, Regel 2).
 func TestUnbalancedQuoteEndsAtNewline(t *testing.T) {
 	src := "var s = \"offen\nimport _ \"pkg/danach\"\n"
-	if got := stripComments(src); !strings.Contains(got, "pkg/danach") {
+	if got := stripComments(src, false); !strings.Contains(got, "pkg/danach") {
 		t.Fatalf("unbalanciertes Anfuehrungszeichen frass ueber die Zeile hinaus:\n%q", got)
 	}
 }
