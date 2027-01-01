@@ -8,11 +8,12 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 **Welle:** ohne Welle — es gibt keine Closure-Bedingung, die mehr beobachtet als die DoD dieses Slice
 (Baseline-Regelwerk `modul-06-roadmap.md` §Wann Arbeit eine Welle braucht).
 
-**Bezug:** [AC-FA-EXTRACT-003](../../../../spec/lastenheft.md#ac-fa-extract-003), [AC-FA-RULE-015](../../../../spec/lastenheft.md#ac-fa-rule-015),
+**Bezug:** [AC-FA-EXTRACT-001](../../../../spec/lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion),
+[AC-FA-EXTRACT-003](../../../../spec/lastenheft.md#ac-fa-extract-003), [AC-FA-RULE-015](../../../../spec/lastenheft.md#ac-fa-rule-015),
 [AC-QA-02](../../../../spec/lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze);
 [ADR-0050](../../adr/0050-kotlin-namen-und-supertypen.md), [ADR-0060](../../adr/0060-kotlin-direktiven-aus-dem-lexer.md). Auslöser: GitHub-Issue #32.
 
-**Berührte Spec-Stellen:** [SPEC-EXTRACT-001](../../../../spec/spezifikation.md#spec-extract-001--import-extraktion), Kotlin-Textmodell, Punkte 1 und 2.
+**Berührte Spec-Stellen:** [SPEC-EXTRACT-001](../../../../spec/spezifikation.md#spec-extract-001--import-extraktion), Deklarations-Extraktion und Kotlin-Textmodell, Punkte 1 und 2.
 
 **Verantwortlich:** Claude (Implementer), im Auftrag des Maintainers pt9912.
 
