@@ -41,8 +41,8 @@ func TestNestedBlockComment(t *testing.T) {
 		{"never closed, inner opener overlaps a close", "kotlin", "/* /* a */ /*/ x", " "},
 		{"never closed, no close", "kotlin", "/* /* x", ""},
 		{"never closed, newline before the close", "kotlin", "/* /*\n*/\nx", "\n\nx"},
-		{"raw string opens a phantom", "kotlin", "\"\"\"\n/a/*\n\"\"\"\n/** doc */\nx", "\"\"\"\n/a\n\n\nx"},
-		{"phantom closed by a later sign", "kotlin", "\"\"\"\n/a/*\n\"\"\"\n/** doc */\nx\n// **/*.kt\ny", "\"\"\"\n/a\n\n\n\n*.kt\ny"},
+		{"raw string opens a phantom", "rust", "r#\"\n/a/*\n\"#\n/** doc */\nx", "r#\"\n/a\n\n\nx"},
+		{"phantom closed by a later sign", "rust", "r#\"\n/a/*\n\"#\n/** doc */\nx\n// **/*.rs\ny", "r#\"\n/a\n\n\n\n*.rs\ny"},
 		{"unclosed comments in a row", "kotlin", "/* /* */a/* /* */b", "a b"},
 		{"closed comment behind an unclosed one", "kotlin", "/* /* */ x /* a /* b */ c */ y", " x  y"},
 	}

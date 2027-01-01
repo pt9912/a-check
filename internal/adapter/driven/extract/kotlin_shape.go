@@ -10,11 +10,11 @@ import (
 // This file is the `kotlin` dialect of the shapes rule (AC-FA-RULE-012,
 // ADR-0041): a lexer that knows strings completely — a bracket inside a string
 // would otherwise shift the split — plus the normalization and the statement
-// split of SPEC-EXTRACT-001. It is deliberately separate from stripComments:
-// that one is a comment stripper that errs toward keeping text, this one must
-// know where every literal ends, because a literal it ends too late or too early
-// can swallow code as comment — the one failure direction that is not
-// fail-safe (ADR-0041 §Konsequenzen).
+// split of SPEC-EXTRACT-001. It must know where every literal ends, because a
+// literal it ends too late or too early can swallow code as comment — the one
+// failure direction that is not fail-safe (ADR-0041 §Konsequenzen). The comment
+// strip of Kotlin takes its comments from here too (ADR-0059); stripComments
+// reads the other languages and a Kotlin file this lexer rejects.
 
 type tokKind int
 
@@ -39,7 +39,19 @@ type ktLexer struct {
 	line int
 	toks []token
 	mask []byte // set only by maskKotlin: a copy of src in which blank erases string text (ADR-0053)
+
+	comments []span // every comment, in source order, also those inside a template
+	plainTo  int    // no string starts at a `$` before this index (dollarPrefixedString)
+	depth    int    // open templates around l.i
 }
+
+// span is the byte range src[from:to].
+type span struct{ from, to int }
+
+// maxTemplateDepth bounds the recursion over templates in templates
+// (SPEC-EXTRACT-001): deeper, the file counts as unreadable instead of
+// exhausting the stack.
+const maxTemplateDepth = 200
 
 // blank erases src[from:to] in the mask, keeping line ends; without a mask it
 // does nothing, so the lexer's other users see no change.
@@ -53,15 +65,24 @@ func (l *ktLexer) blank(from, to int) {
 // error — the file cannot be split, and it never turns silently green.
 func lexKotlin(src string) ([]token, error) {
 	l := &ktLexer{src: strings.TrimPrefix(src, "\uFEFF"), line: 1}
+	if err := l.run(true); err != nil {
+		return nil, err
+	}
+	return l.toks, nil
+}
+
+// run steps through the whole source. A shebang line is skipped; it is no
+// comment.
+func (l *ktLexer) run(emit bool) error {
 	if strings.HasPrefix(l.src, "#!") {
 		l.skipLineComment()
 	}
 	for l.i < len(l.src) {
-		if err := l.step(true); err != nil {
-			return nil, err
+		if err := l.step(emit); err != nil {
+			return err
 		}
 	}
-	return l.toks, nil
+	return nil
 }
 
 // step consumes one element at l.i. With emit=false it only advances — the mode
@@ -73,13 +94,17 @@ func (l *ktLexer) step(emit bool) error {
 	case isSpaceByte(c):
 		l.space(emit, l.consumeSpace())
 	case strings.HasPrefix(l.src[l.i:], "/*"):
+		from := l.i
 		nl, err := l.skipBlockComment()
 		if err != nil {
 			return err
 		}
+		l.comments = append(l.comments, span{from, l.i})
 		l.space(emit, nl)
 	case strings.HasPrefix(l.src[l.i:], "//"):
+		from := l.i
 		l.skipLineComment()
+		l.comments = append(l.comments, span{from, l.i})
 		l.space(emit, false)
 	case c == '$' && l.dollarPrefixedString():
 		return l.literal(emit, l.lexString)
@@ -183,13 +208,21 @@ func (l *ktLexer) skipBlockComment() (bool, error) {
 }
 
 // dollarPrefixedString reports whether the `$` run at l.i directly precedes a
-// `"` — then it is a string's dollar prefix (SPEC-EXTRACT-001), not code.
+// `"` — then it is a string's dollar prefix (SPEC-EXTRACT-001), not code. A run
+// that is code is remembered up to its end, so that it is read only once.
 func (l *ktLexer) dollarPrefixedString() bool {
+	if l.i < l.plainTo {
+		return false
+	}
 	j := l.i
 	for j < len(l.src) && l.src[j] == '$' {
 		j++
 	}
-	return j < len(l.src) && l.src[j] == '"'
+	if j < len(l.src) && l.src[j] == '"' {
+		return true
+	}
+	l.plainTo = j
+	return false
 }
 
 // lexString scans a (raw) string with optional dollar prefix of length n ≥ 1.
@@ -311,6 +344,11 @@ func (l *ktLexer) dollarRun(n int) error {
 // closing one; the expression may hold strings, comments and braces of its own.
 func (l *ktLexer) templateExpr() error {
 	startLine := l.line
+	if l.depth == maxTemplateDepth {
+		return fmt.Errorf("in Zeile %d: Vorlagen tiefer als %d Ebenen verschachtelt", startLine, maxTemplateDepth)
+	}
+	l.depth++
+	defer func() { l.depth-- }()
 	l.i++
 	for depth := 1; ; {
 		if l.i >= len(l.src) {

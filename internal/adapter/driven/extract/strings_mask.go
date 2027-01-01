@@ -84,13 +84,8 @@ func maskedLines(lang, raw string, plain []string) ([]string, string) {
 func maskKotlin(src string) (string, bool) {
 	body := strings.TrimPrefix(src, "\uFEFF")
 	l := &ktLexer{src: body, line: 1, mask: []byte(body)}
-	if strings.HasPrefix(l.src, "#!") {
-		l.skipLineComment()
-	}
-	for l.i < len(l.src) {
-		if err := l.step(false); err != nil {
-			return "", false
-		}
+	if err := l.run(false); err != nil {
+		return "", false
 	}
 	return src[:len(src)-len(body)] + string(l.mask), true
 }

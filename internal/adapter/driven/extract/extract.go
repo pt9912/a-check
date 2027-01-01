@@ -539,12 +539,42 @@ func dedupeSort(in []core.Import) []core.Import {
 // never match the line-anchored patterns anyway, and a /*-like byte sequence
 // inside a Python string literal (e.g. the glob "**/*.py") would otherwise
 // swallow every real import up to the next */ — a silent false-green
-// (SPEC-EXTRACT-001, AC-QA-02).
+// (SPEC-EXTRACT-001, AC-QA-02). Kotlin takes its comments from its lexer, which
+// knows raw strings and templates; a file the lexer rejects is stripped like the
+// other languages (ADR-0059).
 func prepSource(lang, raw string) string {
 	if lang == "python" {
 		return raw
 	}
+	if lang == "kotlin" {
+		if s, ok := stripKotlin(raw); ok {
+			return s
+		}
+	}
 	return stripComments(raw, nestedComments(lang))
+}
+
+// stripKotlin removes the comments the Kotlin lexer finds and leaves what
+// stripComments leaves in their place; ok=false if the lexer rejects the file.
+func stripKotlin(src string) (string, bool) {
+	body := strings.TrimPrefix(src, "\uFEFF")
+	l := &ktLexer{src: body, line: 1}
+	if err := l.run(false); err != nil {
+		return "", false
+	}
+	var b strings.Builder
+	b.WriteString(src[:len(src)-len(body)])
+	from := 0
+	for _, c := range l.comments {
+		b.WriteString(body[from:c.from])
+		b.WriteString(strings.Repeat("\n", strings.Count(body[c.from:c.to], "\n")))
+		if separatesWords(b.String(), body[c.to:]) {
+			b.WriteByte(' ')
+		}
+		from = c.to
+	}
+	b.WriteString(body[from:])
+	return b.String(), true
 }
 
 // nestedComments reports whether the language nests block comments (ADR-0058).

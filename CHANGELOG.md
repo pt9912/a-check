@@ -6,6 +6,14 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Zeichenketten in Kotlin verstecken keine Importe mehr** ([AC-FA-EXTRACT-001](spec/lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion),
+  [ADR-0059](docs/plan/adr/0059-kotlin-kommentare-aus-dem-lexer.md), slice-256, #31): Ein `/*` oder ein einzelner Backtick in einer mehrzeiligen Zeichenkette oder in einer Vorlage konnte den Import dahinter
+  ohne Hinweis verschwinden lassen. a-check bestimmt Kotlin-Kommentare jetzt mit demselben Lexer wie `shapes` und `qualified_names`. Nach dem Update können Befunde hinzukommen und wegfallen, auch bei
+  `constructs` und `forbidden_constructs`: `// …` in einer mehrzeiligen Zeichenkette zählt jetzt als Text, ein Kommentar in einer Vorlage nicht mehr. Kann a-check eine Datei nicht zerlegen, gilt die alte Regel.
+- **Lange Folgen von `$` bremsen den Scan nicht mehr**, und Kotlin-Vorlagen, die tiefer als 200 Ebenen verschachtelt sind, machen die Datei unlesbar, statt das Programm abbrechen zu können (slice-256).
+
 ## [0.29.3] - 2027-01-01
 
 ### Fixed
