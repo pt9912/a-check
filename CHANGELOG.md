@@ -6,6 +6,8 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.29.2] - 2027-01-01
+
 ### Fixed
 
 - **Importe mit einem Blockkommentar direkt hinter dem Schlüsselwort werden gelesen** ([AC-FA-EXTRACT-001](spec/lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion),
