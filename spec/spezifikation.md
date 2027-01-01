@@ -266,8 +266,8 @@ gewählte Backend die Menge der importierten Symbole/Module:
 
    Import-ähnliche Zeilen in **String-Literalen** bleiben eine **ausgewiesene
    Heuristik-Grenze**: steht das Literal auf einer Zeile, greift kein Muster darin. In einer mehrzeiligen
-   Zeichenkette ist ihr Inhalt Text wie jeder andere: Eine Import-Zeile darin zählt in jeder Sprache als Import, in **Kotlin** auch zwischen `/*` und `*/`,
-   und dort eine Deklarations-Zeile an Spalte 0 als Deklaration. Wo die Heuristik an
+   Zeichenkette ist ihr Inhalt Text wie jeder andere: Eine Import-Zeile darin zählt in jeder Sprache als Import, in **Kotlin**, **Python**, **Go** und **TypeScript** auch zwischen `/*` und `*/`;
+   in Kotlin zählt ebenso eine Deklarations-Zeile an Spalte 0 als Deklaration. Wo die Heuristik an
    ihre Grenze stößt (z. B. ein framework-fremdes `Queue.h` unter einem
    `Q[A-Za-z]`-Muster oder ein Treffer in einem String), wird die Grenze
    ausgewiesen, nicht verschwiegen; `markers.ignore_symbols` erlaubt eine

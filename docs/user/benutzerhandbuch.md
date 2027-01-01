@@ -1625,7 +1625,7 @@ oder ein zu breiter `exclude`-Glob nimmt die betroffenen Dateien vom Scan aus.
    | Go: Kommentar statt Leerzeichen am Punkt-Import | `import ./* */"x"` · `import/* */. "x"` | nicht gegriffen |
    | `/*` in einer Zeichenkette, deren Ende a-check nicht erkennt, etwa in C++, C# und Rust eine Roh-Zeichenkette über mehrere Zeilen oder mit `"` darin, in Java ein Textblock, in Rust jede mehrzeilige, in C# und Rust die Zeichenkette hinter einer Roh-Zeichenkette mit `\` am Ende, in C# eine Zeichenkette innerhalb einer Vorlage, in TypeScript eine Vorlage innerhalb einer Vorlage | Rust `r#"⏎/api/*⏎"#` · C# `$"{f("/api/*")}"` | gilt als Kommentaranfang: Was bis zum nächsten `*/` folgt, wird nicht gelesen. In Rust reicht er weiter, wenn später ein überzähliges `*/` steht, auch in `// siehe **/x`. **Kotlin** ist nur betroffen, wenn a-check die Datei nicht zerlegen kann, etwa wegen einer offenen Zeichenkette |
    | Import-ähnliche Zeilen in einzeiligen Strings | `s = "import x"` | nicht gegriffen |
-   | Import-Zeile in einer mehrzeiligen Zeichenkette (auch Python-Docstring) | `"""⏎import a.B⏎"""` | zählt als Import, in Kotlin auch zwischen `/*` und `*/` |
+   | Import-Zeile in einer mehrzeiligen Zeichenkette (auch Python-Docstring) | `"""⏎import a.B⏎"""` | zählt als Import, in Kotlin, Python, Go und TypeScript auch zwischen `/*` und `*/` |
 
    **Blockkommentar in der Import-Zeile (C-Syntax-Sprachen):** Er zählt zwischen zwei Wörtern und zwischen Wort und `"` als Leerzeichen, neben einem Punkt
    fällt er weg. a-check liest `import/* */java.sql.Connection` wie `import java.sql.Connection` und `java.sql./* */Connection` wie

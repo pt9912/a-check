@@ -1,6 +1,6 @@
 # ADR-0059 — Kotlin-Kommentare bestimmt der Kotlin-Lexer
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Datum:** 2027-01-01
 - **Autor:** Claude im Auftrag von pt9912 (Maintainer-Wort 2027-01-01: GitHub-Issue #31 umsetzen)
 - **Bezug:** [AC-FA-EXTRACT-001](../../../spec/lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion), [AC-FA-RULE-011](../../../spec/lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak), [AC-QA-02](../../../spec/lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze), [ADR-0002](0002-text-heuristische-extraktion.md), [ADR-0034](0034-stripcomments-string-literale.md), [ADR-0041](0041-shapes-sollform-je-datei.md)
@@ -79,3 +79,4 @@ Der Lexer hält eine gültige Kotlin-Datei eines Konsumenten für nicht lesbar.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2027-01-01 | Proposed | slice-256 |
+| 2027-01-01 | Accepted — unabhängiger Review geschlossen, kein HIGH oder MEDIUM offen | slice-256 |
