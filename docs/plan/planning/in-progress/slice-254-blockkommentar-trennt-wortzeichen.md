@@ -33,9 +33,9 @@ die Zeile so, als stünde dort ein Leerzeichen. `import/* */java.sql.Connection`
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- **Kompakte Formen ohne Leerraum:** TypeScript `import{a} from "…"`, Go `import"…"`. *Bestand bleibt bewusst stehen:* Sie werden auch ohne
+- **Import-Muster ändern.** Kompakte Formen ohne Leerraum: TypeScript `import{a} from "…"`, Go `import"…"`. *Bestand bleibt bewusst stehen:* Sie werden auch ohne
   Kommentar nicht gelesen; das liegt an den Import-Mustern, nicht am Entfernen der Kommentare. Für TypeScript nennt die Spezifikation die Grenze
-  schon, und `import/* */{a}` fällt weiter darunter. Für Go nennt sie sie nicht; diesen Satz ergänzt der Slice.
+  schon, und `import/* */{a}` fällt weiter darunter. Für Go nennt sie sie nicht; das ergänzt der Slice, ebenso Gos Punkt-Import mit Kommentar am Punkt (Review F-1).
 - **Anweisungen über mehrere Zeilen**, auch durch einen Kommentar mit Zeilenumbruch. *Bestand bleibt bewusst stehen:* Die Extraktion liest
   zeilenweise; der Zeilenumbruch im Kommentar bleibt erhalten und trennt schon heute.
 - **Verschachtelte Blockkommentare** (Kotlin, Rust). *Ein anderer Vorgang:* Dort geht es darum, wo ein Kommentar endet, hier darum, was er
