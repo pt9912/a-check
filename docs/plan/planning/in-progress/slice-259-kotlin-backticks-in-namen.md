@@ -19,7 +19,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
 **Autor:** Claude. **Datum:** 2027-01-01.
 
-**Lerneintrag — Form:** wird bei Closure benannt.
+**Lerneintrag — Form:** geschärfte Regel.
 
 ---
 
@@ -64,13 +64,13 @@ Stand `v0.29.4`, je Zeile eine Datei. Namen: `tech`-Muster `java.net.http`, `qua
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Ziel-Form: Slice — höchstens drei Liefer-Punkte; die Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] [AC-FA-EXTRACT-003](../../../../spec/lastenheft.md#ac-fa-extract-003) und [AC-FA-RULE-015](../../../../spec/lastenheft.md#ac-fa-rule-015): Jede Zeile der Tabelle aus §2 ergibt ihr Soll; die Tabelle ist Teil der Testtabelle, und je Bedingung war eine Mutation rot.
-- [ ] Lastenheft, neue ADR samt Index, Spezifikation, Benutzerhandbuch und CHANGELOG `[Unreleased]` nennen die Regel.
-- [ ] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben (oder „keine Beobachtung" notiert).
-- [ ] Jedes Risiko aus §7 trägt einen Ausgang.
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen.
+- [x] [AC-FA-EXTRACT-003](../../../../spec/lastenheft.md#ac-fa-extract-003) und [AC-FA-RULE-015](../../../../spec/lastenheft.md#ac-fa-rule-015): Jede Zeile der Tabelle aus §2 ergibt ihr Soll; die Tabelle ist Teil der Testtabelle, und je Bedingung war eine Mutation rot.
+- [x] Lastenheft, neue ADR samt Index, Spezifikation, Benutzerhandbuch und CHANGELOG `[Unreleased]` nennen die Regel.
+- [x] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben (oder „keine Beobachtung" notiert).
+- [x] Jedes Risiko aus §7 trägt einen Ausgang.
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen.
 
 `make gates` und `make verify` grün — Ausgabe in eine Datei, Exit-Code getrennt geprüft.
 
@@ -115,14 +115,50 @@ Die Testtabelle ist grün, `make gates` und `make verify` enden mit Exit 0, der 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Offene Risiken werden bei Closure aufgelöst.
 
-- **Falsche Befunde:** Backtick-Bezeichner sind vor allem Testnamen (``fun `liest java.net.http`()``). Einer davon könnte als Name oder Supertyp gelten. — **Ausgang:** wird bei Closure gesetzt.
+- **Falsche Befunde:** Backtick-Bezeichner sind vor allem Testnamen (``fun `liest java.net.http`()``). Einer davon könnte als Name oder Supertyp gelten. — **Ausgang:** *entfallen*, gestrichen mit Begründung: Ein allein stehender Bezeichner ist kein ausgeschriebener Name, das hält ein Test;
+  im Bestand kam kein Testname als Treffer hinzu. Den Aufruf ``super.`nutzt ktor`()`` nennt die ADR als Grenze.
 
 ## 8. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Das Beobachtungs-Register · `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-*(beim Abschluss ausfüllen — wird vor dem `git mv` nach `done/` gefüllt)*
+**Lerneintrag — Form: geschärfte Regel.** Die erste Fassung machte Backticks für Namen und Supertypen gleichwertig und übersah den dritten Leser desselben Bezeichners, den Index der Top-Level-Deklarationen. Erst der Review fand ihn, weil sein Probebaum zwei Wurzeln hatte.
+
+**Geliefert:** Ein Kotlin-Bezeichner in Backticks zählt in ausgeschriebenen Namen, Deklarationen, Supertypen und im Index wie derselbe ohne.
+[ADR-0061](../../adr/0061-kotlin-bezeichner-in-backticks.md), Lastenheft 0.44.0, Spezifikation 0.56.0, Handbuch 1.68, CHANGELOG.
+
+**Belege:** `make ci`, `make gates` und `make verify` mit Exit 0. Jede Zeile aus §2 ergibt ihr Soll. In gut 25 200 lokalen Kotlin-Dateien ergibt jede dasselbe, wenn alle Bezeichner außer den Schlüsselwörtern in Backticks stehen.
+24 lokale Konfigurationen melden wie `v0.29.4`. Aus dem Index fielen 805 Einträge weg, alle aus Dateien, die Gradle erzeugt: Empfänger wie `Project` in ``val Project.`x` ``, die nie deklariert waren. Laufzeit über den Bestand: Textmodell 17,1 s vorher, 17,9 s jetzt, Index 24,0 s und 25,7 s.
+
+**Mutationen** (30, alle rot), nach dem Test, der sie fängt:
+
+- `TestKotlinTypes_Table`: Backticks im ersten Segment · Backticks im Folgesegment · identText ohne Trim · Folgesegment nur Wort · Typen nur Wort · Anzeige mit Backticks · where in Backticks Schluesselwort · Modifizierer in Backticks · companion in Backticks · where ohne Liste in Backticks · where in der Liste in Backticks · class in Backticks.
+- `TestQualifiedNames_Table`: Name beginnt nur mit Wort · Umbruch hinter Punkt nur Wort · Umbruch vor Punkt nur Wort · jedes Literal Bezeichner.
+- `TestQualifiedNames_ImportAndIgnore`: Direktive egal.
+- `TestDeclarations_Backticks`: Index Backticks behalten · Index ohne Entdoppelung · Index nur Wort · Annotation ohne Backticks · Annotation ohne Punkt · Empfaenger hoechstens einer · Empfaenger fehlt · fun nur Wort · val nur Wort · class nur Wort · typealias nur Wort · fun ohne Klammer dahinter.
+- `TestKotlinTypes_Scope`: Stern behaelt Backticks.
+
+**Review:** [Report](../../../reviews/2027-01-01-slice-259-kotlin-backticks-in-namen.md) — 0 HIGH, 2 MEDIUM, 2 LOW, 1 INFO; die Nachprüfung fand 1 MEDIUM (unvollständiger Bezug), 2 LOW und 1 INFO. Alle behoben oder als Grenze benannt. Die zweite Nachprüfung bestätigte das.
+
+**Was hat funktioniert:** der Umform-Vergleich. Er braucht keine zweite Quelle der Wahrheit: Dieselbe Datei muss in beiden Schreibweisen dasselbe ergeben.
+
+**Was ging anders als geplant:** `implements` und der Index kamen zum Fall aus dem Issue hinzu, der Index erst nach dem Review.
+
+**Steering-Loop-Eintrag:** geschärfte Regel — liegt in `.claude/commands/slice.md` §Vor der ersten Änderung (`seit slice-259`): alle Leser eines Gegenstands suchen, Umform-Vergleich. Auslöser: Review F-1.
+
+**Beobachtungs-Register (`../observations/`):** `evidence/slice-259.md` ergänzt in `BEO-GATE/zusage-weiter-als-ihre-durchsetzung` und `BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung`. Keine neue Beobachtung.
+
+**Folge-Slices:** slice-260 (`fun interface` fehlt im Index, aus dem Review), liegt in `open/`.
+
+**Risiken aus §7:** gestrichen mit Begründung.
+
+**Drei Paarungen:** Anker — der Zielort trägt `seit slice-259` · Folge-Slice — slice-260 liegt als Datei in `open/` · Register — beide Pfade
+existieren mit nicht leerem `evidence/` (`make verify-observations`).
+
+**Trigger-Audit, vier Klassen:** Carveout 0 offen · bootstrap-aware Gate 0 · ADR 0 fällig · Hard Rule 0.
+
+**Trigger-Audit der aktiven MR:** [`MR-016`](../../../../harness/conventions.md#mr-016) [`MR-019`](../../../../harness/conventions.md#mr-019) [`MR-025`](../../../../harness/conventions.md#mr-025) [`MR-027`](../../../../harness/conventions.md#mr-027) [`MR-028`](../../../../harness/conventions.md#mr-028) [`MR-029`](../../../../harness/conventions.md#mr-029) [`MR-030`](../../../../harness/conventions.md#mr-030) — 0 offen (geprüft 2027-01-01).
 
 ## 9. Sub-Area-Prüfungen und Modus-Begründung
 
