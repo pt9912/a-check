@@ -6,6 +6,8 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.29.4] - 2027-01-01
+
 ### Fixed
 
 - **Zeichenketten in Kotlin verstecken keine Importe mehr** ([AC-FA-EXTRACT-001](spec/lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion),

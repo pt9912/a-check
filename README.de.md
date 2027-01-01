@@ -130,7 +130,7 @@ Gegen das veröffentlichte Image (digest-gepinnt, netzlos, read-only):
 
 ```bash
 docker run --rm --network none -v "$PWD:/src:ro" \
-  ghcr.io/pt9912/a-check@sha256:ea96f3d7412d7e487190f390d0aebc27b212490818974ccfbb282125d52459c4 /src
+  ghcr.io/pt9912/a-check@sha256:71f05684c42cd7ebabb2fa02d4a33751fd782fd31e1f5f785c5c3a75ca85c60a /src
 ```
 
 Konsumenten binden a-check als `make a-check`-Gate ein — **ohne
