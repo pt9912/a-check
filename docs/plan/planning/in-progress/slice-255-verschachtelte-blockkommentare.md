@@ -19,7 +19,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
 **Autor:** Claude. **Datum:** 2027-01-01.
 
-**Lerneintrag — Form:** wird bei Closure benannt.
+**Lerneintrag — Form:** geschärfte Regel.
 
 ---
 
@@ -79,14 +79,14 @@ ein `/*` in einer Roh-Zeichenkette.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Ziel-Form: Slice — höchstens drei Liefer-Punkte; die Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] [AC-FA-EXTRACT-001](../../../../spec/lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion): Jede Zeile der Tabelle aus §2
+- [x] [AC-FA-EXTRACT-001](../../../../spec/lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion): Jede Zeile der Tabelle aus §2
       ergibt ihr Soll; die Tabelle ist die Testtabelle, und je Bedingung der Regel war eine Mutation rot. Zeilennummern bleiben gleich.
-- [ ] Spezifikation, neue ADR samt Index, Benutzerhandbuch und CHANGELOG `[Unreleased]` nennen die Regel und ihre Grenze; die alte Grenze ist überall gestrichen.
-- [ ] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben (oder „keine Beobachtung" notiert).
-- [ ] Jedes Risiko aus §7 trägt einen Ausgang.
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen.
+- [x] Spezifikation, neue ADR samt Index, Benutzerhandbuch und CHANGELOG `[Unreleased]` nennen die Regel und ihre Grenze; die alte Grenze ist überall gestrichen.
+- [x] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben (oder „keine Beobachtung" notiert).
+- [x] Jedes Risiko aus §7 trägt einen Ausgang.
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen.
 
 `make gates` und `make verify` grün — Ausgabe in eine Datei, Exit-Code getrennt geprüft.
 
@@ -133,14 +133,52 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Offene Risiken werden bei Closure aufgelöst.
 
 - **Ein Phantom-Kommentar verschluckt mehr als bisher:** Öffnet ein `/*` in einer Roh-Zeichenkette und gleicht ein einzelnes `*/` weiter unten (etwa in `"**/*.kt"`) die Tiefe
-  zufällig aus, greift der Rückfall nicht. — **Ausgang:** wird bei Closure gesetzt.
+  zufällig aus, greift der Rückfall nicht. — **Ausgang:** *weiter offen*, im Beobachtungs-Register als `BEO-ADAPT/phantom-kommentar-reicht-weiter`.
 
 ## 8. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Das Beobachtungs-Register · `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-*(beim Abschluss ausfüllen — wird vor dem `git mv` nach `done/` gefüllt)*
+**Lerneintrag — Form: geschärfte Regel.** Die Testtabelle prüfte die Regel an der Hilfsfunktion; dass die beiden Aufrufer sie mit der richtigen Sprache aufrufen, prüfte nichts. Zudem verdeckte der
+Rückfall vier Bedingungen, weil er in den Testzeilen zufällig dasselbe Ergebnis lieferte.
+
+**Geliefert:** In Kotlin und Rust endet ein Blockkommentar, wenn jedes innere `/*` geschlossen ist, sonst am ersten `*/`; [ADR-0058](../../adr/0058-verschachtelte-blockkommentare.md), Spezifikation 0.54.5,
+Handbuch 1.65, CHANGELOG.
+
+**Belege:** `make ci`, `make gates` und `make verify` mit Exit 0. Jede Zeile aus §2 ergibt ihr Soll (Tests und `a-check:dev`). 26 lokale Konfigurationen melden wie `v0.29.2`. In gut 28 300 lokalen Kotlin- und
+Rust-Dateien sind die Importe gleich; in neun Dateien fällt Text weg, in allen nur Kommentartext. Gleichheit mit der naiven Zählung: 7,4 Mio. Eingaben ohne Abweichung (Review).
+
+**Mutationen** (22, alle rot). In `TestNestedBlockComment`, `TestBlockCommentGap` oder `TestImportsWithBlockComment`: nie verschachtelt · immer verschachtelt · ohne Kotlin · ohne Rust · auch Java · ohne
+Rückfall · Öffner zählt nicht · offener innerer, äußerer zählt weiter · Öffner ein Zeichen weit · Schließer ein Zeichen weit · Start hinter einem Zeichen · Rückfall sucht ein Zeichen früher · Rückfall auf das letzte
+Ende · ohne Ende nichts entfernt · Umbrüche verloren · offen gilt als Dateiende · Anführungszeichen beachtet · Apostroph beachtet · Backtick beachtet · Zeilenkommentar beachtet. In `TestNestedCommentScan`: Scan ohne
+Verschachtelung · Maske ohne Verschachtelung. Fünf überlebten zwischendurch und bekamen einen Testfall oder eine bessere Mutation.
+
+**Review:** [Report](../../../reviews/2027-01-01-slice-255-verschachtelte-blockkommentare.md) — 1 HIGH, 5 MEDIUM, 3 LOW, 2 INFO. F-1 bis F-10 behoben, darunter eine quadratische Laufzeit. Die erste
+Nachprüfung fand N-1 (MEDIUM: Laufzeit bei versetzten Anfängen) und N-2, N-3 (LOW), behoben. Die zweite fand N-4 (LOW), behoben und danach nicht erneut geprüft.
+
+**Was hat funktioniert:** der Vergleich über den lokalen Bestand. Er zeigte den Nutzen an echten Dateien (KDoc mit `/* … */`-Beispielen) und dass kein Code verloren geht.
+
+**Was ging anders als geplant:** Die Laufzeit stand nicht im Plan. Die erste Korrektur merkte sich einzelne Enden und deckte nur einen Teil der Eingaben; linear für jede Eingabe wurde es erst mit einem
+Durchlauf von hinten.
+
+**Steering-Loop-Eintrag:** geschärfte Regel — liegt in `.claude/commands/slice.md` §Vor der ersten Änderung (`seit slice-255`).
+Auslöser: `BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung` (erneut).
+
+**Beobachtungs-Register (`../observations/`):** `evidence/slice-255.md` in `BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung` und `BEO-USER/sprachgebundene-aussage-verallgemeinert` ergänzt. Neu, je 1×, offen:
+`BEO-ADAPT/phantom-kommentar-reicht-weiter`, `BEO-ADAPT/laufzeit-unguenstiger-eingaben-ungeprueft`.
+
+**Folge-Slices:** keine angelegt. *Benannt, ohne Slice — der Maintainer entscheidet:* Rust `pub use …` und `use ::…`, Go `import ("…")` auf einer Zeile und Go-Pfade in Backticks bleiben still ungelesen (aus
+slice-254). Ein Rust-Lifetime vor einem Kommentaranfang führt zu einem falschen Import-Befund (Review F-11, Vorbestand).
+
+**Risiko aus §7:** *weiter offen*, im Register.
+
+**Drei Paarungen:** Anker — der Zielort trägt `seit slice-255` · Folge-Slice — keiner genannt · Register — alle vier Pfade
+existieren mit nicht leerem `evidence/` (`make verify-observations`).
+
+**Trigger-Audit, vier Klassen:** Carveout 0 offen · bootstrap-aware Gate 0 · ADR 0 fällig · Hard Rule 0.
+
+**Trigger-Audit der aktiven MR:** [`MR-016`](../../../../harness/conventions.md#mr-016) [`MR-019`](../../../../harness/conventions.md#mr-019) [`MR-025`](../../../../harness/conventions.md#mr-025) [`MR-027`](../../../../harness/conventions.md#mr-027) [`MR-028`](../../../../harness/conventions.md#mr-028) [`MR-029`](../../../../harness/conventions.md#mr-029) [`MR-030`](../../../../harness/conventions.md#mr-030) — 0 offen (geprüft 2027-01-01).
 
 ## 9. Sub-Area-Prüfungen und Modus-Begründung
 
