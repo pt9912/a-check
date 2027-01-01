@@ -723,6 +723,7 @@ func TestDeclarations_Backticks(t *testing.T) {
 		{"val Pool.`size`: Int get() = 1", []string{"size"}},
 		{"@`x`.`Inject`(1) class Repo", []string{"Repo"}},
 		{"@x.Inject class Repo", []string{"Repo"}},
+		{"fun interface Clock", nil},
 		{"    class `Member`", nil},
 		{"\"class `Text`\"", nil},
 	}

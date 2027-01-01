@@ -3,7 +3,7 @@
 - **Status:** Proposed
 - **Datum:** 2027-01-01
 - **Autor:** Claude im Auftrag von pt9912 (Maintainer-Wort 2027-01-01: GitHub-Issue #32 umsetzen)
-- **Bezug:** [AC-FA-EXTRACT-003](../../../spec/lastenheft.md#ac-fa-extract-003), [AC-FA-RULE-015](../../../spec/lastenheft.md#ac-fa-rule-015), [AC-QA-02](../../../spec/lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)
+- **Bezug:** [AC-FA-EXTRACT-001](../../../spec/lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion), [AC-FA-EXTRACT-003](../../../spec/lastenheft.md#ac-fa-extract-003), [AC-FA-RULE-015](../../../spec/lastenheft.md#ac-fa-rule-015), [AC-QA-02](../../../spec/lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)
 - **Schärft:** [SPEC-EXTRACT-001](../../../spec/spezifikation.md#spec-extract-001--import-extraktion) — was im Kotlin-Textmodell und im Index der Top-Level-Deklarationen ein Bezeichner ist.
 - **Ergänzt:** [ADR-0050](0050-kotlin-namen-und-supertypen.md), Punkte 2 und 4. [ADR-0060](0060-kotlin-direktiven-aus-dem-lexer.md) Punkt 3 regelt dasselbe für Importe. [ADR-0023](0023-deklarations-bewusste-mehr-wurzel-aufloesung.md): der Index.
 
@@ -55,8 +55,9 @@ Für Kotlin sind beide Schreibweisen derselbe Name, und der Import ``import java
 - **Positiv:** Namen und Supertypen mit Backticks ergeben denselben Befund wie ohne.
 - **Negativ:** Ein grüner Lauf kann rot werden, wenn dort ein Verstoß steht. Das ist die Absicht.
 - **Weniger falsche Befunde:** In `` `x`.dev.example.a.Repo`` zählte bisher der Teil hinter dem Backtick als Name unter `package_base`; jetzt ist der ganze Ausdruck ein Name und trifft nicht, wie ohne Backticks.
+- **Exit 2:** Steht ``class `Repo` `` in einer Wurzel und eine gleichnamige Deklaration in einer zweiten mit anderer Schicht, ist die Auflösung mehrdeutig und bricht mit Exit 2 ab, wie ohne Backticks. Bisher blieb der Lauf grün.
 - **Index:** In ``val Pool.`size` `` galt bisher der Empfänger `Pool` als deklariert; jetzt ist es `size`.
-- **Folgen des vollständigen Namens:** ``java.net.http.`x`⏎.Foo()`` war ein Befund für `java.net.http` und steht jetzt wie ohne Backticks im Hinweis zum Zeilenumbruch. ``class A : Clock.`Nope` `` galt als `Clock` und löst jetzt als `Clock.Nope` auf.
+- **Folgen des vollständigen Namens:** ``java.net.http.`x`⏎.Foo()`` war ein Befund für `java.net.http` und steht jetzt wie ohne Backticks im Hinweis zum Zeilenumbruch; trägt der erste Teil schon den Typ, bleibt es ein Befund. ``class A : Clock.`Nope` `` galt als `Clock` und löst jetzt als `Clock.Nope` auf.
 - **Grenze:** Ein `tech`-Muster trifft auch im Text eines Bezeichners. ``super.`nutzt ktor`()`` trifft das Muster `ktor`, wie heute `super.nutztktor()`. Ein allein stehender Testname trifft nie.
 - **Folgepflicht:** Lastenheft, Spezifikation, Handbuch und CHANGELOG nennen die Regel.
 

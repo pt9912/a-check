@@ -1418,7 +1418,7 @@ zwei Module verschiedener Schichten (z. B. ein Port-Modul und sein getriebenes A
 teilen `dev.app.driver.connection` — JVM-Alltag) und importieren Sie ein **Top-Level-Symbol**,
 dessen Datei **≠** Symbolname ist (Kotlin-Extension-Funktion, zweite Klasse je Datei), löst
 `a-check` es über die **reale Deklaration** auf: es prüft, welches Modul das Symbol als
-Top-Level-Deklaration trägt, und nimmt dessen Schicht — die echte Deklaration sticht einen bloßen
+Top-Level-Deklaration trägt (ein Name in Backticks zählt wie ohne), und nimmt dessen Schicht — die echte Deklaration sticht einen bloßen
 Dateinamen-Treffer. Genau **ein** deklarierendes Modul ⇒ eindeutig; **≥ 2** deklarierende Module
 verschiedener Schichten ⇒ Exit-Code 2 (echte Mehrdeutigkeit). Findet sich **keine** Deklaration
 und liegt das Paket-Verzeichnis unter ≥ 2 Modulen verschiedener Schichten, bleibt der Import
@@ -1772,4 +1772,4 @@ und die [Spezifikation](../../spec/spezifikation.md); ein Überblick steht in de
 | 1.65 | 2027-01-01 | §6: Verschachtelte Blockkommentare in **Kotlin** und **Rust** werden richtig gelesen, die Grenze dazu entfällt; neue Zeile zu `/*` in Roh- und mehrzeiligen Zeichenketten und in Vorlagen. |
 | 1.66 | 2027-01-01 | §6: In **Kotlin** versteckt ein `/*` oder ein Backtick in einer Zeichenkette keinen Import mehr; die Grenze nennt Kotlin nur noch für Dateien, die a-check nicht zerlegen kann. |
 | 1.67 | 2027-01-01 | §4 `qualified_names`: Ein Kommentar am Punkt stört nicht, und nur die Direktive ist ausgenommen, nicht ihre Zeile. §6: In **Kotlin** zählt jede Direktive einer Zeile, und eine Import-Zeile in einer mehrzeiligen Zeichenkette zählt nicht mehr. |
-| 1.68 | 2027-01-01 | §4 `qualified_names` und `implements`: In **Kotlin** zählt ein Bezeichner in Backticks wie derselbe ohne. |
+| 1.68 | 2027-01-01 | §4 `qualified_names`, `implements` und Top-Level-Symbole über mehrere Wurzeln: In **Kotlin** zählt ein Bezeichner in Backticks wie derselbe ohne. |
