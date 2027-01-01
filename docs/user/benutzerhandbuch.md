@@ -1,6 +1,6 @@
 # Benutzerhandbuch: a-check
 
-**Handbuch-Version:** 1.66 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2027-01-01 ·
+**Handbuch-Version:** 1.67 · **Software-Version:** [aktuelles Release](../../version.md#aktuell) · **Stand:** 2027-01-01 ·
 **Autor:** pt9912 (Maintainer)
 
 ---
@@ -1038,7 +1038,7 @@ qualified_names: [kotlin]
 Ein Name zählt, wenn er mit dem `package_base` aus `resolution.kotlin` beginnt oder ein
 `tech`-Muster trifft (`java.sql.ResultSet`); `order.items.size` bleibt außen vor. Gelesen wird nur
 Code — nie Kommentare, KDoc-Referenzen `[dev.example.…]` oder Zeichenketten, auch nicht die
-`package`- und `import`-Zeilen. Die Kante reicht bis zum Typ (`dev.example.a.Repo.Companion.of()`
+`package`- und `import`-Direktiven. Ein Kommentar am Punkt (`java.sql/* */.ResultSet`) stört nicht, Leerraum schon. Die Kante reicht bis zum Typ (`dev.example.a.Repo.Companion.of()`
 → `dev.example.a.Repo`), steht je Datei einmal an der ersten Zeile, und ist der Typ importiert,
 zählt nur der Import. Ohne `package_base` greift der Schalter nur über `tech`; scannt `languages`
 kein Kotlin, ist er ein Konfigurationsfehler (Exit-Code 2). Java ist ausgenommen.
@@ -1618,22 +1618,22 @@ oder ein zu breiter `exclude`-Glob nimmt die betroffenen Dateien vom Scan aus.
 
    | Form | Beispiel | Verhalten |
    |---|---|---|
-   | **Mehrere Direktiven auf einer Zeile** | `import a, b` · `using A; using B;` | nur die **erste** wird gegriffen (`a` bzw. `A`) |
+   | **Mehrere Direktiven auf einer Zeile** | `import a, b` · `using A; using B;` | nur die **erste** wird gegriffen (`a` bzw. `A`). **Kotlin:** jede wird gegriffen, außer a-check kann die Datei nicht zerlegen |
    | **Relative Python-Importe** | `from . import x` · `from ..pkg import y` | nicht extrahiert |
    | TypeScript: `import`/`export` direkt vor `{` oder `*`, `from` auf derselben Zeile | `import{A}from'./b'` · `import/* */{A} from './b'` | nicht gegriffen |
    | Go: kein Leerzeichen und kein Kommentar vor dem Pfad | `import"x"` · `import a"x"` | nicht gegriffen |
    | Go: Kommentar statt Leerzeichen am Punkt-Import | `import ./* */"x"` · `import/* */. "x"` | nicht gegriffen |
    | `/*` in einer Zeichenkette, deren Ende a-check nicht erkennt, etwa in C++, C# und Rust eine Roh-Zeichenkette über mehrere Zeilen oder mit `"` darin, in Java ein Textblock, in Rust jede mehrzeilige, in C# und Rust die Zeichenkette hinter einer Roh-Zeichenkette mit `\` am Ende, in C# eine Zeichenkette innerhalb einer Vorlage, in TypeScript eine Vorlage innerhalb einer Vorlage | Rust `r#"⏎/api/*⏎"#` · C# `$"{f("/api/*")}"` | gilt als Kommentaranfang: Was bis zum nächsten `*/` folgt, wird nicht gelesen. In Rust reicht er weiter, wenn später ein überzähliges `*/` steht, auch in `// siehe **/x`. **Kotlin** ist nur betroffen, wenn a-check die Datei nicht zerlegen kann, etwa wegen einer offenen Zeichenkette |
    | Import-ähnliche Zeilen in einzeiligen Strings | `s = "import x"` | nicht gegriffen |
-   | Import-Zeile in einer mehrzeiligen Zeichenkette (auch Python-Docstring) | `"""⏎import a.B⏎"""` | zählt als Import, in Kotlin, Python, Go und TypeScript auch zwischen `/*` und `*/` |
+   | Import-Zeile in einer mehrzeiligen Zeichenkette (auch Python-Docstring) | `"""⏎import a.B⏎"""` | zählt als Import, in Python, Go und TypeScript auch zwischen `/*` und `*/`. **Kotlin:** zählt nur, wenn a-check die Datei nicht zerlegen kann |
 
    **Blockkommentar in der Import-Zeile (C-Syntax-Sprachen):** Er zählt zwischen zwei Wörtern und zwischen Wort und `"` als Leerzeichen, neben einem Punkt
    fällt er weg. a-check liest `import/* */java.sql.Connection` wie `import java.sql.Connection` und `java.sql./* */Connection` wie
-   `java.sql.Connection`. Enthält der Kommentar einen Zeilenumbruch, liest a-check die Teile davor und danach als getrennte Zeilen.
+   `java.sql.Connection`. Enthält der Kommentar einen Zeilenumbruch, liest a-check die Teile davor und danach als getrennte Zeilen, außer in Kotlin.
    In Kotlin und Rust darf er verschachtelt sein: `import/* /* */ */a.B` liefert `a.B`.
 
-   Die Mehrfach-Form betrifft **alle Backends außer C++** — dort ist eine
-   Präprozessor-Direktive ohnehin auf ihre Zeile beschränkt. In Python ist
+   Die Mehrfach-Form betrifft **alle Backends außer C++ und Kotlin** — in C++ ist eine
+   Präprozessor-Direktive ohnehin auf ihre Zeile beschränkt, in Kotlin liest a-check jede Direktive einer Zeile. In Python ist
    `import a, b` idiomatisch und damit der praktisch häufigste Fall: schreiben
    Sie die Importe einzeilig, wenn eine Architektur-Kante daran hängt.
 
@@ -1770,3 +1770,4 @@ und die [Spezifikation](../../spec/spezifikation.md); ein Überblick steht in de
 | 1.64 | 2027-01-01 | §6 Tabelle der nicht gegriffenen Import-Formen: neue Zeilen für Go, Kotlin und Rust, neuer Absatz zu **Blockkommentaren in der Import-Zeile**. §4 `constructs`: was ein entfernter Kommentar zwischen zwei Wörtern hinterlässt. |
 | 1.65 | 2027-01-01 | §6: Verschachtelte Blockkommentare in **Kotlin** und **Rust** werden richtig gelesen, die Grenze dazu entfällt; neue Zeile zu `/*` in Roh- und mehrzeiligen Zeichenketten und in Vorlagen. |
 | 1.66 | 2027-01-01 | §6: In **Kotlin** versteckt ein `/*` oder ein Backtick in einer Zeichenkette keinen Import mehr; die Grenze nennt Kotlin nur noch für Dateien, die a-check nicht zerlegen kann. |
+| 1.67 | 2027-01-01 | §4 `qualified_names`: Ein Kommentar am Punkt stört nicht, und nur die Direktive ist ausgenommen, nicht ihre Zeile. §6: In **Kotlin** zählt jede Direktive einer Zeile, und eine Import-Zeile in einer mehrzeiligen Zeichenkette zählt nicht mehr. |

@@ -84,8 +84,8 @@ func TestImportsBehindKotlinStrings(t *testing.T) {
 	}
 }
 
-// TestKotlinStripInScan — a scan reads imports, declarations, limits and
-// constructs from the same text, and the masked source of `strings: ignore` is
+// TestKotlinStripInScan — a scan reads declarations and constructs from the
+// stripped text and the imports from the lexer (ADR-0060), and the masked source of `strings: ignore` is
 // stripped by the lexer too.
 func TestKotlinStripInScan(t *testing.T) {
 	dir := t.TempDir()
@@ -100,13 +100,13 @@ func TestKotlinStripInScan(t *testing.T) {
 			t.Fatalf("files %+v, err %v", files, err)
 		}
 		f := files[0]
-		if want := []core.Import{{Symbol: "a.B", Line: 6}}; !reflect.DeepEqual(f.Imports, want) {
+		if want := []core.Import{{Symbol: "a.B", Line: 6}, {Symbol: "a.C", Line: 6}}; !reflect.DeepEqual(f.Imports, want) {
 			t.Errorf("imports %+v, want %+v", f.Imports, want)
 		}
 		if want := []string{"real", "s", "x"}; !reflect.DeepEqual(f.Declarations, want) {
 			t.Errorf("declarations %v, want %v", f.Declarations, want)
 		}
-		if len(f.Limits) != 1 || f.Limits[0].Line != 6 {
+		if f.Limits != nil {
 			t.Errorf("limits %+v", f.Limits)
 		}
 		if h := f.ConstructHits; len(h) != 1 || h[0].Line != 8 || h[0].Form != "" {

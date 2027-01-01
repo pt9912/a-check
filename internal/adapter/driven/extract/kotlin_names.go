@@ -36,24 +36,27 @@ type ktItem struct {
 	text string
 	line int
 	nl   bool
+	ws   wsKind
 }
 
 // ktItems joins the lexer's code runes to words. A backtick identifier stays a
 // literal: it breaks a name (SPEC-EXTRACT-001).
 func ktItems(toks []token) []ktItem {
-	var out []ktItem
-	for _, t := range toks {
+	out := make([]ktItem, 0, len(toks))
+	for i := 0; i < len(toks); i++ {
+		t := toks[i]
 		switch {
 		case t.kind == tkSpace:
-			out = append(out, ktItem{kind: ikSpace, line: t.line, nl: t.nl})
+			out = append(out, ktItem{kind: ikSpace, line: t.line, nl: t.nl, ws: t.ws})
 		case t.kind == tkLit:
 			out = append(out, ktItem{kind: ikOther, text: t.text, line: t.line})
 		case classOf(firstRune(t.text)) == clsWord:
-			if n := len(out); n > 0 && out[n-1].kind == ikIdent {
-				out[n-1].text += t.text
-				continue
+			var word strings.Builder
+			for ; i < len(toks) && toks[i].kind == tkCode && classOf(firstRune(toks[i].text)) == clsWord; i++ {
+				word.WriteString(toks[i].text)
 			}
-			out = append(out, ktItem{kind: ikIdent, text: t.text, line: t.line})
+			i--
+			out = append(out, ktItem{kind: ikIdent, text: word.String(), line: t.line})
 		default:
 			out = append(out, ktItem{kind: ikPunct, text: t.text, line: t.line})
 		}
@@ -71,26 +74,6 @@ func firstRune(s string) rune {
 	return r
 }
 
-// headerLines are the lines whose first code item is `package` or `import`
-// followed by an identifier — a call `import(…)` is no such line.
-func headerLines(items []ktItem) map[int]bool {
-	out := map[int]bool{}
-	seen := map[int]bool{}
-	for i, it := range items {
-		if it.kind == ikSpace || seen[it.line] {
-			continue
-		}
-		seen[it.line] = true
-		if it.kind != ikIdent || (it.text != "package" && it.text != "import") {
-			continue
-		}
-		if j := nextCode(items, i+1); j < len(items) && items[j].kind == ikIdent && items[j].line == it.line {
-			out[it.line] = true
-		}
-	}
-	return out
-}
-
 func nextCode(items []ktItem, i int) int {
 	for i < len(items) && items[i].kind == ikSpace {
 		i++
@@ -98,7 +81,7 @@ func nextCode(items []ktItem, i int) int {
 	return i
 }
 
-// namePart is one run Bezeichner (`.` Bezeichner)* without space inside.
+// namePart is one run Bezeichner (`.` Bezeichner)* without whitespace inside.
 type namePart struct {
 	segs []string
 	line int
@@ -113,16 +96,29 @@ func (p namePart) hasType() bool {
 	return false
 }
 
+// afterComments skips an item that holds only comments: a comment does not
+// break a name (ADR-0060).
+func afterComments(items []ktItem, i int) int {
+	if i < len(items) && items[i].kind == ikSpace && items[i].ws == wsNone {
+		return i + 1
+	}
+	return i
+}
+
 // readPart reads the run starting at the identifier items[i]; it returns the
 // part and the index after it.
 func readPart(items []ktItem, i int) (namePart, int) {
 	p := namePart{segs: []string{items[i].text}, line: items[i].line}
 	j := i + 1
-	for j+1 < len(items) && isDot(items[j]) && items[j+1].kind == ikIdent {
-		p.segs = append(p.segs, items[j+1].text)
-		j += 2
+	for {
+		dot := afterComments(items, j)
+		k := afterComments(items, dot+1)
+		if k >= len(items) || !isDot(items[dot]) || items[k].kind != ikIdent {
+			return p, j
+		}
+		p.segs = append(p.segs, items[k].text)
+		j = k + 1
 	}
-	return p, j
 }
 
 func isDot(it ktItem) bool { return it.kind == ikPunct && it.text == "." }
@@ -143,13 +139,13 @@ func continuation(items []ktItem, j int) int {
 }
 
 // readChain reads a connection of parts (ADR-0050 point 3); a part on a
-// package or import line ends it.
-func readChain(items []ktItem, i int, header map[int]bool) ([]namePart, int) {
+// package or import directive ends it.
+func readChain(items []ktItem, i int, header []bool) ([]namePart, int) {
 	p, j := readPart(items, i)
 	parts := []namePart{p}
 	for {
 		k := continuation(items, j)
-		if k < 0 || header[items[k].line] {
+		if k < 0 || header[k] {
 			return parts, j
 		}
 		p, j = readPart(items, k)
@@ -181,49 +177,57 @@ func (r nameReader) counts(name string) bool {
 // qualifiedNames reads the fully qualified names of one Kotlin source: the
 // symbols that count, each once at its first line, and the text-model notes.
 func (r nameReader) qualifiedNames(src string) ([]core.Import, []core.Limit) {
-	toks, err := lexKotlin(src)
+	toks, err := lexKotlinWords(src)
 	if err != nil {
 		return nil, []core.Limit{{Line: 1, Form: formUnlexable}}
 	}
-	return r.names(ktItems(toks))
+	items := ktItems(toks)
+	return r.names(items, headerItems(items, kotlinDirectives(items)))
 }
 
 // kotlinText is what the text model reads from one Kotlin file.
 type kotlinText struct {
+	lexed   bool
+	imports []core.Import
 	names []core.Import
 	notes []core.Limit
 	types []core.TypeDecl
 	scope core.KotlinScope
 }
 
-// readKotlinText lexes src once and runs the readers the model switches on:
-// names with qualified_names, declarations with implements. A file the lexer
-// cannot read is one note; its imports stay with the line extraction.
+// readKotlinText lexes src once: it reads the imports and runs the readers the
+// model switches on, names with qualified_names and declarations with
+// implements. A file the lexer cannot read has lexed false, and a note when one
+// of these readers is on; its imports stay with the line extraction.
 func readKotlinText(src string, m core.Model) kotlinText {
-	toks, err := lexKotlin(src)
+	toks, err := lexKotlinWords(src)
 	if err != nil {
-		return kotlinText{notes: []core.Limit{{Line: 1, Form: formUnlexable}}}
+		var t kotlinText
+		if m.QualifiedNames || len(m.Implements) > 0 {
+			t.notes = []core.Limit{{Line: 1, Form: formUnlexable}}
+		}
+		return t
 	}
 	items := ktItems(toks)
-	var t kotlinText
+	ds := kotlinDirectives(items)
+	t := kotlinText{lexed: true, imports: directiveImports(ds)}
 	if m.QualifiedNames {
 		r := nameReader{pkgBase: m.Resolution["kotlin"].PackageBase, m: m}
-		t.names, t.notes = r.names(items)
+		t.names, t.notes = r.names(items, headerItems(items, ds))
 	}
 	if len(m.Implements) > 0 {
-		t.types, t.scope = kotlinTypes(items)
+		t.types, t.scope = kotlinTypes(items, ds)
 	}
 	return t
 }
 
-// names reads the names of lexed items.
-func (r nameReader) names(items []ktItem) ([]core.Import, []core.Limit) {
-	header := headerLines(items)
+// names reads the names of lexed items outside the directives.
+func (r nameReader) names(items []ktItem, header []bool) ([]core.Import, []core.Limit) {
 	var names []core.Import
 	var notes []core.Limit
 	seen := map[string]bool{}
 	for i := 0; i < len(items); {
-		if items[i].kind != ikIdent || header[items[i].line] {
+		if items[i].kind != ikIdent || header[i] {
 			i++
 			continue
 		}

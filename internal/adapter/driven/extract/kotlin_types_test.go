@@ -22,7 +22,8 @@ func typesOf(t *testing.T, src string) ([]declView, core.KotlinScope) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ds, sc := kotlinTypes(ktItems(toks))
+	items := ktItems(toks)
+	ds, sc := kotlinTypes(items, kotlinDirectives(items))
 	var out []declView
 	for _, d := range ds {
 		out = append(out, declView{d.Display, d.FullName, d.Interface, d.Supers, d.Enclosing})

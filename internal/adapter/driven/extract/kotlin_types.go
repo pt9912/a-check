@@ -368,51 +368,17 @@ func qualifyName(parent, name string) string {
 }
 
 // kotlinTypes reads the declarations and the scope of one lexed file.
-func kotlinTypes(items []ktItem) ([]core.TypeDecl, core.KotlinScope) {
-	header := headerLines(items)
-	sc := kotlinScope(items, header)
+func kotlinTypes(items []ktItem, ds []ktDirective) ([]core.TypeDecl, core.KotlinScope) {
+	header := headerItems(items, ds)
+	sc := directiveScope(ds)
 	r := &typeReader{c: ktCursor{items: items}, pkg: sc.Package, pending: map[int]string{}}
 	for i, it := range items {
 		switch {
 		case it.kind == ikPunct:
 			r.brace(i)
-		case it.kind == ikIdent && isDeclKeyword(it.text) && !header[it.line]:
+		case it.kind == ikIdent && isDeclKeyword(it.text) && !header[i]:
 			r.decl(i)
 		}
 	}
 	return r.out, sc
-}
-
-// kotlinScope reads the package and the imports from the header lines.
-func kotlinScope(items []ktItem, header map[int]bool) core.KotlinScope {
-	sc := core.KotlinScope{Explicit: map[string]string{}}
-	c := ktCursor{items: items}
-	for i, it := range items {
-		if it.kind != ikIdent || !header[it.line] || (it.text != "package" && it.text != "import") || c.prevOnLine(i) {
-			continue
-		}
-		j := c.next(i + 1)
-		p, k := readPart(items, j)
-		path := strings.Join(p.segs, ".")
-		switch {
-		case it.text == "package":
-			sc.Package = path
-		case c.is(k, ".") && c.is(k+1, "*"):
-			sc.Stars = append(sc.Stars, path)
-		default:
-			local := p.segs[len(p.segs)-1]
-			if a := c.next(k); c.ident(a) && items[a].text == "as" && c.ident(c.next(a+1)) {
-				local = items[c.next(a+1)].text
-			}
-			sc.Explicit[local] = path
-		}
-	}
-	return sc
-}
-
-// prevOnLine reports whether a code item stands before i on i's line — then i
-// is not the line's keyword.
-func (c ktCursor) prevOnLine(i int) bool {
-	p := c.prevCode(i)
-	return p >= 0 && c.items[p].line == c.items[i].line
 }

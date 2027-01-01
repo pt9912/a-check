@@ -69,7 +69,7 @@ func TestQualifiedNames_Table(t *testing.T) {
 			want{names: imp("dev.example.Config", 1)}},
 		{"call chain", "val r = repo\n    .find()\n    .first()\n", want{}},
 		{"call chain on a foreign name", "val r = order.items\n    .size\n", want{}},
-		{"comment between parts, no line break", "val x = dev.example./* c */adapters.X()\n", want{}},
+		{"comment between parts, no line break", "val x = dev.example./* c */adapters.X()\n", want{names: imp("dev.example.adapters.X", 1)}},
 		{"space before the dot", "val x = dev.example .adapters.X()\n", want{}},
 		{"space without line break after the dot", "val x = dev.example. adapters.X()\n", want{}},
 		{"line comment before the break", "val x = dev.example.adapters // weiter\n    .persistence.X()\n", want{notes: brk(1)}},

@@ -19,7 +19,7 @@ import (
 type tokKind int
 
 const (
-	tkCode  tokKind = iota // one code rune
+	tkCode  tokKind = iota // one code rune; with ktLexer.words a run of ASCII word characters
 	tkLit                  // a whole string / char literal or backtick identifier, verbatim
 	tkSpace                // whitespace and comments; nl marks a contained line end
 )
@@ -29,7 +29,17 @@ type token struct {
 	text string
 	line int
 	nl   bool
+	ws   wsKind // of a tkSpace: what it holds besides comments
 }
+
+// wsKind is the whitespace of a tkSpace outside its comments (ADR-0060).
+type wsKind int
+
+const (
+	wsNone    wsKind = iota // only comments
+	wsBlank                 // whitespace without a line end
+	wsLineEnd               // a line end outside a comment
+)
 
 // ktLexer turns a Kotlin source into tokens. It never drops code: everything
 // that is not whitespace or a comment ends up in a token.
@@ -41,6 +51,7 @@ type ktLexer struct {
 	mask []byte // set only by maskKotlin: a copy of src in which blank erases string text (ADR-0053)
 
 	comments []span // every comment, in source order, also those inside a template
+	words    bool   // join ASCII word characters to one token, for lexKotlinWords
 	plainTo  int    // no string starts at a `$` before this index (dollarPrefixedString)
 	depth    int    // open templates around l.i
 }
@@ -71,6 +82,22 @@ func lexKotlin(src string) ([]token, error) {
 	return l.toks, nil
 }
 
+// lexKotlinWords is lexKotlin for ktItems, which joins code runes to words
+// anyway: the same items from far fewer tokens, because it runs on every Kotlin
+// file of a scan (ADR-0060).
+func lexKotlinWords(src string) ([]token, error) {
+	l := &ktLexer{src: strings.TrimPrefix(src, "\uFEFF"), line: 1, words: true}
+	l.toks = make([]token, 0, len(l.src)/4)
+	if err := l.run(true); err != nil {
+		return nil, err
+	}
+	return l.toks, nil
+}
+
+func isWordByte(c byte) bool {
+	return c == '_' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9'
+}
+
 // run steps through the whole source. A shebang line is skipped; it is no
 // comment.
 func (l *ktLexer) run(emit bool) error {
@@ -93,7 +120,12 @@ func (l *ktLexer) step(emit bool) error {
 	c := l.src[l.i]
 	switch {
 	case isSpaceByte(c):
-		l.space(emit, l.consumeSpace())
+		ws := wsBlank
+		nl := l.consumeSpace()
+		if nl {
+			ws = wsLineEnd
+		}
+		l.space(emit, nl, ws)
 	case strings.HasPrefix(l.src[l.i:], "/*"):
 		from := l.i
 		nl, err := l.skipBlockComment()
@@ -101,12 +133,12 @@ func (l *ktLexer) step(emit bool) error {
 			return err
 		}
 		l.comments = append(l.comments, span{from, l.i})
-		l.space(emit, nl)
+		l.space(emit, nl, wsNone)
 	case strings.HasPrefix(l.src[l.i:], "//"):
 		from := l.i
 		l.skipLineComment()
 		l.comments = append(l.comments, span{from, l.i})
-		l.space(emit, false)
+		l.space(emit, false, wsNone)
 	case c == '$' && l.dollarPrefixedString():
 		return l.literal(emit, l.lexString)
 	case c == '"':
@@ -116,13 +148,26 @@ func (l *ktLexer) step(emit bool) error {
 	case c == '`':
 		return l.literal(emit, l.lexBacktick)
 	default:
-		r, size := utf8.DecodeRuneInString(l.src[l.i:])
+		text := l.code()
 		if emit {
-			l.toks = append(l.toks, token{kind: tkCode, text: string(r), line: l.line})
+			l.toks = append(l.toks, token{kind: tkCode, text: text, line: l.line})
 		}
-		l.i += size
 	}
 	return nil
+}
+
+// code consumes one code rune, or with words a run of ASCII word characters.
+func (l *ktLexer) code() string {
+	from := l.i
+	for l.words && l.i < len(l.src) && isWordByte(l.src[l.i]) {
+		l.i++
+	}
+	if l.i > from {
+		return l.src[from:l.i]
+	}
+	r, size := utf8.DecodeRuneInString(l.src[l.i:])
+	l.i += size
+	return string(r)
 }
 
 // literal runs a literal scanner and records its verbatim text as one token.
@@ -138,15 +183,16 @@ func (l *ktLexer) literal(emit bool, scan func() error) error {
 }
 
 // space records whitespace, merging with a preceding space token.
-func (l *ktLexer) space(emit, nl bool) {
+func (l *ktLexer) space(emit, nl bool, ws wsKind) {
 	if !emit {
 		return
 	}
 	if n := len(l.toks); n > 0 && l.toks[n-1].kind == tkSpace {
 		l.toks[n-1].nl = l.toks[n-1].nl || nl
+		l.toks[n-1].ws = max(l.toks[n-1].ws, ws)
 		return
 	}
-	l.toks = append(l.toks, token{kind: tkSpace, line: l.line, nl: nl})
+	l.toks = append(l.toks, token{kind: tkSpace, line: l.line, nl: nl, ws: ws})
 }
 
 func isSpaceByte(c byte) bool { return c == ' ' || c == '\t' || c == '\f' || c == '\r' || c == '\n' }

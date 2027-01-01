@@ -226,23 +226,33 @@ func (a Adapter) fileImports(p, rel string, m core.Model) (core.FileImports, boo
 	if err != nil {
 		return core.FileImports{}, false, err
 	}
-	src := prepSource(lang, string(data))
-	imports := a.importsFromSource(lang, src)
+	raw := string(data)
 	var kt kotlinText
-	if lang == "kotlin" && (m.QualifiedNames || len(m.Implements) > 0) {
-		kt = readKotlinText(string(data), m)
+	if lang == "kotlin" {
+		raw = loneCR(raw)
+		kt = readKotlinText(raw, m)
+	}
+	src := prepSource(lang, raw)
+	var imports []core.Import
+	var limits []core.Limit
+	if kt.lexed {
+		// every directive is read, so there is no second one to report (ADR-0060)
+		imports = kt.imports
 		// imports first: dedupeSort keeps the first occurrence, so an imported
 		// symbol written out again stays the import (ADR-0050 point 2)
 		if len(kt.names) > 0 {
 			imports = dedupeSort(append(imports, kt.names...))
 		}
+	} else {
+		imports = a.importsFromSource(lang, src)
+		limits = a.limitsFromSource(lang, src)
 	}
 	fi := core.FileImports{
 		Path:         rel,
 		Layer:        core.LayerOf(rel, m.Layers),
 		Language:     lang,
 		Imports:      filterIgnored(imports, m.IgnoreSymbols),
-		Limits:       a.limitsFromSource(lang, src),
+		Limits:       limits,
 		Declarations: a.declarationsFor(lang, src),
 		TextNotes:    kt.notes,
 		Types:        kt.types,
@@ -251,7 +261,7 @@ func (a Adapter) fileImports(p, rel string, m core.Model) (core.FileImports, boo
 	if pats := m.Forbidden[fi.Layer]; len(pats) > 0 {
 		fi.ForbiddenHits = constructsFromSource(src, pats)
 	}
-	fi.ConstructHits = constructHits(src, string(data), lang, m.Constructs)
+	fi.ConstructHits = constructHits(src, raw, lang, m.Constructs)
 	return fi, true, nil
 }
 
@@ -460,8 +470,9 @@ func (a Adapter) limitsFromSource(lang, src string) []core.Limit {
 // `^\s*…`-verankert, FindStringSubmatch nimmt den ersten Treffer; ein
 // FindAllStringSubmatch würde daran nichts ändern, solange die Verankerung
 // steht. Betroffen sind alle Backends ausser C++ (Präprozessor-Direktiven sind
-// ohnehin zeilenweise); praktisch relevant vor allem Python, wo `import a, b`
-// idiomatisch ist.
+// ohnehin zeilenweise) und Kotlin, dessen Direktiven aus dem Lexer kommen
+// (ADR-0060; nur eine nicht lesbare Datei läuft hier durch); praktisch relevant
+// vor allem Python, wo `import a, b` idiomatisch ist.
 //
 // Warum hier nur ein Kommentar und kein Fix: die Grenze zu SCHLIESSEN ist eine
 // Verhaltensänderung mit Vertragsbezug. slice-084 hat sie sichtbar gemacht —
