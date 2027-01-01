@@ -13,7 +13,7 @@ die Versionierung folgt [SemVer](https://semver.org/lang/de/).
   entsprechenden Formen in Go, Rust, C# und TypeScript. `import static/* */…` (Java) und `using static/* */…` (C#) ergaben ein falsches Symbol, ebenso ein Kommentar vor `as` in Kotlin und Rust. Ein Kommentar
   ohne Zeilenumbruch zwischen zwei Wörtern oder zwischen Wort und `"` zählt jetzt als Leerzeichen. Nach dem Update können Befunde hinzukommen. Ein `constructs`- oder `forbidden_constructs`-Muster, das
   nur durch das Zusammenwachsen traf (`foobar` in `foo/* */bar`), trifft dort nicht mehr. Weiter ungelesen bleiben
-  TypeScript `import/* */{a}`, Gos Punkt-Import mit Kommentar am Punkt und verschachtelte Kommentare vor dem Namen (Kotlin, Rust).
+  TypeScript `import/* */{a} from …` auf einer Zeile und Gos Punkt-Import mit Kommentar am Punkt; verschachtelte Kommentare vor oder in dem Namen (Kotlin, Rust) stören weiter.
 
 ## [0.29.1] - 2026-12-31
 

@@ -221,7 +221,7 @@ gewählte Backend die Menge der importierten Symbole/Module:
      und JSX-Textzeilen sind die bestehende String-Grenze
      ([AC-QA-02](lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)).
      Weitere dokumentierte Grenzen: Specifier mit `//` (URL-Importe) fallen dem
-     Kommentar-Strip zu; kompakte Formen ohne Whitespace nach `import`/`export`
+     Kommentar-Strip zu; `import`/`export` direkt vor `{` oder `*` mit `from` auf derselben Zeile
      sowie ein nacktes `from '…'` auf eigener (nicht `}`-geführter) Zeile
      werden nicht gegriffen
 4. Import-ähnliche Zeilen in Zeilen-/Block-Kommentaren werden **nicht**
@@ -235,10 +235,10 @@ gewählte Backend die Menge der importierten Symbole/Module:
    Wortzeichen (Unicode-Buchstabe, Unicode-Ziffer, `_`, `$`) steht und rechts ein Wortzeichen oder `"`; sonst bleibt nichts. Kommentare direkt
    hintereinander zählen wie einer. `import/* */java.sql.X` wird so zu `import java.sql.X`, `java.sql./* */X` zu `java.sql.X`. Grenzen
    ([AC-QA-02](lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)), jeweils ohne Import:
-   - **TypeScript:** `import` oder `export` direkt vor `{` oder `*`, mit oder ohne Kommentar dazwischen (`import{a} from …`, `import/* */{a} from …`).
-   - **Go:** `import"…"` ohne Leerraum; der Punkt-Import, wenn ein Kommentar statt Leerraum direkt vor oder hinter dem Punkt steht
+   - **TypeScript:** `import` oder `export` direkt vor `{` oder `*`, wenn `from` auf derselben Zeile steht, mit oder ohne Kommentar dazwischen (`import{a} from …`, `import/* */{a} from …`).
+   - **Go:** kein Leerraum und kein Kommentar vor dem Pfad (`import"…"`, `import x"…"`); der Punkt-Import, wenn ein Kommentar statt Leerraum direkt vor oder hinter dem Punkt steht
      (`import/* */. "…"`, `import ./* */"…"`).
-   - **Kotlin, Rust:** Ein Blockkommentar endet am ersten `*/`, auch wenn die Sprache ihn verschachtelt; steht der Rest vor dem Namen, wird das Ziel nicht gelesen.
+   - **Kotlin, Rust:** Ein Blockkommentar endet am ersten `*/`, auch wenn die Sprache ihn verschachtelt; steht der Rest vor dem Namen, wird das Ziel nicht gelesen, steht er im Namen, nur gekürzt.
 
    **Zeichenketten-Literale werden dabei übersprungen**, damit ein `/*` oder `//`
    **darin** keinen Kommentar öffnet: der Scanner kennt die Begrenzer `"`, `'` und

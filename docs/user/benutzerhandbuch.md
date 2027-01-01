@@ -1620,15 +1620,15 @@ oder ein zu breiter `exclude`-Glob nimmt die betroffenen Dateien vom Scan aus.
    |---|---|---|
    | **Mehrere Direktiven auf einer Zeile** | `import a, b` · `using A; using B;` | nur die **erste** wird gegriffen (`a` bzw. `A`) |
    | **Relative Python-Importe** | `from . import x` · `from ..pkg import y` | nicht extrahiert |
-   | TypeScript: `import`/`export` direkt vor `{` oder `*` | `import{A}from'./b'` · `import/* */{A} from './b'` | nicht gegriffen |
-   | Go: `import` ohne Leerzeichen vor dem Pfad | `import"x"` | nicht gegriffen |
+   | TypeScript: `import`/`export` direkt vor `{` oder `*`, `from` auf derselben Zeile | `import{A}from'./b'` · `import/* */{A} from './b'` | nicht gegriffen |
+   | Go: kein Leerzeichen und kein Kommentar vor dem Pfad | `import"x"` · `import a"x"` | nicht gegriffen |
    | Go: Kommentar statt Leerzeichen am Punkt-Import | `import ./* */"x"` · `import/* */. "x"` | nicht gegriffen |
-   | Kotlin, Rust: verschachtelter Blockkommentar vor dem Namen | `import/* /* */ */a.B` | nicht gegriffen |
+   | Kotlin, Rust: verschachtelter Blockkommentar vor oder in dem Namen | `import/* /* */ */a.B` · `import a./* /* */ */B` | nicht oder gekürzt gegriffen (`a.`) |
    | Import-ähnliche Zeilen in Strings/Docstrings | `s = "import x"` | nicht gegriffen |
 
-   **Blockkommentar in der Import-Zeile:** Er zählt zwischen zwei Wörtern als Leerzeichen, neben einem Punkt fällt er weg. a-check liest `import/* */java.sql.Connection` wie
-   `import java.sql.Connection` und `java.sql./* */Connection` wie `java.sql.Connection`. Enthält der Kommentar einen Zeilenumbruch, liest
-   a-check nur, was auf derselben Zeile steht.
+   **Blockkommentar in der Import-Zeile (C-Syntax-Sprachen):** Er zählt zwischen zwei Wörtern und zwischen Wort und `"` als Leerzeichen, neben einem Punkt
+   fällt er weg. a-check liest `import/* */java.sql.Connection` wie `import java.sql.Connection` und `java.sql./* */Connection` wie
+   `java.sql.Connection`. Enthält der Kommentar einen Zeilenumbruch, liest a-check die Teile davor und danach als getrennte Zeilen.
 
    Die Mehrfach-Form betrifft **alle Backends außer C++** — dort ist eine
    Präprozessor-Direktive ohnehin auf ihre Zeile beschränkt. In Python ist

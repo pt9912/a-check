@@ -70,7 +70,7 @@ Sonst hinterlässt er nichts.
 - **Positiv:** Die genannten Schreibweisen werden gelesen; die falschen Symbole (`static…`, `…as`) entfallen.
 - **Negativ:** Ein grüner Lauf kann rot werden, wenn eine solche Zeile einen Verstoß enthält — das ist die Absicht. Umgekehrt verliert ein
   `constructs`-Muster einen Treffer, der nur durch das Zusammenwachsen entstand (`foo/* */bar` traf `foobar`).
-- **Grenze:** Ungelesen bleiben TypeScript `import` und `export` direkt vor `{` oder `*` und Go `import"x"`, ebenso Gos Punkt-Import mit einem
+- **Grenze:** Ungelesen bleiben TypeScript `import` und `export` direkt vor `{` oder `*`, wenn `from` auf derselben Zeile steht, und Go `import"x"`, ebenso Gos Punkt-Import mit einem
   Kommentar statt Leerraum am Punkt (`import ./* */"x"`, `import/* */. "x"`): `.` ist kein Wortzeichen, weil `java.sql./* */X` zusammenwachsen muss.
   Verschachtelte Blockkommentare (Kotlin, Rust) enden weiter am ersten `*/`.
 - **Folgepflicht:** Spezifikation, Handbuch und CHANGELOG nennen Regel und Grenze.
