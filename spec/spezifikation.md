@@ -1,6 +1,6 @@
 # Spezifikation — a-check
 
-**Version:** 0.54.5
+**Version:** 0.54.6
 
 **Status:** Draft
 
@@ -231,6 +231,10 @@ gewählte Backend die Menge der importierten Symbole/Module:
    gewertet, und eine `/*`-artige Bytefolge in einem Python-String-Literal
    (z. B. das Glob `"**/*.py"`) darf keine echten Imports verschlucken.
 
+   **Kotlin:** Kommentar ist genau, was die Lexik des Dialekts `kotlin` (Absatz *Sollform-Anweisungen* unten) als Zeilen- oder Block-Kommentar liest, auch in einem Vorlagen-Ausdruck `${…}`. Aller andere Text
+   bleibt, auch der Inhalt der Zeichenketten und eine Shebang-Zeile; ein `/*`, `//` oder Backtick in einer Zeichenkette hat keine Bedeutung. Lässt sich die Datei so nicht lexen, gelten für sie
+   die folgenden Regeln dieses Schritts wie für die übrigen Sprachen. Was ein Kommentar hinterlässt, ist in beiden Fällen gleich.
+
    **Wo ein Blockkommentar endet:** am ersten `*/`. In **Kotlin** und **Rust** braucht jedes `/*` darin ein eigenes `*/`, von links nach rechts gezählt, ohne Rücksicht auf Anführungszeichen und `//`;
    `/* /* */ */ import a.B` liefert `a.B`, und ein Import zwischen innerem und äußerem Ende zählt nicht. Schließt sich der Kommentar so bis zum Dateiende nicht, endet er auch dort am
    ersten `*/`, ohne ein solches am Dateiende.
@@ -255,9 +259,9 @@ gewählte Backend die Menge der importierten Symbole/Module:
    unbalanciertes Apostroph (Rust-Lifetime `&'a str`) lässt die Kommentare **seiner
    Zeile** stehen — für die zeilen-verankerten Import-Muster folgenlos, wirksam nur
    für `constructs`/`forbidden_constructs` in derselben Zeile; und Raw-String-Formen
-   mit eigener Syntax (C++ `R"(…)"`, Rust `r#"…"#`, Text-Blöcke in Java/Kotlin/C#, C# `@"…"`),
-   mehrzeilige `"`-Literale in Rust und Zeichenketten innerhalb einer Vorlage (Kotlin `"${f("…")}"`, C# `$"{f("…")}"`, TypeScript `` `${f(`…`)}` ``)
-   werden **nicht** erkannt; endet eine solche Form auf `\` (Rust `r"a\"`, C# `@"a\"`), gilt das auch für die nächste Zeichenkette der Zeile. Ein `/*` darin gilt als Kommentaranfang; was bis zum nächsten `*/` folgt, wird nicht gelesen. **In Kotlin und Rust gilt die Leitplanke dann nicht
+   mit eigener Syntax (C++ `R"(…)"`, Rust `r#"…"#`, Text-Blöcke in Java und C#, C# `@"…"`),
+   mehrzeilige `"`-Literale in Rust und Zeichenketten innerhalb einer Vorlage (C# `$"{f("…")}"`, TypeScript `` `${f(`…`)}` ``)
+   werden **nicht** erkannt; endet eine solche Form auf `\` (Rust `r"a\"`, C# `@"a\"`), gilt das auch für die nächste Zeichenkette der Zeile. Ein `/*` darin gilt als Kommentaranfang; was bis zum nächsten `*/` folgt, wird nicht gelesen. Für eine nicht lesbare Kotlin-Datei gilt das ebenso. **In Rust und in einer solchen Kotlin-Datei gilt die Leitplanke dann nicht
    uneingeschränkt:** Steht weiter unten ein überzähliges `*/`, auch in einem Zeilenkommentar oder einer Zeichenkette, und gleicht es die Zählung aus, endet der Kommentar erst dort.
 
    Import-ähnliche Zeilen in **String-Literalen** bleiben eine **ausgewiesene
@@ -376,7 +380,7 @@ Klammer in einer Zeichenkette sonst die Zerlegung verschöbe. Dialekt **`kotlin`
    (Zeichen `\ $ $ $ {`) — vor `{` eine Folge der Länge **2**, **Vorlage**, das maskierte `$`
    davor ist Inhalt. In `"""…"""` gibt es keine Maskierung. Das Ende einer Vorlage wird über die
    **Klammer-Tiefe** des eingebetteten Ausdrucks gefunden (der Ausdruck kann selbst Zeichenketten,
-   Kommentare und `{}` enthalten und wird dafür rekursiv gelext); eine Folge von `$` direkt vor
+   Kommentare und `{}` enthalten und wird dafür rekursiv gelext; mehr als **200** Vorlagen ineinander sind ein Fehler); eine Folge von `$` direkt vor
    `"`, die nicht in einer Zeichenkette steht, ist immer ein Präfix; Zeichen-Literal `'…'` mit Backslash-Escape (`'{'` ist kein Block; ein Zeilenende vor dem schließenden `'` ist ein Fehler, auch direkt nach einem Backslash);
    Bezeichner in Backticks `` `…` `` als ein Token. Alles andere ist Code.
 2. **Normalisierung.** Kommentare entfallen. Zeichenketten, Zeichen-Literale und
@@ -1232,6 +1236,7 @@ Spec-Straten — welche ADR eine Festlegung schärft, deklariert die ADR aufwär
 | 0.17.0 | 2026-07-05 | `SPEC-CONF-001`: **datei-mengen-bewusste Mehr-Wurzel-Auflösung** (Stufe 2) — `fixed-root` mit ≥ 2 `roots` löst den FQN gegen die real gescannten Dateien auf (endungs-agnostisch, package==directory); Schicht am realen Kandidaten-Pfad, Phantom bleibt extern; der Ladezeit-Guard aus 0.16.0 entfällt. Gleicher FQN real in ≥ 2 Roots + **verschiedene** Schichten → Exit 2 **nach dem Scan** (distinct-layer; `expect`/`actual` same-layer löst sauber). Folgt [`AC-FA-CONF-001`](lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml) 0.17.0. |
 | 0.18.0 | 2026-07-06 | `SPEC-CONF-001`/`SPEC-EXTRACT-001`: **deklarations-bewusste Mehr-Wurzel-Auflösung** (Stufe 3) — bei `fixed-root` mit ≥ 2 `roots` gewinnt für ein deklarations-bewusstes Backend (Kotlin) die **reale Top-Level-Deklaration** über den bloßen Datei-Namens-Match (Evidenz-Rangfolge deklariert > Paketverzeichnis > keine); genau ein deklarierender Root ⇒ eindeutig, ≥ 2 deklarierende Roots verschiedener Schichten ⇒ Exit 2, kein Treffer ⇒ extern (fail-open). `SPEC-EXTRACT-001`: **Kotlin** liefert zusätzlich Top-Level-Deklarationen (`fun`/Extension/`val`/`class`/`object`/`interface`/`typealias`), übrige Backends no-op (leeres Set). Folgt [`AC-FA-CONF-001`](lastenheft.md#ac-fa-conf-001--konfigurationsdatei-a-checkyml)/[`AC-FA-EXTRACT-001`](lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion) 0.18.0. |
 | 0.19.0 | 2026-07-09 | Neu `SPEC-CLI-002` (Graph-Renderer-Vertrag: Config-Modell→Mermaid **pur**; stabile interne IDs + escaptes Label je nutzergesteuertem Text; Kante je `edges`, abgesetzte `allow`-Kante; Dangling-/Composition-Root-/Adapter-Sink-Sonderknoten; `classDef` je effektiver Rolle via geteiltem Resolver; `direction`-Subgraphs; implizite Regeln als Legende; Escaping-Vertrag; Determinismus-Ordnung; `tech` v1 deferred). `SPEC-CLI-001` um den no-scan-`--print-graph`-Modus präzisiert (load-time/config-validation-Parität inkl. unbekannter Sprache; Restargument nach dem Pfad → Exit 2; **keine** scanzeitige Fehler-Parität). Folgt [`AC-FA-CLI-002`](lastenheft.md#ac-fa-cli-002--architektur-graph-ausgabe) 0.19.0. |
+| 0.54.6 | 2027-01-01 | `SPEC-EXTRACT-001` Schritt 4: In **Kotlin** bestimmt die Lexik des Dialekts `kotlin`, was Kommentar ist; nur für eine nicht lesbare Datei gilt die bisherige Regel. Die Grenze zu Roh-Zeichenketten und Vorlagen entfällt für lesbare Kotlin-Dateien. Dialekt `kotlin`: höchstens 200 Vorlagen ineinander, darüber ein Fehler. |
 | 0.54.5 | 2027-01-01 | `SPEC-EXTRACT-001` Schritt 4: In Kotlin und Rust endet ein Blockkommentar erst, wenn jedes innere `/*` geschlossen ist; schließt er sich bis zum Dateiende nicht, am ersten `*/`. Die Grenze für Kotlin und Rust entfällt; neu genannt ist, welche Zeichenketten der Scanner nicht erkennt und wie weit ein `/*` darin reicht. |
 | 0.54.4 | 2027-01-01 | `SPEC-EXTRACT-001` Schritt 4: Ein entfernter Blockkommentar ohne Zeilenumbruch hinterlässt ein Leerzeichen, wenn er zwei Wörter oder Wort und `"` trennt; genannt sind auch die Grenzen in TypeScript, Go, Kotlin und Rust. |
 | 0.54.3 | 2026-12-31 | `SPEC-CONF-001` neuer Punkt *Globs*: was `**`, `*`, `?` und jedes andere Zeichen trifft, auch außerhalb von ASCII, ohne Unicode-Normalisierung. `SPEC-EXTRACT-001` Punkt 3 nennt die ASCII-Grenze der Import-Bezeichner. |
