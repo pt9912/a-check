@@ -1623,7 +1623,7 @@ oder ein zu breiter `exclude`-Glob nimmt die betroffenen Dateien vom Scan aus.
    | TypeScript: `import`/`export` direkt vor `{` oder `*`, `from` auf derselben Zeile | `import{A}from'./b'` · `import/* */{A} from './b'` | nicht gegriffen |
    | Go: kein Leerzeichen und kein Kommentar vor dem Pfad | `import"x"` · `import a"x"` | nicht gegriffen |
    | Go: Kommentar statt Leerzeichen am Punkt-Import | `import ./* */"x"` · `import/* */. "x"` | nicht gegriffen |
-   | Kotlin, Rust: verschachtelter Blockkommentar vor oder in dem Namen | `import/* /* */ */a.B` · `import a./* /* */ */B` | nicht oder gekürzt gegriffen (`a.`) |
+   | Kotlin, Rust: verschachtelter Blockkommentar vor oder in dem Namen | `import/* /* */ */a.B` · `import a./* /* */ */B` | nicht, gekürzt (`a.`) oder falsch gegriffen |
    | Import-ähnliche Zeilen in Strings/Docstrings | `s = "import x"` | nicht gegriffen |
 
    **Blockkommentar in der Import-Zeile (C-Syntax-Sprachen):** Er zählt zwischen zwei Wörtern und zwischen Wort und `"` als Leerzeichen, neben einem Punkt

@@ -1,6 +1,6 @@
 # ADR-0057 — Ein entfernter Blockkommentar hinterlässt ein Leerzeichen, wo sonst zwei Wörter zusammenwüchsen
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Datum:** 2027-01-01
 - **Autor:** Claude im Auftrag von pt9912 (Maintainer-Wort 2027-01-01: GitHub-Issue #29 umsetzen)
 - **Bezug:** [AC-FA-EXTRACT-001](../../../spec/lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion), [AC-FA-RULE-011](../../../spec/lastenheft.md#ac-fa-rule-011--konstrukt-monopol-regel-construct-leak), [AC-QA-02](../../../spec/lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze), [ADR-0002](0002-text-heuristische-extraktion.md), [ADR-0034](0034-stripcomments-string-literale.md)
@@ -91,3 +91,4 @@ Ein Import-Muster liest eine Form nicht, weil an der Stelle eines Blockkommentar
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2027-01-01 | Proposed | slice-254 |
+| 2027-01-01 | Accepted — unabhängiger Review geschlossen, kein HIGH oder MEDIUM offen | slice-254 |

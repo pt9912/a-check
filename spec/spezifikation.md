@@ -234,11 +234,11 @@ gewählte Backend die Menge der importierten Symbole/Module:
    **Was ein Blockkommentar hinterlässt:** seine Zeilenumbrüche. Hat er keinen, bleibt genau **ein Leerzeichen**, wenn links von ihm ein
    Wortzeichen (Unicode-Buchstabe, Unicode-Ziffer, `_`, `$`) steht und rechts ein Wortzeichen oder `"`; sonst bleibt nichts. Kommentare direkt
    hintereinander zählen wie einer. `import/* */java.sql.X` wird so zu `import java.sql.X`, `java.sql./* */X` zu `java.sql.X`. Grenzen
-   ([AC-QA-02](lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)), jeweils ohne Import:
-   - **TypeScript:** `import` oder `export` direkt vor `{` oder `*`, wenn `from` auf derselben Zeile steht, mit oder ohne Kommentar dazwischen (`import{a} from …`, `import/* */{a} from …`).
-   - **Go:** kein Leerraum und kein Kommentar vor dem Pfad (`import"…"`, `import x"…"`); der Punkt-Import, wenn ein Kommentar statt Leerraum direkt vor oder hinter dem Punkt steht
+   ([AC-QA-02](lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze)):
+   - **TypeScript**, ohne Import: `import` oder `export` direkt vor `{` oder `*`, wenn `from` auf derselben Zeile steht, mit oder ohne Kommentar dazwischen (`import{a} from …`, `import/* */{a} from …`).
+   - **Go**, ohne Import: kein Leerraum und kein Kommentar vor dem Pfad (`import"…"`, `import x"…"`); der Punkt-Import, wenn ein Kommentar statt Leerraum direkt vor oder hinter dem Punkt steht
      (`import/* */. "…"`, `import ./* */"…"`).
-   - **Kotlin, Rust:** Ein Blockkommentar endet am ersten `*/`, auch wenn die Sprache ihn verschachtelt; steht der Rest vor dem Namen, wird das Ziel nicht gelesen, steht er im Namen, nur gekürzt.
+   - **Kotlin, Rust:** Ein Blockkommentar endet am ersten `*/`, auch wenn die Sprache ihn verschachtelt. Steht der Rest vor oder in dem Namen, entsteht kein, ein gekürztes oder ein fremdes Symbol (`import/* /* */ x */a.B` ergibt `x`).
 
    **Zeichenketten-Literale werden dabei übersprungen**, damit ein `/*` oder `//`
    **darin** keinen Kommentar öffnet: der Scanner kennt die Begrenzer `"`, `'` und
