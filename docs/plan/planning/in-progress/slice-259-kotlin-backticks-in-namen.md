@@ -27,7 +27,9 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Ziel-Form: Slice.
 
-**Ziel:** Ein Bezeichner in Backticks zählt in `qualified_names` und `implements` wie derselbe Bezeichner ohne Backticks.
+**Ziel:** Ein Bezeichner in Backticks zählt in `qualified_names`, in `implements` und im Index der Top-Level-Deklarationen wie derselbe Bezeichner ohne Backticks.
+
+**Erweitert nach dem Review (F-1, 2027-01-01):** Der Index kam hinzu. Er entscheidet bei mehreren Wurzeln, auf welche Schicht ein Name oder Import auflöst; ohne ihn bliebe ein Verstoß auf diesem Weg weiter still.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -54,6 +56,7 @@ Stand `v0.29.4`, je Zeile eine Datei. Namen: `tech`-Muster `java.net.http`, `qua
 | ``class `A` : d.port.Clock`` | still | Befund `implements` |
 | ``import d.port.Clock⏎class A : `Clock` `` | kein Befund `implements` | Befund `implements` |
 | ``import d.port.`My Port`⏎class A : `My Port` `` | kein Befund `implements` | Befund `implements` |
+| ``class `Repo` `` in einem Paket über zwei Wurzeln, dazu `val r: dev.example.p.Repo?` oder ein Import | still | Befund wie bei `class Repo` |
 
 ## 3. Definition of Done
 
