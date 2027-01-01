@@ -19,7 +19,7 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
 **Autor:** Claude. **Datum:** 2027-01-01.
 
-**Lerneintrag — Form:** wird bei Closure benannt.
+**Lerneintrag — Form:** geschärfte Regel.
 
 ---
 
@@ -77,14 +77,14 @@ und macht sie dabei linear.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Ziel-Form: Slice — höchstens drei Liefer-Punkte; die Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] [AC-FA-EXTRACT-001](../../../../spec/lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion) und
+- [x] [AC-FA-EXTRACT-001](../../../../spec/lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion) und
       [AC-FA-EXTRACT-003](../../../../spec/lastenheft.md#ac-fa-extract-003): Jede Zeile der Tabelle aus §2 ergibt ihr Soll; die Tabelle ist Teil der Testtabelle, und je Bedingung war eine Mutation rot.
-- [ ] Lastenheft, Spezifikation, neue ADR samt Index, Benutzerhandbuch und CHANGELOG `[Unreleased]` nennen die Regeln; die Grenze „nur die erste Direktive“ gilt überall nur noch für die anderen Sprachen.
-- [ ] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben (oder „keine Beobachtung" notiert).
-- [ ] Jedes Risiko aus §7 trägt einen Ausgang.
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen.
+- [x] Lastenheft, Spezifikation, neue ADR samt Index, Benutzerhandbuch und CHANGELOG `[Unreleased]` nennen die Regeln; die Grenze „nur die erste Direktive“ gilt überall nur noch für die anderen Sprachen.
+- [x] Unabhängiger Review, Report unter [`docs/reviews/`](../../../reviews/README.md) — frischer Kontext, kein Selbst-Review.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben (oder „keine Beobachtung" notiert).
+- [x] Jedes Risiko aus §7 trägt einen Ausgang.
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen.
 
 `make gates` und `make verify` grün — Ausgabe in eine Datei, Exit-Code getrennt geprüft.
 
@@ -129,14 +129,61 @@ Die Testtabelle ist grün, `make gates` und `make verify` enden mit Exit 0, der 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Offene Risiken werden bei Closure aufgelöst.
 
-- **Falsche Befunde:** Text hinter einem Import, der kein Import ist, wird als zweite Direktive gelesen. — **Ausgang:** wird bei Closure gesetzt.
+- **Falsche Befunde:** Text hinter einem Import, der kein Import ist, wird als zweite Direktive gelesen. — **Ausgang:** *entfallen*, gestrichen mit Begründung: Eine Direktive braucht ihr Schlüsselwort und einen Namen an einer festen Stelle;
+  im Vergleich mit dem Parser des Compilers gab es auf dem Bestand keinen falschen Import. Den Sonderfall eines Bezeichners namens `import` nennt die ADR.
 
 ## 8. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Das Beobachtungs-Register · `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-*(beim Abschluss ausfüllen — wird vor dem `git mv` nach `done/` gefüllt)*
+**Lerneintrag — Form: geschärfte Regel.** Die erste Fassung strich den Hinweis „zweite Direktive“, weil sie alle Direktiven zu lesen glaubte. Die Grammatik erlaubt Umbrüche, die sie nicht kannte; drei Formen waren damit stiller als vorher.
+
+**Geliefert:** Kotlin-Direktiven kommen aus dem Lexer, ein Kommentar am Punkt unterbricht keinen Namen, CR allein beendet eine Zeile, und jedes ungelesene `import` mit Namen steht im Hinweis.
+[ADR-0060](../../adr/0060-kotlin-direktiven-aus-dem-lexer.md), Lastenheft 0.43.0, Spezifikation 0.55.0, Handbuch 1.67, CHANGELOG. Die Wortbildung für Namen ist linear (F-9 aus slice-256).
+
+**Belege:** `make ci`, `make gates` und `make verify` mit Exit 0. Jede Zeile aus §2 ergibt ihr Soll; die 18 Dateien aus Issue #31 ergeben 18 Befunde. 24 lokale Konfigurationen melden wie `v0.29.3`. In gut 27 300 lokalen Kotlin-Dateien fiel
+kein Import außerhalb einer Zeichenkette weg, außer `import org . apache …`, der statt `org` jetzt ganz gelesen wird. Gegen den Parser des Kotlin-Compilers 2.4.20 (Review): 24 634 Dateien mit 320 309 Importen, keiner still, kein falscher Hinweis.
+Laufzeit des neuen Lesens über den Bestand: rund 0,3 bis 0,5 ms je Datei zusätzlich.
+
+**Mutationen** (92, alle rot), nach dem Test, der sie fängt:
+
+- `TestKotlinDirectives`: Punkt am Ende verloren · fuehrender Leerraum · nur echtes Zeilenende beginnt Zeile · nextOnLine ueber Umbruch · Kommentar mit Umbruch trennt · offene Klammer springt · Umbruch vor Punkt · Umbruch hinter Punkt · kein Rueckfall-Hinweis · Notiz ohne Schalter · ws letzter gewinnt · Leerraum vor Doppelpunkt · Umbruch hinter Doppelpunkt · Annotationszeile endet an nl · Stern nur ohne Umbruch · Stern ohne Leerraum · as ohne Umbruch · Semikolon ohne Umbruch · zweites Semikolon · Backticks im Symbol · Importe doppelt · Operatoren · ohne as · ohne in · ohne is · ohne else · BOM Rueckfall · zweites Semikolon Umbruch.
+- `TestKotlinDirectiveItems`: Backticks im Pfad · keine Datei-Annotation · kein Backtick-Name · Stern nicht verbraucht · Alias nicht verbraucht · lokaler Name mit Backtick · Kommentar vor Punkt trennt · Kopf in Kette egal · Kopf bei Typen egal · ws nicht verschmolzen · Kette: Kommentar vor Punkt · Kette: Kommentar hinter Punkt.
+- Abbruch oder Zeitgrenze: offene Annotation erneut gesucht · erstes Element · offene Klammer nicht gemeldet · Bezeichner quadratisch · Dateiende hinter `file:` · Dateiende hinter Punkt.
+- `TestKotlinTypes_Scope`: nur erste Direktive · package keine Direktive · Stern · kein Alias · Alias im Scope · Stern im Scope.
+- `TestKotlinStripInScan`: Leerraum hinter Direktive · kein Semikolon · Kopf leer · Hinweis auch lesbar · immer Rueckfall · Hinweis auch gelesen.
+- `TestKotlinUnreadImports`: i nicht weiter · jede Stelle beginnt Zeile · nl egal · jede Annotation · Klammer auf egal · eckige Klammer · Klammer zu egal · Tiefe egal · Annotation ueber Zeilenende · Literal als Name · leeres Symbol · Zeilenende als Leerraum · Doppelpunkt egal · Annotationsname als Direktive · geschlossene Annotation am Dateiende · kein Hinweis Name · Hinweis fuer package · Hinweis ohne Name · Hinweise fallen weg.
+- `TestNestedCommentScan`: dot bleibt.
+- `TestReadKotlinText_Switches`: Kopf einer zu viel.
+- `TestQualifiedNames_ImportAndIgnore`: package als Import · Kopf bei Namen egal · Wort mit Punkt.
+- `TestKotlinLoneCR`: CRLF wird LF LF · CR am Ende · CR bleibt · Konstrukte roh.
+- `TestQualifiedNames_Table`: Kommentar hinter Punkt trennt · Leerraum trennt nicht · ws nicht im Item · Tabs/Blank als Kommentar.
+- `TestKotlinWordToken`: Ziffern keine Wortbytes · ohne Zusammenfassen.
+
+**Review:** [Report](../../../reviews/2027-01-01-slice-257-kotlin-direktiven-aus-dem-lexer.md) — 1 HIGH, 6 MEDIUM, 2 LOW, 2 INFO. F-1 bis F-9 und F-11 behoben; F-10 (`implements` quadratisch bei sehr vielen Deklarationen in einer Zeile) betrifft nur ungültiges Kotlin und bleibt.
+Die Nachprüfung fand F-12 (MEDIUM, drei Bedingungen ohne Test) und F-13 bis F-16 (LOW und INFO), behoben oder als Grenze benannt. Die zweite Nachprüfung bestätigte das.
+
+**Was hat funktioniert:** der Vergleich mit dem Parser des Compilers, auf dem Bestand und mit zufälligen gültigen Dateien. Der Bestand allein zeigte keine der Formen aus F-1.
+
+**Was ging anders als geplant:** Statt dreier Muster liest der Lexer die Direktiven. Die erste Fassung brauchte dafür achtmal so lange wie der alte Weg; erst Wörter als ein Token machten sie brauchbar.
+
+**Steering-Loop-Eintrag:** geschärfte Regel — liegt in `.claude/commands/slice.md` §Vor der ersten Änderung (`seit slice-257`), zwei Sätze: Auffang-Hinweis und Laufzeit.
+Auslöser: Review F-1 und `BEO-ADAPT/laufzeit-unguenstiger-eingaben-ungeprueft` bei 3×.
+
+**Beobachtungs-Register (`../observations/`):** `evidence/slice-257.md` ergänzt in `BEO-ADAPT/laufzeit-unguenstiger-eingaben-ungeprueft` (3×, jetzt verkörpert), `BEO-ADAPT/testtabelle-ohne-mutation-je-bedingung`
+und `BEO-SPEC/lexik-vertrag-ohne-sprach-gegenprobe`. Keine neue Beobachtung.
+
+**Folge-Slices:** slice-258 (Byte-Order-Mark und CR in den übrigen Sprachen), liegt in `open/`.
+
+**Risiken aus §7:** gestrichen mit Begründung.
+
+**Drei Paarungen:** Anker — der Zielort trägt `seit slice-257` · Folge-Slice — slice-258 liegt als Datei in `open/` · Register — alle drei Pfade
+existieren mit nicht leerem `evidence/` (`make verify-observations`).
+
+**Trigger-Audit, vier Klassen:** Carveout 0 offen · bootstrap-aware Gate 0 · ADR 0 fällig · Hard Rule 0.
+
+**Trigger-Audit der aktiven MR:** [`MR-016`](../../../../harness/conventions.md#mr-016) [`MR-019`](../../../../harness/conventions.md#mr-019) [`MR-025`](../../../../harness/conventions.md#mr-025) [`MR-027`](../../../../harness/conventions.md#mr-027) [`MR-028`](../../../../harness/conventions.md#mr-028) [`MR-029`](../../../../harness/conventions.md#mr-029) [`MR-030`](../../../../harness/conventions.md#mr-030) — 0 offen (geprüft 2027-01-01).
 
 ## 9. Sub-Area-Prüfungen und Modus-Begründung
 
