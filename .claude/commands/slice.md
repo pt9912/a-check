@@ -68,6 +68,8 @@ Ruft der Test eine Hilfsfunktion direkt auf, bekommt jede **Aufrufstelle** im Pr
 Regel belegt und ihr Anschluss nicht. Hat die Regel einen Rückfall, liefert er in der Testzeile ein **anderes** Ergebnis als die Regel (`seit slice-255`).
 Ersetzt ein Slice einen Weg durch einen anderen, läuft der Vergleich alt gegen neu **ungefiltert**: Was er vorher angleicht (Zeilenenden, Leerraum), kann er nicht finden. Jede Abweichung wird erklärt, nicht weggerechnet;
 dazu kommen zufällige Texte aus den Zeichen der Lexik, mit `LF` und `CRLF` (`seit slice-256`).
+Streicht ein Slice einen Hinweis, weil die neue Regel „alles“ liest, bleibt ein **Auffang-Hinweis** für das, was wie der Gegenstand aussieht und doch nicht gelesen wird; die Grammatik der Sprache wird vorher Regel für Regel nachgelesen,
+auch wo sie einen Umbruch erlaubt (`seit slice-257`). Liest ein Slice fremden Text neu oder anders, misst er vor dem Review die **Laufzeit**: alt gegen neu über den Bestand und je Schleife eine ungünstige Eingabe von rund 1 MB (`seit slice-257`).
 Nennt die Doku eine Grenze je Sprache oder je Form, läuft vor dem Commit je genannter Form ein kleiner Baum, einmal für die Auslösung und
 einmal für die Folge; „bleibt ungeprüft“ ist eine Aussage über den Lauf, nicht über das Muster (`seit slice-253`).
 Gilt ein Satz über Eingabe-Formen für **mehrere** Sprachen („die C-Syntax-Sprachen“, „kompakte Formen“), entsteht er aus einer gemessenen Tabelle

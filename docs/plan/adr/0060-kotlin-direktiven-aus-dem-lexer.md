@@ -1,6 +1,6 @@
 # ADR-0060 — Kotlin-Direktiven liest der Kotlin-Lexer
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Datum:** 2027-01-01
 - **Autor:** Claude im Auftrag von pt9912 (Maintainer-Wort 2027-01-01: GitHub-Issue #31 umsetzen)
 - **Bezug:** [AC-FA-EXTRACT-001](../../../spec/lastenheft.md#ac-fa-extract-001--sprach-backends-für-die-import-extraktion), [AC-FA-EXTRACT-003](../../../spec/lastenheft.md#ac-fa-extract-003), [AC-FA-RULE-015](../../../spec/lastenheft.md#ac-fa-rule-015), [AC-QA-02](../../../spec/lastenheft.md#ac-qa-02--hermetik-und-ehrliche-heuristik-grenze), [ADR-0002](0002-text-heuristische-extraktion.md)
@@ -96,3 +96,4 @@ Ein gültiger Import in einer lesbaren Kotlin-Datei liefert weder ein Symbol noc
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2027-01-01 | Proposed | slice-257 |
+| 2027-01-01 | Accepted — unabhängiger Review geschlossen, kein HIGH oder MEDIUM offen | slice-257 |
